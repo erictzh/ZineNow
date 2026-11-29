@@ -19,7 +19,7 @@ import { flowBoxOf, mergeFlowPage, planFlowPages } from "../model/dataMerge/flow
 import { groupRecords } from "../model/dataMerge/groups.js";
 import { cloneItems, dataSlots, gridCopies, mergeGroupPage, sheetGrid, planPages, previewAnnotations } from "../model/dataMerge/groups.js";
 import { PAGE_SIZES_MM, presetByKey, sheetsFor } from "../model/dataMerge/layout.js";
-import { cellOffsets, mergeSheetPage, sheetCellOf, sheetPreviewExtras, splitSheet } from "../model/dataMerge/sheet.js";
+import { cutMarkRects, layoutOffsets, mergeSheetPage, moveFrameWithCard, sheetCellOf, sheetLayout, sheetMarkItems, sheetPreviewExtras, splitSheet } from "../model/dataMerge/sheet.js";
 import { resizedPage } from "../model/pageSize.js";
 import { bleedPt } from "../model/bleed.js";
 import { makeBlankThumb } from "../render/pageRender.js";
@@ -62,8 +62,18 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   // Cards or labels on a sheet: the page names a ready-made sheet and has a cell rectangle (model/dataMerge/sheet.js). It comes first.
   const sheetPreset = templatePage && templatePage.dataSheet ? presetByKey(templatePage.dataSheet) : null;
   const sheetMode = Boolean(sheetPreset && sheetCellOf(templatePage.annotations));
-  const sheetOffsets = useMemo(() => (sheetMode ? cellOffsets(sheetPreset, 72 / 25.4 * MAIN_SCALE) : []), [sheetMode, sheetPreset]);
-  const sheetPerPage = sheetMode ? sheetPreset.cols * sheetPreset.rows : 0;
+  // Where the cells lie (the sheet's own spacing, or the gap typed in) and the cutting marks in the margins.
+  const sheetPx = 72 / 25.4 * MAIN_SCALE; // pixels per mm
+  const sheetBleedPx = templatePage ? bleedPt(templatePage) * MAIN_SCALE : 0;
+  const sheetFrame = sheetMode ? sheetCellOf(templatePage.annotations) : null;
+  const sheetOriginMm = sheetFrame ? { x: (sheetFrame.x - sheetBleedPx) / sheetPx, y: (sheetFrame.y - sheetBleedPx) / sheetPx } : null;
+  const sheetPageMm = templatePage ? { w: (templatePage.width - 2 * bleedPt(templatePage)) * 25.4 / 72, h: (templatePage.height - 2 * bleedPt(templatePage)) * 25.4 / 72 } : null;
+  const sheetGeo = sheetMode ? sheetLayout(sheetPreset, view.dataSheetGap, sheetPageMm) : null;
+  const sheetGeoKey = sheetGeo ? [sheetGeo.cols, sheetGeo.rows, sheetGeo.pitchX, sheetGeo.pitchY].join() : "";
+  const sheetOffsets = useMemo(() => (sheetGeo ? layoutOffsets(sheetGeo, sheetPx) : []), [sheetGeoKey]);
+  const sheetPerPage = sheetGeo ? sheetGeo.cols * sheetGeo.rows : 0;
+  const sheetMarkRects = sheetGeo && view.dataSheetMarks ? cutMarkRects(sheetGeo, sheetOriginMm, sheetPreset.cell, sheetPageMm) : [];
+  const sheetMarks = useMemo(() => sheetMarkItems(sheetMarkRects, sheetPx, sheetBleedPx), [sheetMarkRects.length, sheetGeoKey, sheetBleedPx, sheetOriginMm && sheetOriginMm.x, sheetOriginMm && sheetOriginMm.y]);
   const listMode = !sheetMode && Boolean(templatePage && hasListDesign(templatePage.annotations));
   const blockMode = slotCount > 0 && !listMode && !sheetMode;
   // Letters: no data blocks, but a long-text box that can run onto the next page (model/dataMerge/flow.js).
@@ -79,11 +89,11 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
       if (anns === lastAnns && editingId === lastEditing) return lastOut;
       const start = Math.min(previewNo, Math.max(0, count - 1));
       lastOut = previewAnnotations(anns, records, start, editingId, "en", findPhoto, qrDataUrl);
-      if (sheetMode && !splitSheet(anns).card.some((a) => a.id === editingId)) lastOut = [...lastOut, ...sheetPreviewExtras(anns, records, start, sheetOffsets, 2000000000, { lang: "en", findPhoto, makeQr: qrDataUrl })];
+      if (sheetMode && !splitSheet(anns).card.some((a) => a.id === editingId)) lastOut = [...lastOut, ...sheetPreviewExtras(anns, records, start, sheetOffsets, 2000000000, { lang: "en", findPhoto, makeQr: qrDataUrl, marks: sheetMarks })];
       lastAnns = anns; lastEditing = editingId;
       return lastOut;
     };
-  }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets]);
+  }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets, sheetMarks]);
 
   // The long-text box needs a fixed height, or it just grows and never overflows.
   const flowProblem = letterMode && [templatePage, continuationPage].some((p) => p && flowBoxOf(p.annotations) && !(flowBoxOf(p.annotations).frameHeight > 0));
@@ -227,7 +237,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     const plans = sheetPlans || listPlans || (blockMode ? planPages(chosen.map((i) => records[i]), { slotCount, nextSlotCount, groupBy }) : flowPlans);
     const made = (plans || chosen).map((item, n) => {
       const merged = sheetPlans
-        ? mergeSheetPage(templatePage.annotations || [], item, { offsets: sheetOffsets, drawOutline: view.dataSheetOutline, newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
+        ? mergeSheetPage(templatePage.annotations || [], item, { offsets: sheetOffsets, marks: sheetMarks, drawOutline: view.dataSheetOutline, newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
         : listPlans
         ? buildListPage((item.design === "continuation" && continuationPage && hasListDesign(continuationPage.annotations) ? continuationPage : templatePage).annotations || [], item, { newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
         : flowPlans
@@ -419,10 +429,20 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
       const has = anns.some((a) => a.sheetCell);
       return {
         ...p, width: next.width, height: next.height, dataSheet: key, dataUrl: makeBlankThumb(next.width, next.height, p.rotation),
-        annotations: has ? anns.map((a) => (a.sheetCell ? { ...a, ...cell } : a)) : [...anns, { ...frame, id: newId }],
+        annotations: has ? moveFrameWithCard(anns, cell.x, cell.y).map((a) => (a.sheetCell ? { ...a, width: cell.width, height: cell.height } : a)) : [...anns, { ...frame, id: newId }],
       };
     }));
     setMessage("The page is now " + size.w + " × " + size.h + " mm. Design one card inside the dashed frame; every cell of the sheet gets a copy with the next row.");
+  }
+
+  // The space between cards: the cards are re-centred on the page, so the dashed frame moves to the new first-cell place (move it afterwards to
+  // line it up with a real sheet). Empty goes back to the sheet's own spacing and place.
+  function setSheetGap(value) {
+    view.setDataSheetGap(value);
+    if (!sheetMode) return;
+    const geo = sheetLayout(sheetPreset, value, sheetPageMm);
+    history.recordUndoCheckpoint();
+    setPages((prev) => prev.map((p) => (p.key === templatePage.key ? { ...p, annotations: moveFrameWithCard(p.annotations || [], geo.origin.x * sheetPx + sheetBleedPx, geo.origin.y * sheetPx + sheetBleedPx) } : p)));
   }
 
   // The selected group is the list entry; the selected rectangle is the list area (one of each per page).
@@ -447,7 +467,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, addPhotos, setPicField, setQrText, setFlowText, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, chooseSheet, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, addPhotos, setPicField, setQrText, setFlowText, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };
