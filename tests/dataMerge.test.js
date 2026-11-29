@@ -13,7 +13,7 @@ import { openZip } from "../apps/ZEditor/src/io/zipReader.js";
 import { readWorkbook } from "../apps/ZEditor/src/io/xlsxReader.js";
 import zlib from "node:zlib";
 import { buildListPage, hasListDesign, layoutEntry, listHeadingItems, packList } from "../apps/ZEditor/src/model/dataMerge/list.js";
-import { cellOffsets, mergeSheetPage, sheetCellOf, sheetPreviewExtras, splitSheet } from "../apps/ZEditor/src/model/dataMerge/sheet.js";
+import { cellOffsets, cutMarkRects, layoutOffsets, mergeSheetPage, moveFrameWithCard, sheetLayout, sheetMarkItems, sheetCellOf, sheetPreviewExtras, splitSheet } from "../apps/ZEditor/src/model/dataMerge/sheet.js";
 import { parseCsv } from "../apps/ZEditor/src/model/dataMerge/csv.js";
 import { fieldsIn, fillTemplate, formatDate, isEmptyFill } from "../apps/ZEditor/src/model/dataMerge/fields.js";
 import { GRID_PRESETS, PAGE_SIZES_MM, fitGrid, gridCells, mergedPageCount, presetByKey, sheetsFor } from "../apps/ZEditor/src/model/dataMerge/layout.js";
@@ -451,6 +451,26 @@ ok(shOutline.annotations.filter((a) => a.type === "rect").length === 2 && shOutl
 const shPrev = sheetPreviewExtras(shAnns, [{ name: "A" }, { name: "B" }, { name: "C" }], 0, shOff, 9000);
 ok(shPrev.length === 2 && shPrev[0].text === "B" && shPrev[0].x === 54 && shPrev[0].locked === true && shPrev[1].id === 9001, "the preview adds locked copies for the other cells with the next rows");
 
+// ---- Sheet spacing and cutting marks
+const ncSheet = { cols: 2, rows: 5, cell: { w: 90, h: 55 }, gap: { x: 0, y: 0 }, origin: { x: 15, y: 11 } };
+const A4mm = { w: 210, h: 297 };
+const l0 = sheetLayout(ncSheet, null, A4mm);
+ok(l0.cols === 2 && l0.rows === 5 && l0.pitchX === 90 && l0.pitchY === 55 && l0.origin.x === 15, "the sheet's own spacing and place are kept when no gap is typed");
+const l2 = sheetLayout(ncSheet, 2, A4mm);
+ok(l2.cols === 2 && l2.rows === 5 && l2.pitchX === 92 && l2.pitchY === 57 && Math.abs(l2.origin.x - 14) < 1e-9 && Math.abs(l2.origin.y - 7) < 1e-9, "a 2 mm gap: 2 x 5 still fit, centred on the page");
+const l3 = sheetLayout(ncSheet, 3, A4mm);
+ok(l3.cols === 2 && l3.rows === 4, "a 3 mm gap: only 4 rows keep 6 mm free round the cards");
+ok(sheetLayout(ncSheet, 30, A4mm).cols === 1 && sheetLayout(ncSheet, 30, A4mm).rows === 3 && sheetLayout(ncSheet, 0, A4mm).rows === 5 && layoutOffsets(l2, 2)[3].dx === 184 && layoutOffsets(l2, 2)[2].dy === 114, "a big gap leaves fewer cards; offsets follow the layout");
+const mk0 = cutMarkRects(l0, l0.origin, ncSheet.cell, A4mm);
+ok(mk0.length === 2 * (3 + 6), "2 columns of touching cards have 3 vertical cut lines and 5 rows have 6 horizontal ones, a tick at each end: " + mk0.length);
+ok(mk0.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 210 && r.y + r.h <= 297) && !mk0.some((r) => r.x + r.w > 15 && r.x < 195 && r.y + r.h > 11 && r.y < 286), "marks stay on the page and never fall on a card");
+const mkNoRoom = cutMarkRects({ cols: 2, rows: 2, pitchX: 105, pitchY: 148.5 }, { x: 0, y: 0 }, { w: 105, h: 148.5 }, A4mm);
+ok(mkNoRoom.length === 0, "cards that fill the page leave no room for marks (none are drawn)");
+const mi = sheetMarkItems([{ x: 10, y: 5, w: 0.25, h: 3 }], 4, 2);
+ok(mi[0].type === "rect" && mi[0].x === 42 && mi[0].y === 22 && mi[0].height === 12 && mi[0].width === 1 && mi[0].fillColor === "#000000", "marks become thin black rectangles");
+
+const mvd = moveFrameWithCard(shAnns, 50, 60);
+ok(mvd.find((a) => a.id === 2).x === 50 && mvd.find((a) => a.id === 2).y === 60 && mvd.find((a) => a.id === 3).x === 60 && mvd.find((a) => a.id === 3).y === 70 && mvd.find((a) => a.id === 5).x === 400, "moving the frame moves the card inside it and nothing else");
 function finish() {
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 }

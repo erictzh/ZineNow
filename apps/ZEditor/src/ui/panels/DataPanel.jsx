@@ -232,7 +232,14 @@ export function DataPanel({ merge, view, hasPage }) {
                 </label>
                 {merge.sheetMode && (
                   <>
-                    <p className="ze-data-help">{merge.sheetPerPage} cards on each {merge.sheetPreset.page.toUpperCase()} sheet. Label and card sizes are a guide: check them against your own sheet and print one test page on plain paper first.</p>
+                    <p className="ze-data-help">Label and card sizes are a guide: check them against your own sheet and print one test page on plain paper first.</p>
+                    <label className="ze-data-row">Space between cards (mm){" "}
+                      <input className="ze-data-num" type="number" min="0" max="30" step="0.5" placeholder={String(Math.round(Math.max(merge.sheetPreset.gap.x, merge.sheetPreset.gap.y) * 10) / 10)} value={view.dataSheetGap === null ? "" : view.dataSheetGap}
+                        onChange={(e) => merge.setSheetGap(e.target.value === "" ? null : Math.max(0, Math.min(30, Number(e.target.value) || 0)))} />
+                    </label>
+                    <p className="ze-data-help">{view.dataSheetGap === null ? "Empty: the sheet's own spacing." : "As many cards fit as there is room for (keeping about 6 mm free round them for cutting marks), centred on the page. The dashed frame (with your card in it) moved to the first card's place: move it to line it up with a real sheet."} {merge.sheetPerPage} cards on each sheet.</p>
+                    <label className="ze-data-row"><input type="checkbox" checked={view.dataSheetMarks} onChange={(e) => view.setDataSheetMarks(e.target.checked)} /> Print cutting marks in the margins</label>
+                    {view.dataSheetMarks && merge.sheetMarksCount === 0 && <p className="ze-data-warn">There is no room for cutting marks: the cards leave no margin on this page. Move the frame in, or use a smaller card.</p>}
                     <label className="ze-data-row"><input type="checkbox" checked={view.dataSheetOutline} onChange={(e) => view.setDataSheetOutline(e.target.checked)} /> Print the outline of each card (to help cutting)</label>
                   </>
                 )}
