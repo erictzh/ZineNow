@@ -58,3 +58,7 @@
 .ze-data-tab { min-height: 40px; font-size: 13px; padding: 0; }
 .ze-data-tabpanel { padding: 14px 4px 18px; }
 .ze-data-tabpanel > .ze-data-section:first-child { padding-top: 0; }
+/* Sections use the Format panel's head and body; the body gets room above and below. */
+.ze-data-panel .ze-sec-body { padding: 12px 12px 16px; }
+.ze-data-tabpanel { padding: 0; }
+.ze-data-panel .ze-sec:first-child .ze-sec-head { min-height: 40px; }
