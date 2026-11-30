@@ -922,3 +922,5 @@ Data panel reorganised (2026-11-30): the Basic/Advanced tabs are gone. DataPanel
 Panel sections revised again (2026-11-30): no "Extras" grab-bag. Calculated columns sit in Data, Long letters (the long-text tick) in Layout, and Pictures and QR codes is its own folded section (`secOpen.pictures`).
 
 Panel (2026-11-30, last): beginners see Data + Preview + Make pages; one folded **Advanced** section (`secOpen.advanced`) holds calculated columns, Layout and Pictures and QR codes (nested foldable `Sec`s). A pointer line under Preview names it.
+
+Panel tabs (2026-11-30, final): pinned stepper + tick, tabs Basic / Preview / Advanced (`tab` state, `chooseTab`; the Advanced choice is still saved in `view.dataAdvanced`). The checks that were in the footer are `warnNodes`, shown on the Preview tab; the footer has a one-line "N things to check: see Preview" link. Verified in headless Chromium.
