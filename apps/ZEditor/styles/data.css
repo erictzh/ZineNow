@@ -53,3 +53,8 @@
 
 .ze-data-steps { margin: 4px 0 8px; padding-left: 18px; }
 .ze-data-steps li { margin: 2px 0; }
+/* The tabs are the head of the panel's body (as a section's title is the head of its body in the Format panel); the body has room above and below. */
+.ze-data-tabs { margin-top: 6px; }
+.ze-data-tab { min-height: 40px; font-size: 13px; padding: 0; }
+.ze-data-tabpanel { padding: 14px 4px 18px; }
+.ze-data-tabpanel > .ze-data-section:first-child { padding-top: 0; }
