@@ -385,6 +385,7 @@ Application → Storage → Clear site data.
 
 - **A colour or font for every app:** `shared/styles/tokens.css`.
 - **Buttons, topbar, tabs, toggles everywhere:** `shared/styles/`.
+- **How things should look, behave and be worded:** [STYLE-GUIDE.md](STYLE-GUIDE.md).
   App-specific variants stay in each app's own CSS, which loads after the
   shared files.
 - **Code more than one app needs:** put it in `shared/js/` and import it from

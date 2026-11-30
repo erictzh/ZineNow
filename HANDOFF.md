@@ -940,3 +940,5 @@ Data panel top: the file name is one line that folds the "Remove this data" link
 Data panel default size: 320 px wide, 80vh tall (capped at 100vh - 150px).
 
 Pictures and QR codes section (2026-11-30): split into Photos and QR codes; QR codes has an Add QR code button (`merge.addQr` = `edits.handleAddQr`), and for a selected QR a column picker (`qrColumn`, sets `{{column}}` via `setQrText`) plus the text box; `selected.isQr` added. Verified in headless Chromium: 32 rows = 32 different codes.
+
+Style guide written (2026-11-30): docs/STYLE-GUIDE.md (colours, buttons, tabs, panels, wording, touch, behaviours); linked from docs/MAINTAINING.md "Shared look and code". Known gap noted in it: the Data panel Make pages button (`ze-btn-primary`) has no filled style.
