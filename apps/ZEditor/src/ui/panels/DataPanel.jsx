@@ -247,46 +247,43 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {view.dataAdvanced && (
               <div className="ze-data-section">
-                <div className="ze-data-title">Flowing list</div>
-                <p className="ze-data-help">For a directory, a timeline or a price list: entries of different heights stacked down the page, a new page when the next one does not fit. Design one entry (group its items; text boxes without a fixed height grow, and what is below them moves down), and draw a rectangle where the list may flow.</p>
-                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.setListEntry(!merge.selected.isListEntry)}>
-                  {merge.selected.isListEntry ? "Not a list entry" : "Mark the selected group as the list entry"}
+                <div className="ze-data-title">Data blocks</div>
+                <p className="ze-data-help">Design one data block (for example a name and a phone number), select its items and press <strong>Make data block</strong>. Place as many copies on the page as you like by hand: each takes the next record. Or tick <strong>Let blocks flow</strong> and the app stacks them down the page for you.</p>
+                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
+                  {merge.selected.isBlock ? "Not a data block" : "Make data block"}
                 </button>
-                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || !merge.selected.isRect} onClick={() => merge.setListArea(!merge.selected.isListArea)}>
-                  {merge.selected.isListArea ? "Not the list area" : "Mark the selected rectangle as the list area"}
-                </button>
-                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.setListHeading(!merge.selected.isListHeading)}>
-                  {merge.selected.isListHeading ? "Not the list heading" : "Mark the selected group as the group heading (optional)"}
-                </button>
-                <label className="ze-data-row">Columns{" "}
-                  <select value={view.dataListColumns} onChange={(e) => view.setDataListColumns(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-                  {view.dataListColumns > 1 && <> gap (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListColumnGap} onChange={(e) => view.setDataListColumnGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></>}
-                </label>
-                {merge.listTooWide && <p className="ze-data-warn">The entry is wider than a column, so it would run into the next one. Make the entry narrower, or use fewer columns.</p>}
-                {merge.listHasHeading && (
+                {merge.selected.count === 0 && <p className="ze-data-help">Select the items of one data block first.</p>}
+                <label className="ze-data-row"><input type="checkbox" disabled={!hasPage} checked={merge.flowBlocks} onChange={(e) => merge.setFlowBlocks(e.target.checked)} /> Let blocks flow (a directory, a price list: blocks stack down the page and continue on new pages)</label>
+                {merge.flowBlocks && (
                   <>
-                    <label className="ze-data-row">Group by{" "}
-                      <select value={headers.includes(view.dataGroupBy) ? view.dataGroupBy : ""} onChange={(e) => view.setDataGroupBy(e.target.value)}>
-                        <option value="">No grouping</option>
-                        {headers.map((h) => <option key={h} value={h}>{h}</option>)}
-                      </select>
+                    <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || !merge.selected.isRect} onClick={() => merge.setListArea(!merge.selected.isListArea)}>
+                      {merge.selected.isListArea ? "Not the container" : "Use the selected rectangle as the container (optional)"}
+                    </button>
+                    <p className="ze-data-help">The container is where the blocks may flow. Without one they fill the page inside a 10 mm margin. Text boxes without a fixed height grow, and what is below them moves down.</p>
+                    <label className="ze-data-row">Columns{" "}
+                      <select value={view.dataListColumns} onChange={(e) => view.setDataListColumns(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                      {view.dataListColumns > 1 && <> gap (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListColumnGap} onChange={(e) => view.setDataListColumnGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></>}
                     </label>
-                    <label className="ze-data-row"><input type="checkbox" checked={view.dataListNewPage} onChange={(e) => view.setDataListNewPage(e.target.checked)} /> Start each group on a new page</label>
-                    <p className="ze-data-help">Each group starts with the heading (filled from the group's first row), and the heading is never left alone at the bottom of a column.</p>
+                    <label className="ze-data-row">Space between blocks (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListGap} onChange={(e) => view.setDataListGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></label>
+                    {merge.listTooWide && <p className="ze-data-warn">The data block is wider than a column, so it would run into the next one. Make it narrower, or use fewer columns.</p>}
+                    <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.setListHeading(!merge.selected.isListHeading)}>
+                      {merge.selected.isListHeading ? "Not the heading" : "Make heading (optional)"}
+                    </button>
+                    {merge.listHasHeading && (
+                      <>
+                        <label className="ze-data-row">New heading when this changes{" "}
+                          <select value={headers.includes(view.dataGroupBy) ? view.dataGroupBy : ""} onChange={(e) => view.setDataGroupBy(e.target.value)}>
+                            <option value="">Never</option>
+                            {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                          </select>
+                        </label>
+                        <label className="ze-data-row"><input type="checkbox" checked={view.dataListNewPage} onChange={(e) => view.setDataListNewPage(e.target.checked)} /> Start each new heading on a new page</label>
+                      </>
+                    )}
+                    <p className="ze-data-help">{merge.listMode ? "Ready: " + merge.plannedPages(undefined, undefined).length + " page" + (merge.plannedPages(undefined, undefined).length === 1 ? "" : "s") + " for the rows. " : "No data block yet. "}{merge.listHasArea ? "Container: drawn." : "Container: the page inside its margins."}{merge.listHasHeading ? " Heading: set." : ""}</p>
+                    {merge.listOverflow && <p className="ze-data-warn">At least one data block is taller than the container, so it gets a page of its own and may run off it. Make the container taller or the block shorter.</p>}
                   </>
                 )}
-                <label className="ze-data-row">Space between entries (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListGap} onChange={(e) => view.setDataListGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></label>
-                <p className="ze-data-help">{merge.listMode ? "List ready: " + merge.plannedPages(undefined, undefined).length + " page" + (merge.plannedPages(undefined, undefined).length === 1 ? "" : "s") + " for the rows. The area is not drawn on the made pages." : merge.listHasEntry || merge.listHasArea ? "Mark both an entry (a group) and an area (a rectangle) on this page." : "Nothing marked yet."}</p>
-                {merge.listOverflow && <p className="ze-data-warn">At least one entry is taller than the list area, so it gets a page of its own and may run off it. Make the area taller or the entry shorter.</p>}
-              </div>
-            )}
-            {view.dataAdvanced && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">Data blocks</div>
-                <p className="ze-data-help">Put several records on one page, or group records (for example one page of members for each band). Design one block that shows a record, group its items (Ctrl+G), mark the group as a data block, and copy it as many times as you want on the page.</p>
-                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
-                  {merge.selected.isBlock ? "Not a data block" : "Mark the selected group as a data block"}
-                </button>
                 {SHOW_GRID_HELPER && merge.selected.isBlock && (
                   <div className="ze-data-grid">
                     <div className="ze-data-title">Make a grid of copies</div>
@@ -313,7 +310,7 @@ export function DataPanel({ merge, view, hasPage }) {
                     </button>
                   </div>
                 )}
-                <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>
+                {!merge.flowBlocks && <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>}
                 {merge.blockMode && (
                   <>
                     <label className="ze-data-row">Group by{" "}

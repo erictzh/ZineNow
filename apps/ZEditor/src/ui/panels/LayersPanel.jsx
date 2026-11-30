@@ -427,7 +427,7 @@ export function LayersPanel({ position, onMove, size, onResize, onSetLook, onMin
           </span>
           {isRenaming
             ? <RenameInput current={name} onDone={(text) => { setRenamingId(null); const n = text.trim(); if (n && n !== name) onRenameGroup(groupId, n); }} />
-            : <span className="ze-layer-name" title="Double-click to rename">{name} <span className="ze-layer-count">{items.length}</span>{items.every((i) => i.ann.dataBlock) && <span className="ze-layer-count ze-layer-data-tag" title="A data block: it shows one record when the data is merged">data</span>}</span>}
+            : <span className="ze-layer-name" title="Double-click to rename">{name} <span className="ze-layer-count">{items.length}</span>{items.every((i) => i.ann.dataBlock || i.ann.listEntry) && <span className="ze-layer-count ze-layer-data-tag" title="A data block: it shows one record when the data is merged">data</span>}</span>}
           <button
             type="button" className={"ze-layer-icon-btn" + (allLocked ? " active" : "")}
             title={allLocked ? "Unlock the group" : "Lock the group"} aria-pressed={allLocked}
@@ -546,7 +546,7 @@ export function LayersPanel({ position, onMove, size, onResize, onSetLook, onMin
       {groupMenuId && (
         <div className="ze-menu ze-layer-row-menu" role="menu" ref={rowMenuRef} style={{ left: rowMenu.x, top: rowMenu.y }}>
           {dataAvailable && (() => {
-            const isBlock = annotations.filter((a) => a.groupId === groupMenuId).every((a) => a.dataBlock);
+            const isBlock = annotations.filter((a) => a.groupId === groupMenuId).every((a) => a.dataBlock || a.listEntry);
             return <MenuItem label={isBlock ? "Not a data block" : "Make data block"} hint={isBlock ? "Takes this group out of the data merge's data blocks" : "Marks this group as a data block: it shows one record when the data is merged (Data panel, Advanced tab)"} onClick={() => onSetDataBlock(groupMenuId, !isBlock)} close={() => setRowMenu(null)} />;
           })()}
           <MenuItem label="Save group as .znow" hint="Saves just this group as a project file (it opens on its own, or comes into another document with Import group)" onClick={() => onExportGroup(groupMenuId)} close={() => setRowMenu(null)} />
