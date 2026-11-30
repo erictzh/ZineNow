@@ -918,3 +918,5 @@ Data blocks + flowing list merged in the UI (2026-11-30): the Flowing list secti
 Place blocks selector (2026-11-30): the Data blocks section now has one **Place blocks** select (By hand / Let them flow / On a sheet of cards or labels) in DataPanel.jsx (`placement`/`setPlacement`, using `setFlowBlocks` and `chooseSheet`); the separate Cards or labels section is folded into it (sheet settings show only for the sheet choice). Engine unchanged. Verified in headless Chromium: sheet = 4 sheets for 32 rows, switching back to By hand leaves no sheet/flow markers.
 
 Data panel reorganised (2026-11-30): the Basic/Advanced tabs are gone. DataPanel.jsx now has foldable sections (`Sec`): Data (fields + order), Preview, Layout (Place blocks, group by, page designs, show on), Extras (collapsed: calculated columns, pictures/QR, long text); the footer (Make pages) is unchanged. `view.dataAdvanced` is no longer used by the panel. Verified in headless Chromium.
+
+Panel sections revised again (2026-11-30): no "Extras" grab-bag. Calculated columns sit in Data, Long letters (the long-text tick) in Layout, and Pictures and QR codes is its own folded section (`secOpen.pictures`).
