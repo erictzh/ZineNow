@@ -50,7 +50,9 @@ export function DataPanel({ merge, view, hasPage }) {
     if (v === "flow") { if (placement === "sheet") merge.chooseSheet(""); merge.setFlowBlocks(true); }
     if (v === "sheet") merge.chooseSheet("name-card");
   }
-  const [secOpen, setSecOpen] = useState({ fields: true, preview: true, advanced: false, layout: true, pictures: false });
+  const [tab, setTab] = useState(view.dataAdvanced ? "advanced" : "basic");
+  const chooseTab = (t) => { setTab(t); view.setDataAdvanced(t === "advanced"); };
+  const [secOpen, setSecOpen] = useState({ layout: true, pictures: false });
   const toggleSec = (id) => setSecOpen((o) => ({ ...o, [id]: !o[id] }));
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -69,6 +71,17 @@ export function DataPanel({ merge, view, hasPage }) {
   const from = Number(range.from) || undefined, to = Number(range.to) || undefined;
   const check = merge.usedCheck(from, to);
   const chosenCount = count === 0 ? 0 : merge.plannedPages(from, to).length; // pages that would be made
+  const warnNodes = [];
+  if (check.missing.length > 0) warnNodes.push(<p key="missing" className="ze-data-warn">The page uses {check.missing.map((f) => "{{" + f + "}}").join(", ")}, but the file has no such column.</p>);
+  check.emptyCounts.forEach((e) => warnNodes.push(<p key={"e" + e.field} className="ze-data-warn">{e.count} of the chosen rows have nothing in “{e.field}”.</p>));
+  check.pictures.forEach((p) => {
+    const t = (check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : "")
+      + (check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : "")
+      + (check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : "");
+    if (t) warnNodes.push(<p key={"p" + p.column} className="ze-data-warn">{t}</p>);
+  });
+  check.qrs.filter((q) => q.empty > 0).forEach((q) => warnNodes.push(<p key={"q" + q.text} className="ze-data-warn">{q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out."}</p>));
+  if (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage) warnNodes.push(<p key="unused" className="ze-data-warn">No field is used on this page yet.</p>);
 
   async function onFile(e) {
     const file = e.target.files && e.target.files[0];
@@ -159,6 +172,17 @@ export function DataPanel({ merge, view, hasPage }) {
         <div className="ze-data-pinned">
           <div className="ze-data-file"><strong title={view.dataSource.name}>{view.dataSource.name}</strong><span>{count} {count === 1 ? "row" : "rows"}</span></div>
           <button type="button" className="ze-data-link" onClick={merge.disconnect}>Remove this data</button>
+          <label className="ze-data-row"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
+          <div className="ze-data-stepper">
+            <button type="button" className="ze-btn" aria-label="Previous row" disabled={merge.recordNo <= 0} onClick={() => merge.setRecordNo(merge.recordNo - 1)}>◀</button>
+            <span>row {merge.recordNo + 1} of {count}</span>
+            <button type="button" className="ze-btn" aria-label="Next row" disabled={merge.recordNo >= count - 1} onClick={() => merge.setRecordNo(merge.recordNo + 1)}>▶</button>
+          </div>
+          <div className="ze-data-tabs" role="tablist">
+            {[["basic", "Basic"], ["preview", "Preview"], ["advanced", "Advanced"]].map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ze-data-tab" + (tab === k ? " is-active" : "")} onClick={() => chooseTab(k)}>{label}</button>
+            ))}
+          </div>
         </div>
       )}
       <div className="ze-data-body">
@@ -198,7 +222,9 @@ export function DataPanel({ merge, view, hasPage }) {
         )}
         {parsed && (
           <>
-            <Sec id="fields" title="Data" open={secOpen.fields} toggle={toggleSec}>
+            {tab === "basic" && (
+              <div className="ze-data-section">
+                <div className="ze-data-title">Columns</div>
               <p className="ze-data-help">{hasPage ? "Click a field to put it in the selected text box, or in a new one." : "Open a page first."}</p>
               <div className="ze-data-chips">
                 {headers.map((h) => <button key={h} type="button" className="ze-data-chip" disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{h}</button>)}
@@ -211,21 +237,21 @@ export function DataPanel({ merge, view, hasPage }) {
                 </select>
               </label>
               {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
-            </Sec>
-            <Sec id="preview" title="Preview" open={secOpen.preview} toggle={toggleSec}>
-              <label className="ze-data-row"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
-              <div className="ze-data-stepper">
-                <button type="button" className="ze-btn" aria-label="Previous row" disabled={merge.recordNo <= 0} onClick={() => merge.setRecordNo(merge.recordNo - 1)}>◀</button>
-                <span>row {merge.recordNo + 1} of {count}</span>
-                <button type="button" className="ze-btn" aria-label="Next row" disabled={merge.recordNo >= count - 1} onClick={() => merge.setRecordNo(merge.recordNo + 1)}>▶</button>
+                <p className="ze-data-help">Want name cards, labels, lists, photos or QR codes? Open the <strong>Advanced</strong> tab.</p>
               </div>
+            )}
+            {tab === "preview" && (
+              <div className="ze-data-section">
+                <div className="ze-data-title">This row</div>
               <div className="ze-data-rowvalues" aria-label="The chosen row">
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
                 {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
               </div>
-              <p className="ze-data-help">Want name cards, labels, lists, photos or QR codes? Open <strong>Advanced</strong> below.</p>
-                        </Sec>
-            <Sec id="advanced" title="Advanced (layout, pictures, QR codes, calculated columns)" open={secOpen.advanced} toggle={toggleSec}>
+                {warnNodes.length === 0 ? <p className="ze-data-help">Nothing to fix: every column the page uses is in the file.</p> : <><div className="ze-data-title">Things to check</div>{warnNodes}</>}
+              </div>
+            )}
+            {tab === "advanced" && (
+              <>
             <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
             <Sec id="layout" title="Layout" open={secOpen.layout} toggle={toggleSec}>
                 <label className="ze-data-row">Place blocks{" "}
@@ -392,7 +418,8 @@ export function DataPanel({ merge, view, hasPage }) {
                   </>
                 )}
             </Sec>
-            </Sec>
+              </>
+            )}
           </>
         )}
         {merge.message && <p className="ze-data-note" role="status">{merge.message}</p>}
@@ -405,17 +432,7 @@ export function DataPanel({ merge, view, hasPage }) {
             <input className="ze-data-num" type="number" min="1" max={count} placeholder={String(count)} aria-label="To row" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
           </div>
           <label className="ze-data-row"><input type="checkbox" checked={hideTemplate} onChange={(e) => setHideTemplate(e.target.checked)} /> Hide the page you designed (skipped when exporting)</label>
-          {check.missing.length > 0 && <p className="ze-data-warn">The page uses {check.missing.map((f) => "{{" + f + "}}").join(", ")}, but the file has no such column.</p>}
-          {check.emptyCounts.map((e) => <p key={e.field} className="ze-data-warn">{e.count} of the chosen rows have nothing in “{e.field}”.</p>)}
-          {check.pictures.map((p) => (
-            <p key={p.column} className="ze-data-warn">
-              {check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : ""}
-              {check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : ""}
-              {check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : ""}
-            </p>
-          ))}
-          {check.qrs.filter((q) => q.empty > 0).map((q) => <p key={q.text} className="ze-data-warn">{q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out."}</p>)}
-          {check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage && <p className="ze-data-warn">No field is used on this page yet.</p>}
+          {warnNodes.length > 0 && <button type="button" className="ze-data-link ze-data-warn" onClick={() => chooseTab("preview")}>{warnNodes.length} thing{warnNodes.length === 1 ? "" : "s"} to check: see Preview</button>}
           {merge.earlierCount > 0 && <p className="ze-data-help">{merge.earlierCount} page{merge.earlierCount === 1 ? "" : "s"} made from this page earlier will be replaced.</p>}
           <button type="button" className="ze-btn ze-btn-primary ze-data-wide" disabled={!hasPage || chosenCount < 1 || (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0)} onClick={make}>
             {confirming ? "Replace " + merge.earlierCount + " and make " + chosenCount + " — click to confirm" : "Make " + chosenCount + " page" + (chosenCount === 1 ? "" : "s")}
