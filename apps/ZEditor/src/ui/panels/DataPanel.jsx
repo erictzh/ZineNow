@@ -3,6 +3,7 @@
 import { readWorkbook } from "../../io/xlsxReader.js";
 import { RecordExportDialog } from "../dialogs/RecordExportDialog.jsx";
 import { CalcColumns } from "./CalcColumns.jsx";
+import { PanelSection } from "../controls/PanelSection.jsx";
 import { SHOW_ON } from "../../model/dataMerge/groups.js";
 import { GRID_PRESETS, presetByKey } from "../../model/dataMerge/layout.js";
 import { trackPointerDrag } from "../pointer.js";
@@ -26,14 +27,9 @@ function decodeCsv(buffer) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { return new TextDecoder("windows-1252").decode(buffer); }
 }
 
-// A section of the panel that folds away under its heading.
-function Sec({ id, title, open, toggle, children }) {
-  return (
-    <div className="ze-data-section">
-      <button type="button" className="ze-data-title ze-data-sechead" aria-expanded={open} onClick={() => toggle(id)}><span>{title}</span><span aria-hidden="true">{open ? "▾" : "▸"}</span></button>
-      {open && children}
-    </div>
-  );
+// A section of the panel: the same head and body as the Format panel's sections (title bar that folds the body away, padded body).
+function Sec({ id, title, open: defaultOpen, children }) {
+  return <PanelSection id={"data." + id} title={title} defaultOpen={defaultOpen}>{children}</PanelSection>;
 }
 
 let rememberedPlace = { position: null, size: null };
@@ -52,8 +48,6 @@ export function DataPanel({ merge, view, hasPage }) {
   }
   const [tab, setTab] = useState(view.dataAdvanced ? "advanced" : "basic");
   const chooseTab = (t) => { setTab(t); view.setDataAdvanced(t === "advanced"); };
-  const [secOpen, setSecOpen] = useState({ layout: true, pictures: false });
-  const toggleSec = (id) => setSecOpen((o) => ({ ...o, [id]: !o[id] }));
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
@@ -223,8 +217,7 @@ export function DataPanel({ merge, view, hasPage }) {
         {parsed && (
           <div role="tabpanel" className="ze-data-tabpanel">
             {tab === "basic" && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">Columns</div>
+              <Sec id="columns" title="Columns" open>
               <p className="ze-data-help">{hasPage ? "Click a field to put it in the selected text box, or in a new one." : "Open a page first."}</p>
               <div className="ze-data-chips">
                 {headers.map((h) => <button key={h} type="button" className="ze-data-chip" disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{h}</button>)}
@@ -238,22 +231,25 @@ export function DataPanel({ merge, view, hasPage }) {
               </label>
               {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
                 <p className="ze-data-help">Want name cards, labels, lists, photos or QR codes? Open the <strong>Advanced</strong> tab.</p>
-              </div>
+              </Sec>
             )}
             {tab === "preview" && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">This row</div>
+              <>
+              <Sec id="row" title="This row" open>
               <div className="ze-data-rowvalues" aria-label="The chosen row">
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
                 {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
               </div>
-                {warnNodes.length === 0 ? <p className="ze-data-help">Nothing to fix: every column the page uses is in the file.</p> : <><div className="ze-data-title">Things to check</div>{warnNodes}</>}
-              </div>
+              </Sec>
+              <Sec id="check" title="Things to check" open>
+                {warnNodes.length === 0 ? <p className="ze-data-help">Nothing to fix: every column the page uses is in the file.</p> : warnNodes}
+              </Sec>
+              </>
             )}
             {tab === "advanced" && (
               <>
             <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
-            <Sec id="layout" title="Layout" open={secOpen.layout} toggle={toggleSec}>
+            <Sec id="layout" title="Layout" open>
                 <label className="ze-data-row">Place blocks{" "}
                   <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
                     <option value="hand">One per page, or by hand</option>
@@ -392,7 +388,7 @@ export function DataPanel({ merge, view, hasPage }) {
                 {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
               </div>
             </Sec>
-            <Sec id="pictures" title="Pictures and QR codes" open={secOpen.pictures} toggle={toggleSec}>
+            <Sec id="pictures" title="Pictures and QR codes">
                 <p className="ze-data-help">Put a different photo on each page or block. Add a column that holds each photo's file name (for example ana.jpg), choose the folder of photos here, then select a picture on your page and choose its column below.</p>
                 <input ref={photoRef} type="file" accept="image/*" multiple webkitdirectory="" directory="" hidden onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ""; if (files.length) merge.addPhotos(files); }} />
                 <input ref={photoFilesRef} type="file" accept="image/*" multiple hidden onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ""; if (files.length) merge.addPhotos(files); }} />

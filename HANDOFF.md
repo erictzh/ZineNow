@@ -926,3 +926,5 @@ Panel (2026-11-30, last): beginners see Data + Preview + Make pages; one folded 
 Panel tabs (2026-11-30, final): pinned stepper + tick, tabs Basic / Preview / Advanced (`tab` state, `chooseTab`; the Advanced choice is still saved in `view.dataAdvanced`). The checks that were in the footer are `warnNodes`, shown on the Preview tab; the footer has a one-line "N things to check: see Preview" link. Verified in headless Chromium.
 
 Tabs styling (2026-11-30): the Data panel tabs are the head of the body (`role="tabpanel"` wrapper `.ze-data-tabpanel` with top/bottom padding; taller tab row), as a Format-panel section's title heads its body.
+
+Data panel sections now use `PanelSection` (the Format panel's ze-sec / ze-sec-head / ze-sec-body; open state remembered by id `data.*`): Columns, This row, Things to check, Calculated columns, Layout, Pictures and QR codes. `.ze-data-panel .ze-sec-body` has 12px top and 16px bottom padding (data.css). The old `ze-data-sechead` / `secOpen` code is gone.

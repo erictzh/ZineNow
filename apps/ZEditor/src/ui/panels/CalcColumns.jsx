@@ -1,6 +1,7 @@
 // Data panel, Advanced tab: calculated columns. Pick a kind from a menu, fill in a few choices, and the new column appears among the fields.
 
 import { CALC_KINDS, DEFAULTS, calculate, describe, usableName } from "../../model/dataMerge/calc.js";
+import { PanelSection } from "../controls/PanelSection.jsx";
 const { useState } = React;
 
 const SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
@@ -26,8 +27,7 @@ export function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onA
     setDraft(null);
   }
   return (
-    <div className="ze-data-section">
-      <div className="ze-data-title">Calculated columns</div>
+    <PanelSection id="data.calc" title="Calculated columns" defaultOpen>
       <p className="ze-data-help">Make a new column from the ones in your file, for example initials, an age from a birthday, or two columns joined. It shows among the fields.</p>
       {defs.map((def) => (
         <div key={def.name} className="ze-data-calc-row">
@@ -102,6 +102,6 @@ export function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onA
           {!draft.kind && <button type="button" className="ze-btn" onClick={() => setDraft(null)}>Cancel</button>}
         </div>
       )}
-    </div>
+    </PanelSection>
   );
 }
