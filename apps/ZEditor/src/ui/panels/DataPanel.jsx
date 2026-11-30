@@ -224,14 +224,6 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {view.dataAdvanced && (
               <div className="ze-data-section">
-                <div className="ze-data-title">Long text</div>
-                <p className="ze-data-help">For letters: mark the text box that holds the long text. When a record's text is too long for the box, it carries on in a second page, and a third if needed; short ones stay on one page. Give the box a fixed height (draw it with the Text tool).</p>
-                <label className="ze-data-row"><input type="checkbox" disabled={!merge.selected.isText} checked={merge.selected.flowText} onChange={(e) => merge.setFlowText(e.target.checked)} /> The selected text box continues on the next page when it is full</label>
-                {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
-              </div>
-            )}
-            {view.dataAdvanced && (
-              <div className="ze-data-section">
                 <div className="ze-data-title">Data blocks</div>
                 <label className="ze-data-row">Place blocks{" "}
                   <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
@@ -326,6 +318,7 @@ export function DataPanel({ merge, view, hasPage }) {
                     </button>
                   </div>
                 )}
+                {placement === "hand" && merge.pageSlotCount === 0 && !merge.letterMode && <p className="ze-data-help">Writing letters? Select the long text box and tick "Continues on the next page" in its Format panel.</p>}
                 {placement === "hand" && <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>}
                 {merge.blockMode && (
                   <>
@@ -341,9 +334,10 @@ export function DataPanel({ merge, view, hasPage }) {
                 {(merge.blockMode || merge.letterMode) && (
                   <>
                     <div className="ze-data-title">Page designs</div>
+                    {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Select it and set a height (Text tool, or its frame height in the Format panel).</p>}
                     {!merge.continuationPage ? (
                       <>
-                        <p className="ze-data-help">{merge.letterMode ? "Page 2 onward of a long letter can look different (no address block, a taller text box). Add a copy of this page for them, change it, and mark its text box as the long text." : "Pages 2 onward of a group can look different (no title, a different number of blocks). Add a copy of this page for them, then change it."}</p>
+                        <p className="ze-data-help">{merge.letterMode ? "Page 2 onward of a long letter can look different (no address block, a taller text box). Add a copy of this page for them, change it, and tick \"Continues on the next page\" in its text Format panel." : "Pages 2 onward of a group can look different (no title, a different number of blocks). Add a copy of this page for them, then change it."}</p>
                         <button type="button" className="ze-btn ze-data-wide" onClick={merge.addContinuationDesign}>Add continuation design</button>
                       </>
                     ) : (
