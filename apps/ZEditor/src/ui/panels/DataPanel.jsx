@@ -30,6 +30,16 @@ let rememberedPlace = { position: null, size: null };
 
 export function DataPanel({ merge, view, hasPage }) {
   const fileRef = useRef(null), photoRef = useRef(null), photoFilesRef = useRef(null);
+  // How the data blocks are placed: by hand, flowing down the page, or on a ready-made sheet.
+  const tp = merge.templatePage;
+  const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
+  function setPlacement(v) {
+    if (v === placement) return;
+    if (placement === "flow") merge.setFlowBlocks(false);
+    if (v === "hand" && placement === "sheet") merge.chooseSheet("");
+    if (v === "flow") { if (placement === "sheet") merge.chooseSheet(""); merge.setFlowBlocks(true); }
+    if (v === "sheet") merge.chooseSheet("name-card");
+  }
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
@@ -222,39 +232,45 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {view.dataAdvanced && (
               <div className="ze-data-section">
-                <div className="ze-data-title">Cards or labels on a sheet</div>
-                <p className="ze-data-help">Pick a sheet and design <strong>one card</strong> inside the dashed frame. Making pages repeats it in every cell, each with the next row, so you never copy or place anything.</p>
+                <div className="ze-data-title">Data blocks</div>
+                <label className="ze-data-row">Place blocks{" "}
+                  <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
+                    <option value="hand">By hand</option>
+                    <option value="flow">Let them flow (directory, list)</option>
+                    <option value="sheet">On a sheet of cards or labels</option>
+                  </select>
+                </label>
+                {placement === "sheet" && (
+                  <>
+                    <p className="ze-data-help">Pick a sheet and design <strong>one data block</strong> inside the dashed frame. Making pages repeats it in every cell, each with the next row, so you never copy or place anything.</p>
                 <label className="ze-data-row">Sheet{" "}
                   <select value={merge.templatePage && merge.templatePage.dataSheet ? merge.templatePage.dataSheet : ""} disabled={!hasPage} onChange={(e) => merge.chooseSheet(e.target.value)}>
-                    <option value="">None</option>
                     {GRID_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
                   </select>
                 </label>
                 {merge.sheetMode && (
                   <>
                     <p className="ze-data-help">Label and card sizes are a guide: check them against your own sheet and print one test page on plain paper first.</p>
-                    <label className="ze-data-row">Space between cards (mm){" "}
+                    <label className="ze-data-row">Space between blocks (mm){" "}
                       <input className="ze-data-num" type="number" min="0" max="30" step="0.5" placeholder={String(Math.round(Math.max(merge.sheetPreset.gap.x, merge.sheetPreset.gap.y) * 10) / 10)} value={view.dataSheetGap === null ? "" : view.dataSheetGap}
                         onChange={(e) => merge.setSheetGap(e.target.value === "" ? null : Math.max(0, Math.min(30, Number(e.target.value) || 0)))} />
                     </label>
-                    <p className="ze-data-help">{view.dataSheetGap === null ? "Empty: the sheet's own spacing." : "As many cards fit as there is room for (keeping about 6 mm free round them for cutting marks), centred on the page. The dashed frame (with your card in it) moved to the first card's place: move it to line it up with a real sheet."} {merge.sheetPerPage} cards on each sheet.</p>
+                    <p className="ze-data-help">{view.dataSheetGap === null ? "Empty: the sheet's own spacing." : "As many blocks fit as there is room for (keeping about 6 mm free round them for cutting marks), centred on the page. The dashed frame (with your card in it) moved to the first card's place: move it to line it up with a real sheet."} {merge.sheetPerPage} blocks on each sheet.</p>
                     <label className="ze-data-row"><input type="checkbox" checked={view.dataSheetMarks} onChange={(e) => view.setDataSheetMarks(e.target.checked)} /> Print cutting marks in the margins</label>
-                    {view.dataSheetMarks && merge.sheetMarksCount === 0 && <p className="ze-data-warn">There is no room for cutting marks: the cards leave no margin on this page. Move the frame in, or use a smaller card.</p>}
-                    <label className="ze-data-row"><input type="checkbox" checked={view.dataSheetOutline} onChange={(e) => view.setDataSheetOutline(e.target.checked)} /> Print the outline of each card (to help cutting)</label>
+                    {view.dataSheetMarks && merge.sheetMarksCount === 0 && <p className="ze-data-warn">There is no room for cutting marks: the blocks leave no margin on this page. Move the frame in, or use a smaller card.</p>}
+                    <label className="ze-data-row"><input type="checkbox" checked={view.dataSheetOutline} onChange={(e) => view.setDataSheetOutline(e.target.checked)} /> Print the outline of each block (to help cutting)</label>
                   </>
                 )}
-              </div>
-            )}
-            {view.dataAdvanced && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">Data blocks</div>
-                <p className="ze-data-help">Design one data block (for example a name and a phone number), select its items and press <strong>Make data block</strong>. Place as many copies on the page as you like by hand: each takes the next record. Or tick <strong>Let blocks flow</strong> and the app stacks them down the page for you.</p>
-                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
-                  {merge.selected.isBlock ? "Not a data block" : "Make data block"}
-                </button>
-                {merge.selected.count === 0 && <p className="ze-data-help">Select the items of one data block first.</p>}
-                <label className="ze-data-row"><input type="checkbox" disabled={!hasPage} checked={merge.flowBlocks} onChange={(e) => merge.setFlowBlocks(e.target.checked)} /> Let blocks flow (a directory, a price list: blocks stack down the page and continue on new pages)</label>
-                {merge.flowBlocks && (
+                  </>
+                )}
+                {placement !== "sheet" && <p className="ze-data-help">Design one data block (for example a name and a phone number), select its items and press <strong>Make data block</strong>. Place as many copies on the page as you like by hand: each takes the next record. Or choose <strong>Let them flow</strong> and the app stacks them down the page for you.</p>}
+                {placement !== "sheet" && (
+                  <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
+                    {merge.selected.isBlock ? "Not a data block" : "Make data block"}
+                  </button>
+                )}
+                {placement !== "sheet" && merge.selected.count === 0 && <p className="ze-data-help">Select the items of one data block first.</p>}
+                {placement === "flow" && (
                   <>
                     <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || !merge.selected.isRect} onClick={() => merge.setListArea(!merge.selected.isListArea)}>
                       {merge.selected.isListArea ? "Not the container" : "Use the selected rectangle as the container (optional)"}
@@ -310,7 +326,7 @@ export function DataPanel({ merge, view, hasPage }) {
                     </button>
                   </div>
                 )}
-                {!merge.flowBlocks && <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>}
+                {placement === "hand" && <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>}
                 {merge.blockMode && (
                   <>
                     <label className="ze-data-row">Group by{" "}
