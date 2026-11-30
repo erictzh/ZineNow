@@ -50,7 +50,7 @@ export function DataPanel({ merge, view, hasPage }) {
     if (v === "flow") { if (placement === "sheet") merge.chooseSheet(""); merge.setFlowBlocks(true); }
     if (v === "sheet") merge.chooseSheet("name-card");
   }
-  const [secOpen, setSecOpen] = useState({ fields: true, preview: true, layout: true, pictures: false });
+  const [secOpen, setSecOpen] = useState({ fields: true, preview: true, advanced: false, layout: true, pictures: false });
   const toggleSec = (id) => setSecOpen((o) => ({ ...o, [id]: !o[id] }));
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -211,7 +211,6 @@ export function DataPanel({ merge, view, hasPage }) {
                 </select>
               </label>
               {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
-            <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
             </Sec>
             <Sec id="preview" title="Preview" open={secOpen.preview} toggle={toggleSec}>
               <label className="ze-data-row"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
@@ -224,7 +223,10 @@ export function DataPanel({ merge, view, hasPage }) {
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
                 {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
               </div>
+              <p className="ze-data-help">Want name cards, labels, lists, photos or QR codes? Open <strong>Advanced</strong> below.</p>
                         </Sec>
+            <Sec id="advanced" title="Advanced (layout, pictures, QR codes, calculated columns)" open={secOpen.advanced} toggle={toggleSec}>
+            <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
             <Sec id="layout" title="Layout" open={secOpen.layout} toggle={toggleSec}>
                 <label className="ze-data-row">Place blocks{" "}
                   <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
@@ -390,6 +392,7 @@ export function DataPanel({ merge, view, hasPage }) {
                   </>
                 )}
             </Sec>
+            </Sec>
           </>
         )}
         {merge.message && <p className="ze-data-note" role="status">{merge.message}</p>}
@@ -406,7 +409,7 @@ export function DataPanel({ merge, view, hasPage }) {
           {check.emptyCounts.map((e) => <p key={e.field} className="ze-data-warn">{e.count} of the chosen rows have nothing in “{e.field}”.</p>)}
           {check.pictures.map((p) => (
             <p key={p.column} className="ze-data-warn">
-              {check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Pictures section)." : ""}
+              {check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : ""}
               {check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : ""}
               {check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : ""}
             </p>

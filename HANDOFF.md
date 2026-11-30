@@ -920,3 +920,5 @@ Place blocks selector (2026-11-30): the Data blocks section now has one **Place 
 Data panel reorganised (2026-11-30): the Basic/Advanced tabs are gone. DataPanel.jsx now has foldable sections (`Sec`): Data (fields + order), Preview, Layout (Place blocks, group by, page designs, show on), Extras (collapsed: calculated columns, pictures/QR, long text); the footer (Make pages) is unchanged. `view.dataAdvanced` is no longer used by the panel. Verified in headless Chromium.
 
 Panel sections revised again (2026-11-30): no "Extras" grab-bag. Calculated columns sit in Data, Long letters (the long-text tick) in Layout, and Pictures and QR codes is its own folded section (`secOpen.pictures`).
+
+Panel (2026-11-30, last): beginners see Data + Preview + Make pages; one folded **Advanced** section (`secOpen.advanced`) holds calculated columns, Layout and Pictures and QR codes (nested foldable `Sec`s). A pointer line under Preview names it.
