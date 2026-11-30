@@ -9,7 +9,7 @@
 import { fillItem, remapItems } from "./build.js";
 import { showsOnPage } from "./groups.js";
 
-export const hasListDesign = (annotations) => (annotations || []).some((a) => a.listEntry) && (annotations || []).some((a) => a.listArea);
+export const hasListDesign = (annotations) => (annotations || []).some((a) => a.listEntry); // the container is optional (the page inside its margins)
 export const listAreaOf = (annotations) => (annotations || []).find((a) => a.listArea) || null;
 export const listEntryItems = (annotations) => (annotations || []).filter((a) => a.listEntry);
 export const listHeadingItems = (annotations) => (annotations || []).filter((a) => a.listHeading);
@@ -77,8 +77,8 @@ export function packList({ count, items, heightFor, areaFirst, areaNext, gap, co
 // The designed page's items are filled for the group's first record (page counters added) except the entry, the heading and the area; each placed
 // entry (or heading) is a copy of its items, filled for its record and moved to its place in the area (from the area's top, each item's shift added,
 // `xOffset` for the column). The area itself is left out.
-export function buildListPage(annotations, page, { newId, newGroupId, lang, repeatOthers, findPhoto, makeQr } = {}) {
-  const area = listAreaOf(annotations);
+export function buildListPage(annotations, page, { area: givenArea, newId, newGroupId, lang, repeatOthers, findPhoto, makeQr } = {}) {
+  const area = givenArea || listAreaOf(annotations);
   const designs = { entry: listEntryItems(annotations), heading: listHeadingItems(annotations) };
   const tops = {};
   for (const kind of ["entry", "heading"]) tops[kind] = designs[kind].length ? Math.min(...designs[kind].map((a) => a.y)) : 0;

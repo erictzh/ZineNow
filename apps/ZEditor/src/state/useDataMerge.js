@@ -75,6 +75,14 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const sheetMarkRects = sheetGeo && view.dataSheetMarks ? cutMarkRects(sheetGeo, sheetOriginMm, sheetPreset.cell, sheetPageMm) : [];
   const sheetMarks = useMemo(() => sheetMarkItems(sheetMarkRects, sheetPx, sheetBleedPx), [sheetMarkRects.length, sheetGeoKey, sheetBleedPx, sheetOriginMm && sheetOriginMm.x, sheetOriginMm && sheetOriginMm.y]);
   const listMode = !sheetMode && Boolean(templatePage && hasListDesign(templatePage.annotations));
+  // The container the blocks flow in: the rectangle marked as it, or else the page inside a 10 mm margin (inside the bleed).
+  const containerOf = (page) => {
+    const drawn = listAreaOf(page.annotations || []);
+    if (drawn) return drawn;
+    const m = 10 * 72 / 25.4 * MAIN_SCALE, b = bleedPt(page) * MAIN_SCALE;
+    return { x: b + m, y: b + m, width: page.width * MAIN_SCALE - 2 * (b + m), height: page.height * MAIN_SCALE - 2 * (b + m) };
+  };
+  const flowBlocks = Boolean(templatePage && templatePage.dataFlow);
   const blockMode = slotCount > 0 && !listMode && !sheetMode;
   // Letters: no data blocks, but a long-text box that can run onto the next page (model/dataMerge/flow.js).
   const letterMode = !blockMode && !listMode && !sheetMode && Boolean(templatePage && flowBoxOf(templatePage.annotations));
@@ -163,7 +171,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     const gap = view.dataListGap * k, colGap = view.dataListColumnGap * k;
     const designs = [templatePage.annotations || [], continuationPage && hasListDesign(continuationPage.annotations) ? continuationPage.annotations : templatePage.annotations || []];
     const specOf = (items) => ({ items, boxes: items.map(itemBox) });
-    const specs = designs.map((ann) => ({ area: listAreaOf(ann), entry: specOf(listEntryItems(ann)), heading: specOf(listHeadingItems(ann)) }));
+    const specs = designs.map((ann) => ({ area: containerOf({ ...templatePage, annotations: ann }), entry: specOf(listEntryItems(ann)), heading: specOf(listHeadingItems(ann)) }));
     const groupColumn = specs[0].heading.items.length && headers.includes(view.dataGroupBy) ? view.dataGroupBy : "";
     const sequence = [];
     groupRecords(chosen, groupColumn).forEach((g, gi) => {
@@ -194,7 +202,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   // An entry wider than its column would run into the next column.
   const listTooWide = (() => {
     if (!listMode || listColumns < 2) return false;
-    const boxes = listEntryItems(templatePage.annotations).map(itemBox), area = listAreaOf(templatePage.annotations);
+    const boxes = listEntryItems(templatePage.annotations).map(itemBox), area = containerOf(templatePage);
     if (!boxes.length || !area) return false;
     const width = Math.max(...boxes.map((b) => b.x + b.width)) - Math.min(...boxes.map((b) => b.x));
     const colGap = view.dataListColumnGap * 72 / 25.4 * MAIN_SCALE;
@@ -239,7 +247,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
       const merged = sheetPlans
         ? mergeSheetPage(templatePage.annotations || [], item, { offsets: sheetOffsets, marks: sheetMarks, drawOutline: view.dataSheetOutline, newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
         : listPlans
-        ? buildListPage((item.design === "continuation" && continuationPage && hasListDesign(continuationPage.annotations) ? continuationPage : templatePage).annotations || [], item, { newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
+        ? buildListPage((item.design === "continuation" && continuationPage && hasListDesign(continuationPage.annotations) ? continuationPage : templatePage).annotations || [], item, { area: containerOf(item.design === "continuation" && continuationPage && hasListDesign(continuationPage.annotations) ? continuationPage : templatePage), newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
         : flowPlans
         ? mergeFlowPage((item.design === "continuation" && continuationPage ? continuationPage : templatePage).annotations || [], item, { newId, newGroupId, lang: "en", repeatOthers: view.dataRepeatOthers, findPhoto, makeQr: qrDataUrl })
         : plans
@@ -247,7 +255,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
           : mergeAnnotations(templatePage.annotations || [], records[item], { newId, newGroupId, lang: "en", findPhoto, makeQr: qrDataUrl });
       // `mergeRecord`: the row this page was made from, kept so Export each record as a PDF can name and group the pages (not for data blocks: a page holds several rows).
       const record = flowPlans ? item.record : plans ? null : records[item]; // (list and data block pages hold several rows)
-      const copy = { ...templatePage, key: nextKeyRef.current++, annotations: merged.annotations, mergedFrom: templatePage.key, dataSheet: undefined, mergeRow: flowPlans ? item.recordNo : plans ? n + 1 : item + 1, ...(record ? { mergeRecord: record } : {}), hidden: undefined };
+      const copy = { ...templatePage, key: nextKeyRef.current++, annotations: merged.annotations, mergedFrom: templatePage.key, dataSheet: undefined, dataFlow: undefined, mergeRow: flowPlans ? item.recordNo : plans ? n + 1 : item + 1, ...(record ? { mergeRecord: record } : {}), hidden: undefined };
       if (templatePage.guides) copy.guides = templatePage.guides.map((g) => ({ ...g }));
       return copy;
     });
@@ -310,7 +318,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const selected = {
     count: selectedItems.length,
     grouped: selectedItems.length > 0 && selectedItems.every((a) => a.groupId),
-    isBlock: blockTargets.length > 0 && blockTargets.every((a) => a.dataBlock),
+    isBlock: blockTargets.length > 0 && blockTargets.every((a) => a.dataBlock || (flowBlocks && a.listEntry)),
     showOn: selectedItems.length > 0 && selectedItems.every((a) => (a.showOn || "") === (selectedItems[0].showOn || "")) ? selectedItems[0].showOn || "every" : "",
     hasBlock: selectedItems.some((a) => a.dataBlock),
     isListHeading: blockTargets.length > 0 && blockTargets.every((a) => a.listHeading),
@@ -339,10 +347,35 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   function setQrText(text) {
     edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, ...(text ? { ...qrPatch(text), qrType: "custom", qrValues: { text } } : { qrText: undefined, qrType: undefined, qrValues: undefined }), picField: text ? undefined : a.picField } : a)), "qr:" + selectedIds.join(","));
   }
+  // The selected items are a data block (or, with "Let blocks flow", the block that flows). Items that are not grouped yet are grouped first.
   function markDataBlock(on) {
-    if (!selected.grouped) { setMessage("Group the items first (select them and press Ctrl+G), then mark the group as a data block."); return; }
+    if (!selectedItems.length) { setMessage("Select the items of one data block first."); return; }
     setMessage("");
-    edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedGroups.has(a.groupId) ? { ...a, dataBlock: on || undefined, showOn: on ? undefined : a.showOn } : a)));
+    const fresh = selected.grouped ? null : "g" + nextAnnIdRef.current++;
+    const mine = (a) => (fresh ? selectedIds.includes(a.id) : selectedGroups.has(a.groupId));
+    edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => {
+      if (!mine(a)) return flowBlocks && on && a.listEntry ? { ...a, listEntry: undefined } : a;
+      const out = fresh && on ? { ...a, groupId: fresh } : { ...a };
+      if (flowBlocks) return { ...out, listEntry: on || undefined, listHeading: undefined, dataBlock: undefined };
+      return { ...out, dataBlock: on || undefined, showOn: on ? undefined : a.showOn };
+    }));
+  }
+  // "Let blocks flow": the page's data blocks stack down the container by themselves instead of being placed by hand. Turning it on makes the first
+  // data block the flowing one; turning it off turns it back into a data block.
+  function setFlowBlocks(on) {
+    if (!templatePage) return;
+    history.recordUndoCheckpoint();
+    setPages((prev) => prev.map((p) => {
+      if (p.key !== templatePage.key) return p;
+      const anns = p.annotations || [];
+      const first = on ? (anns.find((a) => a.dataBlock) || {}).groupId : null;
+      return {
+        ...p, dataFlow: on || undefined,
+        annotations: anns.map((a) => (on
+          ? (first && a.groupId === first && a.dataBlock ? { ...a, listEntry: true, dataBlock: undefined } : a)
+          : (a.listEntry ? { ...a, listEntry: undefined, dataBlock: true } : a))),
+      };
+    }));
   }
   // Copies of the selected data block laid out as `cols` x `rows` (the block stays top left); `gapMm` between them. With `preset` (a ready-made
   // sheet) the block is first moved to the sheet's first cell and the copies follow the sheet's cell spacing.
@@ -377,6 +410,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
   // The Layers panel's group menu: mark or unmark one group (by id) on the open page.
   function setGroupDataBlock(groupId, on) {
+    if (flowBlocks) { edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (a.groupId === groupId ? { ...a, listEntry: on || undefined, dataBlock: undefined } : on && a.listEntry ? { ...a, listEntry: undefined } : a))); return; }
     edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (a.groupId === groupId ? { ...a, dataBlock: on || undefined, showOn: on ? undefined : a.showOn } : a)));
   }
   // Page designs: a copy of the designed page for pages 2 onward of a group (a different number of blocks, no title). Edit it like any page.
@@ -467,7 +501,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, addPhotos, setPicField, setQrText, setFlowText, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, addPhotos, setPicField, setQrText, setFlowText, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };

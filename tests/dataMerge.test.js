@@ -396,7 +396,7 @@ const lAnns = [
   { id: 4, type: "text", text: "{{city}}", x: 20, y: 134, width: 200, groupId: "e", listEntry: true },
   { id: 5, type: "text", text: "Page {{page in group}} of {{pages in group}}", x: 10, y: 800 },
 ];
-ok(hasListDesign(lAnns) && !hasListDesign(lAnns.filter((a) => !a.listArea)), "a list design needs an entry and an area");
+ok(hasListDesign(lAnns) && hasListDesign(lAnns.filter((a) => !a.listArea)) && !hasListDesign(lAnns.filter((a) => !a.listEntry)), "a flowing design needs a block; the container is optional");
 let ln = 1700;
 const lPage = { design: "first", pageInGroup: 1, pagesInGroup: 2, recordsInGroup: 3, groupRecord: { group: "G", name: "A", city: "x" },
   entries: [{ record: { name: "Ana", city: "Penang" }, y: 0, shifts: new Map([[3, 0], [4, 0]]) }, { record: { name: "Ben", city: "Ipoh" }, y: 80, shifts: new Map([[3, 0], [4, 16]]) }] };
