@@ -221,7 +221,7 @@ export function DataPanel({ merge, view, hasPage }) {
           </div>
         )}
         {parsed && (
-          <>
+          <div role="tabpanel" className="ze-data-tabpanel">
             {tab === "basic" && (
               <div className="ze-data-section">
                 <div className="ze-data-title">Columns</div>
@@ -420,7 +420,7 @@ export function DataPanel({ merge, view, hasPage }) {
             </Sec>
               </>
             )}
-          </>
+          </div>
         )}
         {merge.message && <p className="ze-data-note" role="status">{merge.message}</p>}
       </div>

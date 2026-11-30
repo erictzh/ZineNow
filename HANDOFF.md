@@ -924,3 +924,5 @@ Panel sections revised again (2026-11-30): no "Extras" grab-bag. Calculated colu
 Panel (2026-11-30, last): beginners see Data + Preview + Make pages; one folded **Advanced** section (`secOpen.advanced`) holds calculated columns, Layout and Pictures and QR codes (nested foldable `Sec`s). A pointer line under Preview names it.
 
 Panel tabs (2026-11-30, final): pinned stepper + tick, tabs Basic / Preview / Advanced (`tab` state, `chooseTab`; the Advanced choice is still saved in `view.dataAdvanced`). The checks that were in the footer are `warnNodes`, shown on the Preview tab; the footer has a one-line "N things to check: see Preview" link. Verified in headless Chromium.
+
+Tabs styling (2026-11-30): the Data panel tabs are the head of the body (`role="tabpanel"` wrapper `.ze-data-tabpanel` with top/bottom padding; taller tab row), as a Format-panel section's title heads its body.
