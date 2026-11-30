@@ -63,6 +63,8 @@ export function DataPanel({ merge, view, hasPage }) {
   const setPosition = (v) => { rememberedPlace.position = v; setPositionState(v); };
   const setSize = (v) => { rememberedPlace.size = v; setSizeState(v); };
   const { parsed, headers, count, idColumn } = merge;
+  const qrMatch = /^\{\{(.+)\}\}$/.exec(merge.selected.qrText || "");
+  const qrColumn = qrMatch && headers.includes(qrMatch[1]) ? qrMatch[1] : "";
   const from = Number(range.from) || undefined, to = Number(range.to) || undefined;
   const check = merge.usedCheck(from, to);
   const chosenCount = count === 0 ? 0 : merge.plannedPages(from, to).length; // pages that would be made
@@ -394,6 +396,7 @@ export function DataPanel({ merge, view, hasPage }) {
               </div>
             </Sec>
             <Sec id="pictures" title="Pictures and QR codes">
+                <div className="ze-data-title">Photos</div>
                 <p className="ze-data-help">Put a different photo on each page or block. Add a column that holds each photo's file name (for example ana.jpg), choose the folder of photos here, then select a picture on your page and choose its column below.</p>
                 <input ref={photoRef} type="file" accept="image/*" multiple webkitdirectory="" directory="" hidden onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ""; if (files.length) merge.addPhotos(files); }} />
                 <input ref={photoFilesRef} type="file" accept="image/*" multiple hidden onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ""; if (files.length) merge.addPhotos(files); }} />
@@ -401,7 +404,7 @@ export function DataPanel({ merge, view, hasPage }) {
                 <button type="button" className="ze-data-link" onClick={() => photoFilesRef.current && photoFilesRef.current.click()}>Or choose photo files</button>
                 <p className="ze-data-help">{view.dataPhotos.length === 0 ? "No photos chosen yet." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px)."}
                   {view.dataPhotos.length > 0 && <>{" "}<button type="button" className="ze-data-link" onClick={() => view.setDataPhotos([])}>Remove all</button></>}</p>
-                {merge.selected.isPicture && (
+                {merge.selected.isPicture && !merge.selected.isQr && (
                   <label className="ze-data-row">Selected picture shows the photo named in{" "}
                     <select value={merge.selected.picField} onChange={(e) => merge.setPicField(e.target.value)}>
                       {merge.selected.picField === "\u0000" && <option value={"\u0000"}>Mixed</option>}
@@ -410,12 +413,28 @@ export function DataPanel({ merge, view, hasPage }) {
                     </select>
                   </label>
                 )}
-                {merge.selected.isPicture && (
+                <div className="ze-data-title" style={{ marginTop: 14 }}>QR codes</div>
+                <p className="ze-data-help">A QR code can show a different value on each page, such as a link or a ticket number. Add one, then choose the column it should show.</p>
+                <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage} onClick={merge.addQr}>Add QR code</button>
+                {merge.selected.isPicture && merge.selected.isQr && (
                   <>
-                    <label className="ze-data-row">Or make it a QR code of{" "}
+                    <label className="ze-data-row">This QR code shows{" "}
+                      <select value={qrColumn} onChange={(e) => e.target.value && merge.setQrText("{{" + e.target.value + "}}")}>
+                        <option value="">{merge.selected.qrText ? "Custom text (below)" : "Choose a column…"}</option>
+                        {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                      </select>
+                    </label>
+                    <label className="ze-data-row">Or text{" "}
                       <input type="text" placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
                     </label>
-                    <p className="ze-data-help">Put {"{{column}}"} where a value goes, for example https://example.com/{"{{id}}"}. Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many.</p>
+                    <p className="ze-data-help">Mix words and columns, for example https://example.com/{"{{id}}"}. Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).</p>
+                  </>
+                )}
+                {merge.selected.isPicture && !merge.selected.isQr && (
+                  <>
+                    <label className="ze-data-row">Make the selected picture a QR code of{" "}
+                      <input type="text" placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
+                    </label>
                   </>
                 )}
             </Sec>

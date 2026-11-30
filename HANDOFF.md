@@ -938,3 +938,5 @@ Preview tab: the row table has no section wrapper any more (`.ze-data-rowtable`)
 Data panel top: the file name is one line that folds the "Remove this data" link (`fileOpen`, folded by default); the "Show this row's words on the page" tick moved to the Preview tab, above the table.
 
 Data panel default size: 320 px wide, 80vh tall (capped at 100vh - 150px).
+
+Pictures and QR codes section (2026-11-30): split into Photos and QR codes; QR codes has an Add QR code button (`merge.addQr` = `edits.handleAddQr`), and for a selected QR a column picker (`qrColumn`, sets `{{column}}` via `setQrText`) plus the text box; `selected.isQr` added. Verified in headless Chromium: 32 rows = 32 different codes.
