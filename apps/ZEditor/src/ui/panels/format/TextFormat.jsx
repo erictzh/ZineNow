@@ -16,7 +16,7 @@ import { FormatPanelShell } from "./FormatPanelShell.jsx";
 const SPACING_CONTROLS = [LINE_SPACING_CONTROL, LEADING_CONTROL, LETTER_SPACING_CONTROL, KERNING_CONTROL, CASE_CONTROL, VERTICAL_CONTROL, FIT_HEIGHT_CONTROL, STRIKE_CONTROL];
 const ALL_PARAGRAPH_CONTROLS = [COMPOSER_CONTROL, HYPHENATE_CONTROL, JUSTIFY_LAST_CONTROL, ...PARAGRAPH_CONTROLS];
 
-export function TextFormat({ ann, onUpdate, onRasterizeText, onOutlineText, toolDefaults, styleActions, dataAvailable, onSetFlowText }) {
+export function TextFormat({ ann, onUpdate, onRasterizeText, onOutlineText, toolDefaults, styleActions }) {
   const patch = (p) => onUpdate(ann.id, p);
   const { fontOptions, setFontOptions, textStyles, handleSaveTextStyle, handleDeleteTextStyle } = toolDefaults;
   return (
@@ -61,12 +61,6 @@ export function TextFormat({ ann, onUpdate, onRasterizeText, onOutlineText, tool
       <PanelSection id="text.spacing" title="Spacing & layout" onReset={() => patch(resetPatch(SPACING_CONTROLS))}>
         <ControlList controls={SPACING_CONTROLS} source={ann} onPatch={patch} />
       </PanelSection>
-      {dataAvailable && (
-        <PanelSection id="text.longText" title="Long text (data merge)" hint="For letters: when a record's text is too long for this box, it carries on in a second page, and a third if needed; short ones stay on one page. Only one text box per page can do this. Give the box a fixed height (draw it with the Text tool).">
-          <label className="ze-format-label"><input type="checkbox" checked={Boolean(ann.flowText)} onChange={(e) => onSetFlowText(e.target.checked)} /> Continues on the next page when it is full</label>
-          {ann.flowText && !(ann.frameHeight > 0) && <p className="ze-format-hint">This box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
-        </PanelSection>
-      )}
       <PanelSection
         id="text.letters" title="Custom Text Style (span)"
         hint="Changes only the letters you select (font, size, bold, italic, underline, strike-through, color), or the alignment of the paragraphs they're in. Custom fonts, sizes, bold, italic or alignment set the box with the paragraph layout, as Justify does."

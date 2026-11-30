@@ -282,7 +282,6 @@ export function App() {
             styleActions={edits.styleActions}
             imageTrace={imageTrace}
             onExportSvg={exporter.handleExportSvg}
-            dataAvailable={Boolean(dataMerge.parsed)} onSetFlowText={dataMerge.setFlowText}
             magicErase={magic}
             marquee={marquee}
             targetLayer={(selectedPage.annotations || []).find((a) => a.id === selectedAnnId) || null}
