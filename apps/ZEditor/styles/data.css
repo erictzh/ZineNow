@@ -63,3 +63,7 @@
 .ze-data-tabpanel { padding: 0; }
 .ze-data-panel .ze-sec:first-child .ze-sec-head { min-height: 40px; }
 .ze-data-rowtable { padding: 12px 12px 4px; }
+.ze-data-file-btn { width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
+.ze-data-file-btn span { flex: 0 0 auto; white-space: nowrap; color: var(--ui-fg-muted); }
+.ze-data-rowtick { padding: 12px 12px 0; }
+.ze-data-rowtick + .ze-data-rowtable { padding-top: 8px; }
