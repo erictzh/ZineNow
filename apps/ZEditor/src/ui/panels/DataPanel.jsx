@@ -26,6 +26,16 @@ function decodeCsv(buffer) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { return new TextDecoder("windows-1252").decode(buffer); }
 }
 
+// A section of the panel that folds away under its heading.
+function Sec({ id, title, open, toggle, children }) {
+  return (
+    <div className="ze-data-section">
+      <button type="button" className="ze-data-title ze-data-sechead" aria-expanded={open} onClick={() => toggle(id)}><span>{title}</span><span aria-hidden="true">{open ? "▾" : "▸"}</span></button>
+      {open && children}
+    </div>
+  );
+}
+
 let rememberedPlace = { position: null, size: null };
 
 export function DataPanel({ merge, view, hasPage }) {
@@ -40,6 +50,8 @@ export function DataPanel({ merge, view, hasPage }) {
     if (v === "flow") { if (placement === "sheet") merge.chooseSheet(""); merge.setFlowBlocks(true); }
     if (v === "sheet") merge.chooseSheet("name-card");
   }
+  const [secOpen, setSecOpen] = useState({ fields: true, preview: true, layout: true, extras: false });
+  const toggleSec = (id) => setSecOpen((o) => ({ ...o, [id]: !o[id] }));
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
@@ -147,10 +159,6 @@ export function DataPanel({ merge, view, hasPage }) {
         <div className="ze-data-pinned">
           <div className="ze-data-file"><strong title={view.dataSource.name}>{view.dataSource.name}</strong><span>{count} {count === 1 ? "row" : "rows"}</span></div>
           <button type="button" className="ze-data-link" onClick={merge.disconnect}>Remove this data</button>
-          <div className="ze-data-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={!view.dataAdvanced} className={"ze-data-tab" + (!view.dataAdvanced ? " is-active" : "")} onClick={() => view.setDataAdvanced(false)}>Basic</button>
-            <button type="button" role="tab" aria-selected={view.dataAdvanced} className={"ze-data-tab" + (view.dataAdvanced ? " is-active" : "")} onClick={() => view.setDataAdvanced(true)}>Advanced</button>
-          </div>
         </div>
       )}
       <div className="ze-data-body">
@@ -190,17 +198,21 @@ export function DataPanel({ merge, view, hasPage }) {
         )}
         {parsed && (
           <>
-            {!view.dataAdvanced && (
-              <>
-            <div className="ze-data-section">
-              <div className="ze-data-title">Fields</div>
+            <Sec id="fields" title="Data" open={secOpen.fields} toggle={toggleSec}>
               <p className="ze-data-help">{hasPage ? "Click a field to put it in the selected text box, or in a new one." : "Open a page first."}</p>
               <div className="ze-data-chips">
                 {headers.map((h) => <button key={h} type="button" className="ze-data-chip" disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{h}</button>)}
               </div>
-            </div>
-            <div className="ze-data-section">
-              <div className="ze-data-title">Preview</div>
+                          <label className="ze-data-row">Order{" "}
+                <select value={view.dataOrder} onChange={(e) => view.setDataOrder(e.target.value)}>
+                  <option value="file">As in the file</option>
+                  {idColumn && <option value="id-asc">By “{idColumn}”, lowest first</option>}
+                  {idColumn && <option value="id-desc">By “{idColumn}”, highest first</option>}
+                </select>
+              </label>
+              {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
+            </Sec>
+            <Sec id="preview" title="Preview" open={secOpen.preview} toggle={toggleSec}>
               <label className="ze-data-row"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
               <div className="ze-data-stepper">
                 <button type="button" className="ze-btn" aria-label="Previous row" disabled={merge.recordNo <= 0} onClick={() => merge.setRecordNo(merge.recordNo - 1)}>◀</button>
@@ -211,31 +223,11 @@ export function DataPanel({ merge, view, hasPage }) {
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
                 {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
               </div>
-              <label className="ze-data-row">Order{" "}
-                <select value={view.dataOrder} onChange={(e) => view.setDataOrder(e.target.value)}>
-                  <option value="file">As in the file</option>
-                  {idColumn && <option value="id-asc">By “{idColumn}”, lowest first</option>}
-                  {idColumn && <option value="id-desc">By “{idColumn}”, highest first</option>}
-                </select>
-              </label>
-              {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
-            </div>
-              </>
-            )}
-            {view.dataAdvanced && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">Long text</div>
-                <p className="ze-data-help">For letters: mark the text box that holds the long text. When a record's text is too long for the box, it carries on in a second page, and a third if needed; short ones stay on one page. Give the box a fixed height (draw it with the Text tool).</p>
-                <label className="ze-data-row"><input type="checkbox" disabled={!merge.selected.isText} checked={merge.selected.flowText} onChange={(e) => merge.setFlowText(e.target.checked)} /> The selected text box continues on the next page when it is full</label>
-                {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
-              </div>
-            )}
-            {view.dataAdvanced && (
-              <div className="ze-data-section">
-                <div className="ze-data-title">Data blocks</div>
+                        </Sec>
+            <Sec id="layout" title="Layout" open={secOpen.layout} toggle={toggleSec}>
                 <label className="ze-data-row">Place blocks{" "}
                   <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
-                    <option value="hand">By hand</option>
+                    <option value="hand">One per page, or by hand</option>
                     <option value="flow">Let them flow (directory, list)</option>
                     <option value="sheet">On a sheet of cards or labels</option>
                   </select>
@@ -364,10 +356,9 @@ export function DataPanel({ merge, view, hasPage }) {
                     </select>
                   </label>
                 )}
-              </div>
-            )}
-            {view.dataAdvanced && <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />}
-            {view.dataAdvanced && (
+            </Sec>
+            <Sec id="extras" title="Extras (calculated columns, pictures, letters)" open={secOpen.extras} toggle={toggleSec}>
+            <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
               <div className="ze-data-section">
                 <div className="ze-data-title">Pictures</div>
                 <p className="ze-data-help">Put a different photo on each page or block. Add a column that holds each photo's file name (for example ana.jpg), choose the folder of photos here, then select a picture on your page and choose its column below.</p>
@@ -395,7 +386,13 @@ export function DataPanel({ merge, view, hasPage }) {
                   </>
                 )}
               </div>
-            )}
+              <div className="ze-data-section">
+                <div className="ze-data-title">Long text</div>
+                <p className="ze-data-help">For letters: mark the text box that holds the long text. When a record's text is too long for the box, it carries on in a second page, and a third if needed; short ones stay on one page. Give the box a fixed height (draw it with the Text tool).</p>
+                <label className="ze-data-row"><input type="checkbox" disabled={!merge.selected.isText} checked={merge.selected.flowText} onChange={(e) => merge.setFlowText(e.target.checked)} /> The selected text box continues on the next page when it is full</label>
+                {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
+              </div>
+            </Sec>
           </>
         )}
         {merge.message && <p className="ze-data-note" role="status">{merge.message}</p>}
@@ -412,7 +409,7 @@ export function DataPanel({ merge, view, hasPage }) {
           {check.emptyCounts.map((e) => <p key={e.field} className="ze-data-warn">{e.count} of the chosen rows have nothing in “{e.field}”.</p>)}
           {check.pictures.map((p) => (
             <p key={p.column} className="ze-data-warn">
-              {check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced tab)." : ""}
+              {check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Extras)." : ""}
               {check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : ""}
               {check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : ""}
             </p>
