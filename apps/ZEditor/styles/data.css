@@ -4,6 +4,8 @@
 .ze-data-section { padding: 10px 0; border-bottom: 1px solid var(--ui-border); }
 .ze-data-section:last-child { border-bottom: 0; }
 .ze-data-title { font-weight: 600; margin-bottom: 4px; }
+.ze-data-sechead { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ze-data-sechead:focus-visible { outline: 2px solid var(--ui-accent, #4a7bd8); outline-offset: 2px; }
 .ze-data-help { margin: 4px 0 8px; color: var(--ui-fg-muted); font-size: 12px; line-height: 1.4; }
 .ze-data-warn { margin: 4px 0; color: #e0a040; font-size: 12px; }
 .ze-data-note { margin: 8px 0 0; font-size: 12px; }
