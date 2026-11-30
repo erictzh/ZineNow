@@ -936,3 +936,5 @@ Preview tab: the row table has no section wrapper any more (`.ze-data-rowtable`)
 `.ze-data-panel .ze-sec-body` padding set to 1px 12px 16px (maintainer).
 
 Data panel top: the file name is one line that folds the "Remove this data" link (`fileOpen`, folded by default); the "Show this row's words on the page" tick moved to the Preview tab, above the table.
+
+Data panel default size: 320 px wide, 80vh tall (capped at 100vh - 150px).
