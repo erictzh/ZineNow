@@ -173,7 +173,7 @@ export function DataPanel({ merge, view, hasPage }) {
             <button type="button" className="ze-btn" aria-label="Next row" disabled={merge.recordNo >= count - 1} onClick={() => merge.setRecordNo(merge.recordNo + 1)}>▶</button>
           </div>
           <div className="ze-data-tabs" role="tablist">
-            {[["basic", "Basic"], ["preview", "Preview"], ["advanced", "Advanced"]].map(([k, label]) => (
+            {[["preview", "Preview"], ["basic", "Basic"], ["advanced", "Advanced"]].map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ze-data-tab" + (tab === k ? " is-active" : "")} onClick={() => chooseTab(k)}>{label}</button>
             ))}
           </div>
@@ -217,6 +217,7 @@ export function DataPanel({ merge, view, hasPage }) {
         {parsed && (
           <div role="tabpanel" className="ze-data-tabpanel">
             {tab === "basic" && (
+              <>
               <Sec id="columns" title="Columns" open>
               <p className="ze-data-help">{hasPage ? "Click a field to put it in the selected text box, or in a new one." : "Open a page first."}</p>
               <div className="ze-data-chips">
@@ -232,6 +233,8 @@ export function DataPanel({ merge, view, hasPage }) {
               {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
                 <p className="ze-data-help">Want name cards, labels, lists, photos or QR codes? Open the <strong>Advanced</strong> tab.</p>
               </Sec>
+            <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
+              </>
             )}
             {tab === "preview" && (
               <>
@@ -248,7 +251,6 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {tab === "advanced" && (
               <>
-            <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
             <Sec id="layout" title="Layout" open>
                 <label className="ze-data-row">Place blocks{" "}
                   <select value={placement} disabled={!hasPage} onChange={(e) => setPlacement(e.target.value)}>
