@@ -932,3 +932,5 @@ Data panel sections now use `PanelSection` (the Format panel's ze-sec / ze-sec-h
 Tabs (2026-11-30): order Preview, Basic, Advanced (default still Basic); Calculated columns are under Basic again, below Columns.
 
 Preview tab: the row table has no section wrapper any more (`.ze-data-rowtable`); "Things to check" is still a section below it.
+
+`.ze-data-panel .ze-sec-body` padding set to 1px 12px 16px (maintainer).
