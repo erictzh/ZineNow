@@ -238,12 +238,12 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {tab === "preview" && (
               <>
-              <Sec id="row" title="This row" open>
+              <div className="ze-data-rowtable">
               <div className="ze-data-rowvalues" aria-label="The chosen row">
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
                 {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
               </div>
-              </Sec>
+              </div>
               <Sec id="check" title="Things to check" open>
                 {warnNodes.length === 0 ? <p className="ze-data-help">Nothing to fix: every column the page uses is in the file.</p> : warnNodes}
               </Sec>
