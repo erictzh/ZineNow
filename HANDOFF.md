@@ -934,3 +934,5 @@ Tabs (2026-11-30): order Preview, Basic, Advanced (default still Basic); Calcula
 Preview tab: the row table has no section wrapper any more (`.ze-data-rowtable`); "Things to check" is still a section below it.
 
 `.ze-data-panel .ze-sec-body` padding set to 1px 12px 16px (maintainer).
+
+Data panel top: the file name is one line that folds the "Remove this data" link (`fileOpen`, folded by default); the "Show this row's words on the page" tick moved to the Preview tab, above the table.

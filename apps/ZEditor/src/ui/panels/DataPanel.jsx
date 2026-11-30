@@ -46,6 +46,7 @@ export function DataPanel({ merge, view, hasPage }) {
     if (v === "flow") { if (placement === "sheet") merge.chooseSheet(""); merge.setFlowBlocks(true); }
     if (v === "sheet") merge.chooseSheet("name-card");
   }
+  const [fileOpen, setFileOpen] = useState(false);
   const [tab, setTab] = useState(view.dataAdvanced ? "advanced" : "basic");
   const chooseTab = (t) => { setTab(t); view.setDataAdvanced(t === "advanced"); };
   const [pasting, setPasting] = useState(false);
@@ -164,9 +165,10 @@ export function DataPanel({ merge, view, hasPage }) {
       </div>
       {parsed && (
         <div className="ze-data-pinned">
-          <div className="ze-data-file"><strong title={view.dataSource.name}>{view.dataSource.name}</strong><span>{count} {count === 1 ? "row" : "rows"}</span></div>
-          <button type="button" className="ze-data-link" onClick={merge.disconnect}>Remove this data</button>
-          <label className="ze-data-row"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
+          <button type="button" className="ze-data-file ze-data-file-btn" aria-expanded={fileOpen} title={view.dataSource.name} onClick={() => setFileOpen(!fileOpen)}>
+            <strong>{view.dataSource.name}</strong><span>{count} {count === 1 ? "row" : "rows"} {fileOpen ? "▾" : "▸"}</span>
+          </button>
+          {fileOpen && <button type="button" className="ze-data-link" onClick={merge.disconnect}>Remove this data</button>}
           <div className="ze-data-stepper">
             <button type="button" className="ze-btn" aria-label="Previous row" disabled={merge.recordNo <= 0} onClick={() => merge.setRecordNo(merge.recordNo - 1)}>◀</button>
             <span>row {merge.recordNo + 1} of {count}</span>
@@ -238,6 +240,7 @@ export function DataPanel({ merge, view, hasPage }) {
             )}
             {tab === "preview" && (
               <>
+              <label className="ze-data-row ze-data-rowtick"><input type="checkbox" checked={view.dataPreviewOn} onChange={(e) => view.setDataPreviewOn(e.target.checked)} /> Show this row's words on the page</label>
               <div className="ze-data-rowtable">
               <div className="ze-data-rowvalues" aria-label="The chosen row">
                 {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "\u2014"}</strong></div>)}
