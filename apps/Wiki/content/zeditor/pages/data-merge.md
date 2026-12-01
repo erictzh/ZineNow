@@ -4,7 +4,7 @@
 
 ## How to use
 
-*(New to this? The Data panel starts with a three-step reminder, and **Or try it with 5 made-up rows** loads a tiny sample so you can try everything at once.)*
+*(New to this? The Data panel starts with a three-step reminder, and **Or try it with sample data (32 made-up rows)** loads a ready-made list (names, long positions, a group, dates, numbers, photo names and links) so you can try everything at once: fields, sheets of cards, lists, QR codes. The same data is in the repository as `docs/sample-data.csv` and `docs/sample-data.xlsx` (the Excel version keeps the seat numbers on a second sheet, so it also shows the sheet picker).)*
 
 **Excel files:** the same button also takes an **.xlsx** workbook. If it has several sheets you choose which one (name and number of rows shown); hidden and empty sheets are not offered. Row 1 is the column names, as with CSV. Dates come in as dates (`2026-12-08`, with the time if the cell has one), numbers without the `.0`, and a formula gives the value it last showed. Colours, fonts, pictures and merged-cell layouts are ignored, and the old **.xls** format and password-protected workbooks cannot be opened (save as .xlsx or CSV). The rows are kept inside the project as text, so the workbook is not needed afterwards.
 

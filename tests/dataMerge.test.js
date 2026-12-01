@@ -15,6 +15,7 @@ import zlib from "node:zlib";
 import { buildListPage, hasListDesign, layoutEntry, listHeadingItems, packList } from "../apps/ZEditor/src/model/dataMerge/list.js";
 import { cellOffsets, cutMarkRects, layoutOffsets, mergeSheetPage, moveFrameWithCard, sheetLayout, sheetMarkItems, sheetCellOf, sheetPreviewExtras, splitSheet } from "../apps/ZEditor/src/model/dataMerge/sheet.js";
 import { parseCsv } from "../apps/ZEditor/src/model/dataMerge/csv.js";
+import { SAMPLE_CSV } from "../apps/ZEditor/src/model/dataMerge/sampleData.js";
 import { fieldsIn, fillTemplate, formatDate, isEmptyFill } from "../apps/ZEditor/src/model/dataMerge/fields.js";
 import { GRID_PRESETS, PAGE_SIZES_MM, fitGrid, gridCells, mergedPageCount, presetByKey, sheetsFor } from "../apps/ZEditor/src/model/dataMerge/layout.js";
 import { alternateSide, dateOf, detectSortType, matchPhotos, numberOf, selectRecords, sortRecords } from "../apps/ZEditor/src/model/dataMerge/records.js";
@@ -471,6 +472,8 @@ ok(mi[0].type === "rect" && mi[0].x === 42 && mi[0].y === 22 && mi[0].height ===
 
 const mvd = moveFrameWithCard(shAnns, 50, 60);
 ok(mvd.find((a) => a.id === 2).x === 50 && mvd.find((a) => a.id === 2).y === 60 && mvd.find((a) => a.id === 3).x === 60 && mvd.find((a) => a.id === 3).y === 70 && mvd.find((a) => a.id === 5).x === 400, "moving the frame moves the card inside it and nothing else");
+const sampleRows = parseCsv(SAMPLE_CSV);
+ok(sampleRows.records.length === 32 && sampleRows.headers.includes("link") && sampleRows.headers.includes("seat") && sampleRows.records[0].name === "Anwar Ibrahim", "the built-in sample is the 32-row list with every kind of column");
 function finish() {
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 }

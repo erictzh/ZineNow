@@ -942,3 +942,5 @@ Data panel default size: 320 px wide, 80vh tall (capped at 100vh - 150px).
 Pictures and QR codes section (2026-11-30): split into Photos and QR codes; QR codes has an Add QR code button (`merge.addQr` = `edits.handleAddQr`), and for a selected QR a column picker (`qrColumn`, sets `{{column}}` via `setQrText`) plus the text box; `selected.isQr` added. Verified in headless Chromium: 32 rows = 32 different codes.
 
 Style guide written (2026-11-30): docs/STYLE-GUIDE.md (colours, buttons, tabs, panels, wording, touch, behaviours); linked from docs/MAINTAINING.md "Shared look and code". Known gap noted in it: the Data panel Make pages button (`ze-btn-primary`) has no filled style.
+
+Default sample data (2026-12-01): the Data panel's "Or try it with sample data (32 made-up rows)" loads `model/dataMerge/sampleData.js` (`SAMPLE_CSV`, the 32-row ministers list, same as `docs/sample-data.csv`); the maintainer's `docs/sample-data.xlsx` (seat numbers on a second sheet, so it shows the sheet picker) is added; the old 8-row `docs/sample-data.csv` and `sample-data-32.csv` were replaced by one `docs/sample-data.csv`. Test added in tests/dataMerge.test.js.
