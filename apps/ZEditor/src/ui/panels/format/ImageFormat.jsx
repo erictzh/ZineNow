@@ -13,6 +13,7 @@ import { EffectControls } from "../EffectControls.jsx";
 import { TextWrapSection } from "../TextWrapSection.jsx";
 import { FormatPanelShell, SizeReadout } from "./FormatPanelShell.jsx";
 import { QrSection } from "./QrSection.jsx";
+import { QrStyleSection } from "./QrStyleSection.jsx";
 import { RemoveBackgroundSection } from "./RemoveBackgroundSection.jsx";
 import { useAiFeatures } from "../../../state/useAiFeatures.js";
 const { useState } = React;
@@ -33,6 +34,7 @@ export function ImageFormat({ ann, onUpdate, croppingAnnId, onToggleCrop, onFlat
   return (
     <FormatPanelShell title={ann.qrText !== undefined ? "Format — QR code" : "Format — Image"}>
       {ann.qrText !== undefined && <QrSection ann={ann} patch={patch} />}
+      {ann.qrText !== undefined && <QrStyleSection ann={ann} patch={patch} />}
       <PanelSection
         id="image.crop"
         title="Crop"

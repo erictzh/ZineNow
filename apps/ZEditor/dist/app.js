@@ -9322,13 +9322,13 @@
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const a = a1 + (a2 - a1) * t;
-      const channel = (p, q) => {
+      const channel2 = (p, q) => {
         const premultiplied = p * a1 + (q * a2 - p * a1) * t;
         return Math.round(a > 0 ? premultiplied / a : p + (q - p) * t);
       };
       stops.push({
         percent: start + (end - start) * t,
-        color: `rgba(${channel(c1.r, c2.r)},${channel(c1.g, c2.g)},${channel(c1.b, c2.b)},${+a.toFixed(4)})`
+        color: `rgba(${channel2(c1.r, c2.r)},${channel2(c1.g, c2.g)},${channel2(c1.b, c2.b)},${+a.toFixed(4)})`
       });
     }
     return stops;
@@ -9770,11 +9770,11 @@
     { ink: "#ffff00", angleOffset: 0, channel: 2 },
     { ink: "#000000", angleOffset: 45, channel: 3 }
   ];
-  function cmykCoverage(r, g, b, channel) {
+  function cmykCoverage(r, g, b, channel2) {
     const k = 1 - Math.max(r, g, b);
-    if (channel === 3) return k;
+    if (channel2 === 3) return k;
     if (k >= 1) return 0;
-    return (1 - [r, g, b][channel] - k) / (1 - k);
+    return (1 - [r, g, b][channel2] - k) / (1 - k);
   }
   function drawHalftoneScreen(ctx, sourceImageData, width, height, cellSize, filter) {
     const { colorMode, angle, color } = controlValues(filter, HALFTONE_FILTER_CONTROLS);
@@ -9791,7 +9791,7 @@
     }
     ctx.restore();
   }
-  function drawHalftonePlate(ctx, sourceImageData, width, height, cellSize, filter, angle, color, channel) {
+  function drawHalftonePlate(ctx, sourceImageData, width, height, cellSize, filter, angle, color, channel2) {
     const data = sourceImageData.data;
     const { screen, lineBlend } = controlValues(filter, HALFTONE_FILTER_CONTROLS);
     const isDither = screen === "dither";
@@ -9832,7 +9832,7 @@
           const rowStart = y * width * 4;
           for (let x = x0; x < x1; x++) {
             const idx = rowStart + x * 4;
-            if (channel < 0) {
+            if (channel2 < 0) {
               sum += lumaOverWhite(data, idx);
             } else {
               const alpha = data[idx + 3] / 255;
@@ -9845,7 +9845,7 @@
           }
         }
         if (!count) continue;
-        const avgLum = channel < 0 ? sum / count / 255 : 1 - cmykCoverage(sumR / count / 255, sumG / count / 255, sumB / count / 255, channel);
+        const avgLum = channel2 < 0 ? sum / count / 255 : 1 - cmykCoverage(sumR / count / 255, sumG / count / 255, sumB / count / 255, channel2);
         if (isDither) {
           if (avgLum < (BAYER_8X8[gridV & 7][gridU & 7] + 0.5) / 64) {
             ctx.rect(centerU - cellSize / 2, centerV - cellSize / 2, cellSize, cellSize);
@@ -10870,30 +10870,181 @@
 
   // apps/ZEditor/src/io/qrImage.js
   var import_qrcode_generator = __toESM(require_qrcode());
+
+  // apps/ZEditor/src/model/qrStyle.js
+  var MODULE_SHAPES = [["square", "Square"], ["rounded", "Rounded"], ["dots", "Dots"], ["diamond", "Diamond"]];
+  var FINDER_OUTER = [["square", "Square"], ["rounded", "Rounded"], ["circle", "Circle"]];
+  var FINDER_INNER = [["square", "Square"], ["rounded", "Rounded"], ["dot", "Dot"]];
+  var EC_LEVELS = [
+    { key: "L", label: "L: about 7% can be damaged", max: 2953 },
+    { key: "M", label: "M: about 15% (usual)", max: 2331 },
+    { key: "Q", label: "Q: about 25%", max: 1663 },
+    { key: "H", label: "H: about 30%", max: 1273 }
+  ];
+  var CLASSIC = { shape: "square", fg: "#000000", bg: "#ffffff", ec: "M", finderOuter: "square", finderInner: "square", finderColor: "", logo: "", logoSize: 20 };
+  var QR_PRESETS = [
+    { key: "classic", label: "Classic", style: {} },
+    { key: "rounded", label: "Rounded", style: { shape: "rounded", finderOuter: "rounded", finderInner: "rounded" } },
+    { key: "dots", label: "Dots", style: { shape: "dots", finderOuter: "circle", finderInner: "dot" } },
+    { key: "soft", label: "Soft", style: { shape: "rounded", finderOuter: "rounded", finderInner: "dot", fg: "#1f2a44", finderColor: "#b3400f" } }
+  ];
+  var HEX = /^#[0-9a-f]{6}$/i;
+  var pick = (value, list, fallback) => list.some(([key]) => key === value) ? value : fallback;
+  function normalizeStyle(style) {
+    const s = style || {};
+    return {
+      shape: pick(s.shape, MODULE_SHAPES, CLASSIC.shape),
+      fg: HEX.test(s.fg || "") ? s.fg.toLowerCase() : CLASSIC.fg,
+      bg: s.bg === "transparent" ? "transparent" : HEX.test(s.bg || "") ? s.bg.toLowerCase() : CLASSIC.bg,
+      ec: EC_LEVELS.some((l) => l.key === s.ec) ? s.ec : CLASSIC.ec,
+      finderOuter: pick(s.finderOuter, FINDER_OUTER, CLASSIC.finderOuter),
+      finderInner: pick(s.finderInner, FINDER_INNER, CLASSIC.finderInner),
+      finderColor: HEX.test(s.finderColor || "") ? s.finderColor.toLowerCase() : "",
+      logo: typeof s.logo === "string" && s.logo.startsWith("data:image/") ? s.logo : "",
+      logoSize: Math.max(10, Math.min(25, Number(s.logoSize) || CLASSIC.logoSize))
+    };
+  }
+  function compactStyle(style) {
+    const full = normalizeStyle(style), out = {};
+    for (const key of Object.keys(CLASSIC)) if (key !== "logoSize" && full[key] !== CLASSIC[key]) out[key] = full[key];
+    if (full.logo && full.logoSize !== CLASSIC.logoSize) out.logoSize = full.logoSize;
+    return Object.keys(out).length ? out : void 0;
+  }
+  function effectiveEc(style) {
+    const s = normalizeStyle(style);
+    return s.logo && s.ec !== "Q" && s.ec !== "H" ? "H" : s.ec;
+  }
+  var maxBytesFor = (style) => EC_LEVELS.find((l) => l.key === effectiveEc(style)).max;
+  var channel = (v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  function luminance(hex3) {
+    const n = parseInt(hex3.slice(1), 16);
+    return 0.2126 * channel(n >> 16 & 255) + 0.7152 * channel(n >> 8 & 255) + 0.0722 * channel(n & 255);
+  }
+  var contrastRatio = (a, b) => {
+    const la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  function styleWarnings(style) {
+    const s = normalizeStyle(style), out = [];
+    const back = s.bg === "transparent" ? "#ffffff" : s.bg;
+    for (const [key, color] of [["fg", s.fg], ["finder", s.finderColor || s.fg]]) {
+      if (luminance(color) > luminance(back)) out.push({ key: key + "-inverted", text: "The " + (key === "fg" ? "code" : "corner squares") + " are lighter than the background. Many phones cannot read a light code on a dark background: keep it dark on light." });
+      else if (contrastRatio(color, back) < 4) out.push({ key: key + "-contrast", text: "The " + (key === "fg" ? "code" : "corner squares") + " and the background are too close in brightness to scan reliably. Use a darker code or a lighter background." });
+    }
+    if (s.bg === "transparent") out.push({ key: "transparent", text: "With a transparent background the code is only as readable as what is behind it: put it on a plain light area." });
+    if (s.logo && s.ec !== effectiveEc(s)) out.push({ key: "logo-ec", text: "A logo needs error correction Q or H, so H is used." });
+    return out;
+  }
+
+  // apps/ZEditor/src/io/qrImage.js
   import_qrcode_generator.default.stringToBytes = (text) => Array.from(new TextEncoder().encode(text));
   var cache3 = /* @__PURE__ */ new Map();
-  function qrDataUrl(text, moduleSize = 16) {
-    if (cache3.has(text)) return cache3.get(text);
+  var logos = /* @__PURE__ */ new Map();
+  var qrLogoReady = (dataUrl) => !dataUrl || logos.has(dataUrl);
+  function loadQrLogo(dataUrl) {
+    if (!dataUrl || logos.has(dataUrl)) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        logos.set(dataUrl, img);
+        cache3.clear();
+        resolve(true);
+      };
+      img.onerror = () => resolve(false);
+      img.src = dataUrl;
+    });
+  }
+  function drawModule(ctx, shape, x, y, m, n) {
+    if (shape === "dots") {
+      ctx.beginPath();
+      ctx.arc(x + m / 2, y + m / 2, m * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    if (shape === "diamond") {
+      const c = m / 2, r = m * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x + c, y + c - r);
+      ctx.lineTo(x + c + r, y + c);
+      ctx.lineTo(x + c, y + c + r);
+      ctx.lineTo(x + c - r, y + c);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+    if (shape === "rounded") {
+      const r = m * 0.45, free = (a, b) => !a && !b ? r : 0;
+      ctx.beginPath();
+      ctx.roundRect(x, y, m, m, [free(n.up, n.left), free(n.up, n.right), free(n.down, n.right), free(n.down, n.left)]);
+      ctx.fill();
+      return;
+    }
+    ctx.fillRect(x, y, m, m);
+  }
+  function drawFinder(ctx, outer, inner, x, y, m) {
+    const ring = (inset, radius, shape) => {
+      const size = (7 - 2 * inset) * m, left = x + inset * m, top = y + inset * m;
+      if (shape === "circle") {
+        ctx.moveTo(left + size, top + size / 2);
+        ctx.arc(left + size / 2, top + size / 2, size / 2, 0, Math.PI * 2);
+      } else ctx.roundRect(left, top, size, size, shape === "rounded" ? radius * m : 0);
+    };
+    ctx.beginPath();
+    ring(0, 1.9, outer);
+    ring(1, 1.1, outer);
+    ctx.fill("evenodd");
+    const cx = x + 3.5 * m, cy = y + 3.5 * m;
+    ctx.beginPath();
+    if (inner === "dot") ctx.arc(cx, cy, 1.65 * m, 0, Math.PI * 2);
+    else ctx.roundRect(x + 2 * m, y + 2 * m, 3 * m, 3 * m, inner === "rounded" ? 0.9 * m : 0);
+    ctx.fill();
+  }
+  function qrDataUrl(text, style, moduleSize = 16) {
+    const s = normalizeStyle(style);
+    const key = text + "\0" + moduleSize + "\0" + JSON.stringify(compactStyle(style) || {}) + (s.logo ? "\0" + s.logo.length + s.logo.slice(-20) + (logos.has(s.logo) ? "+" : "-") : "");
+    if (cache3.has(key)) return cache3.get(key);
     let result2 = null;
     try {
-      const qr = (0, import_qrcode_generator.default)(0, "M");
+      const qr = (0, import_qrcode_generator.default)(0, effectiveEc(s));
       qr.addData(text, "Byte");
       qr.make();
-      const count = qr.getModuleCount(), quiet = 4, size = (count + quiet * 2) * moduleSize;
+      const count = qr.getModuleCount(), quiet = 4, m = moduleSize, size = (count + quiet * 2) * m;
       const canvas = document.createElement("canvas");
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, size, size);
-      ctx.fillStyle = "#000";
-      for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) if (qr.isDark(row, col)) ctx.fillRect((col + quiet) * moduleSize, (row + quiet) * moduleSize, moduleSize, moduleSize);
+      if (s.bg !== "transparent") {
+        ctx.fillStyle = s.bg;
+        ctx.fillRect(0, 0, size, size);
+      }
+      ctx.fillStyle = s.fg;
+      const dark = (r, c) => r >= 0 && c >= 0 && r < count && c < count && qr.isDark(r, c);
+      const inFinder = (r, c) => r < 7 && c < 7 || r < 7 && c >= count - 7 || r >= count - 7 && c < 7;
+      for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) {
+        if (!dark(row, col) || inFinder(row, col)) continue;
+        drawModule(ctx, s.shape, (col + quiet) * m, (row + quiet) * m, m, { up: dark(row - 1, col) && !inFinder(row - 1, col), right: dark(row, col + 1) && !inFinder(row, col + 1), down: dark(row + 1, col) && !inFinder(row + 1, col), left: dark(row, col - 1) && !inFinder(row, col - 1) });
+      }
+      ctx.fillStyle = s.finderColor || s.fg;
+      for (const [r, c] of [[0, 0], [0, count - 7], [count - 7, 0]]) drawFinder(ctx, s.finderOuter, s.finderInner, (c + quiet) * m, (r + quiet) * m, m);
+      const logo = s.logo ? logos.get(s.logo) : null;
+      if (logo) {
+        const box = count * m * s.logoSize / 100, plate = box * 1.18, mid = size / 2;
+        ctx.fillStyle = s.bg === "transparent" ? "#ffffff" : s.bg;
+        ctx.beginPath();
+        ctx.roundRect(mid - plate / 2, mid - plate / 2, plate, plate, plate * 0.12);
+        ctx.fill();
+        const scale = Math.min(box / logo.naturalWidth, box / logo.naturalHeight);
+        ctx.drawImage(logo, mid - logo.naturalWidth * scale / 2, mid - logo.naturalHeight * scale / 2, logo.naturalWidth * scale, logo.naturalHeight * scale);
+      }
       result2 = { src: canvas.toDataURL("image/png"), width: size, height: size };
     } catch {
       result2 = null;
     }
     if (cache3.size > 500) cache3.clear();
-    cache3.set(text, result2);
+    cache3.set(key, result2);
     return result2;
   }
   var placeholder = null;
@@ -10916,10 +11067,10 @@
     placeholder = { src: canvas.toDataURL("image/png"), width: size, height: size };
     return placeholder;
   }
-  function qrPatch(text) {
+  function qrPatch(text, style) {
     const t = String(text || "");
-    const image = !t.trim() || t.includes("{{") ? qrPlaceholder() : qrDataUrl(t.trim()) || qrPlaceholder();
-    return { qrText: t, src: image.src, naturalWidth: image.width, naturalHeight: image.height, cropX: void 0, cropY: void 0, cropW: void 0, cropH: void 0 };
+    const image = !t.trim() || t.includes("{{") ? qrPlaceholder() : qrDataUrl(t.trim(), style) || qrPlaceholder();
+    return { qrText: t, qrStyle: compactStyle(style), src: image.src, naturalWidth: image.width, naturalHeight: image.height, cropX: void 0, cropY: void 0, cropW: void 0, cropH: void 0 };
   }
 
   // apps/ZEditor/src/render/drawAnnotation.js
@@ -15886,7 +16037,6 @@ ${parts.join("\n")}</g>`);
     { key: "location", label: "Map location", fields: [{ key: "lat", label: "Latitude", placeholder: "3.1390" }, { key: "lng", label: "Longitude", placeholder: "101.6869" }] },
     { key: "custom", label: "Custom text", fields: [{ key: "text", label: "Text", placeholder: "https://example.com", multiline: true }] }
   ];
-  var QR_MAX_BYTES = 2331;
   var qrBytes = (text) => new TextEncoder().encode(String(text || "")).length;
   var qrTypeByKey = (key) => QR_TYPES.find((t) => t.key === key) || QR_TYPES[QR_TYPES.length - 1];
   var FIELD = /\{\{[^{}]*\}\}/g;
@@ -16027,7 +16177,7 @@ ${parts.join("\n")}</g>`);
     let text = result2.text.trim();
     if (ann.qrType === "website" && text && !/^[a-z][a-z0-9+.-]*:/i.test(text)) text = "https://" + text;
     if (!text || result2.missing.length || result2.empty.length || !makeQr) return { handled: true, ann: null };
-    const qr = makeQr(text);
+    const qr = makeQr(text, ann.qrStyle);
     if (!qr) return { handled: true, ann: null };
     const side = Math.min(ann.width, ann.height);
     return { handled: true, ann: { ...ann, src: qr.src, naturalWidth: qr.width, naturalHeight: qr.height, cropX: void 0, cropY: void 0, cropW: void 0, cropH: void 0, x: ann.x + (ann.width - side) / 2, y: ann.y + (ann.height - side) / 2, width: side, height: side } };
@@ -16038,7 +16188,7 @@ ${parts.join("\n")}</g>`);
       for (const r of records) {
         const res = fillTemplate(a.qrText, r, { lang });
         if (!res.text.trim() || res.missing.length || res.empty.length) empty++;
-        else if (qrBytes(res.text.trim()) > QR_MAX_BYTES) tooLong++;
+        else if (qrBytes(res.text.trim()) > maxBytesFor(a.qrStyle)) tooLong++;
       }
       return { text: a.qrText, empty, tooLong };
     });
@@ -17688,11 +17838,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/model/documentColors.js
-  var HEX = /^#[0-9a-f]{6}$/i;
+  var HEX2 = /^#[0-9a-f]{6}$/i;
   function scan(value, counts, depth) {
     if (depth > 6 || value == null) return;
     if (typeof value === "string") {
-      if (HEX.test(value)) {
+      if (HEX2.test(value)) {
         const k = value.toLowerCase();
         counts.set(k, (counts.get(k) || 0) + 1);
       }
@@ -18092,7 +18242,7 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/model/snapTargets.js
   function snapBox(box, lines, threshold) {
-    const pick = (edges, candidates) => {
+    const pick2 = (edges, candidates) => {
       let best = null, dist = threshold;
       for (const edge of edges) for (const line of candidates) {
         const d = Math.abs(line - edge);
@@ -18103,8 +18253,8 @@ ${parts.join("\n")}</g>`);
       }
       return best;
     };
-    const hx = pick([box.x0, (box.x0 + box.x1) / 2, box.x1], lines.x || []);
-    const hy = pick([box.y0, (box.y0 + box.y1) / 2, box.y1], lines.y || []);
+    const hx = pick2([box.x0, (box.x0 + box.x1) / 2, box.x1], lines.x || []);
+    const hy = pick2([box.y0, (box.y0 + box.y1) / 2, box.y1], lines.y || []);
     return { dx: hx ? hx.shift : 0, dy: hy ? hy.shift : 0, x: hx ? hx.line : null, y: hy ? hy.line : null };
   }
   function snapResize(orig, handle, dx, dy, lines, threshold) {
@@ -21174,7 +21324,7 @@ ${parts.join("\n")}</g>`);
     const type = qrTypeByKey(typeKey);
     const values = ann.qrValues || (typeKey === "custom" ? { text: ann.qrText || "" } : {});
     const text = ann.qrText || "";
-    const update = (nextType, nextValues) => patch({ ...qrPatch(buildQrText(nextType, nextValues)), qrType: nextType, qrValues: nextValues });
+    const update = (nextType, nextValues) => patch({ ...qrPatch(buildQrText(nextType, nextValues), ann.qrStyle), qrType: nextType, qrValues: nextValues });
     const chooseType = (key) => update(key, key === "custom" ? { text } : key === "wifi" ? { security: "WPA" } : {});
     return /* @__PURE__ */ React.createElement(PanelSection, { id: "image.qr", title: "QR code", defaultOpen: true, hint: "Choose what the code does when someone scans it, then fill in the boxes. Put {{column}} in a box where a value from your data goes, for example https://example.com/{{id}}: the page then shows a grey QR, and each merged page gets its own code." }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label", htmlFor: "qr-type" }, "Type"), /* @__PURE__ */ React.createElement("select", { id: "qr-type", className: "ze-format-select", value: typeKey, onChange: (e) => chooseType(e.target.value) }, QR_TYPES.map((t) => /* @__PURE__ */ React.createElement("option", { key: t.key, value: t.key }, t.label))), type.fields.map((f, i) => /* @__PURE__ */ React.createElement("div", { key: typeKey + f.key, style: { marginTop: 8 } }, f.checkbox ? /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: Boolean(values[f.key]), onChange: (e) => update(typeKey, { ...values, [f.key]: e.target.checked }) }), " ", f.label) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, f.label), f.options ? /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: values[f.key] || f.options[0][0], onChange: (e) => update(typeKey, { ...values, [f.key]: e.target.value }) }, f.options.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l))) : f.multiline ? /* @__PURE__ */ React.createElement(
       "textarea",
@@ -21200,7 +21350,62 @@ ${parts.join("\n")}</g>`);
         onChange: (e) => update(typeKey, { ...values, [f.key]: e.target.value }),
         spellCheck: "false"
       }
-    )))), text !== "" && !text.includes("{{") && qrBytes(text.trim()) > QR_MAX_BYTES && /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8, color: "#e0a040" }, role: "alert" }, "Too long for a QR code: this text is ", qrBytes(text.trim()).toLocaleString(), " bytes and a code holds at most ", QR_MAX_BYTES.toLocaleString(), " (about 2,300 English letters; other writing and symbols take 2 to 4 bytes each). Shorten it, or put the text on a web page and use its address. Codes with much more than 300 letters are also hard to scan."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8 } }, text === "" ? "Fill in the boxes above and the code appears." : text.includes("{{") ? "Shows a grey QR here until the data is merged." : "Print one and scan it with a phone before you print many."));
+    )))), text !== "" && !text.includes("{{") && qrBytes(text.trim()) > maxBytesFor(ann.qrStyle) && /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8, color: "#e0a040" }, role: "alert" }, "Too long for a QR code: this text is ", qrBytes(text.trim()).toLocaleString(), " bytes and a code like this holds at most ", maxBytesFor(ann.qrStyle).toLocaleString(), " (about that many English letters; other writing and symbols take 2 to 4 bytes each). A lower error-correction level holds more. Shorten it, or put the text on a web page and use its address. Codes with much more than 300 letters are also hard to scan."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8 } }, text === "" ? "Fill in the boxes above and the code appears." : text.includes("{{") ? "Shows a grey QR here until the data is merged." : "Print one and scan it with a phone before you print many."));
+  }
+
+  // apps/ZEditor/src/ui/panels/format/QrStyleSection.jsx
+  var { useEffect: useEffect26, useRef: useRef24 } = React;
+  function readLogo(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("read"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("image"));
+        img.onload = () => {
+          const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function QrStyleSection({ ann, patch }) {
+    const style = normalizeStyle(ann.qrStyle);
+    const text = ann.qrText || "";
+    const fileRef = useRef24(null);
+    const setStyle = (change) => patch(qrPatch(text, { ...style, ...change }));
+    useEffect26(() => {
+      if (style.logo && !qrLogoReady(style.logo)) loadQrLogo(style.logo).then(() => patch(qrPatch(text, style)));
+    }, []);
+    const choosePreset = (preset) => patch(qrPatch(text, { ...CLASSIC, ec: style.ec, logo: style.logo, logoSize: style.logoSize, ...preset.style }));
+    async function chooseLogo(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const logo = await readLogo(file);
+        await loadQrLogo(logo);
+        setStyle({ logo });
+      } catch {
+      }
+    }
+    const warnings = styleWarnings(style);
+    if (style.logo && qrBytes(text) > 120) warnings.push({ key: "logo-dense", text: "A logo on a long text makes a dense code that is hard to scan. Use a shorter text, a smaller logo, or no logo." });
+    const sameAsPreset = (preset) => JSON.stringify(normalizeStyle({ ...CLASSIC, ec: style.ec, logo: style.logo, logoSize: style.logoSize, ...preset.style })) === JSON.stringify(style);
+    const select = (label, value, options, onChange) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, label), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": label, value, onChange: (e) => onChange(e.target.value) }, options.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l))));
+    const colour = (label, value, onChange, extra) => /* @__PURE__ */ React.createElement("div", { className: "ze-qr-colour-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, label), /* @__PURE__ */ React.createElement("input", { type: "color", "aria-label": label, value, onChange: (e) => onChange(e.target.value) }), extra);
+    return /* @__PURE__ */ React.createElement(PanelSection, { id: "image.qrstyle", title: "QR style", hint: "How the code looks. The text it holds never changes. Dark squares on a light background scan best: the more a style differs from that, the more important it is to print one and scan it with a phone before you print many." }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, "Look"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs ze-qr-presets", role: "group", "aria-label": "Look" }, QR_PRESETS.map((p) => /* @__PURE__ */ React.createElement("button", { key: p.key, type: "button", className: "ze-seg-tab" + (sameAsPreset(p) ? " active" : ""), "aria-pressed": sameAsPreset(p), onClick: () => choosePreset(p) }, p.label))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, select("Squares", style.shape, MODULE_SHAPES, (v) => setStyle({ shape: v }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, select("Corner squares: outer", style.finderOuter, FINDER_OUTER, (v) => setStyle({ finderOuter: v }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, select("Corner squares: inner", style.finderInner, FINDER_INNER, (v) => setStyle({ finderInner: v }))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, colour("Code colour", style.fg, (v) => setStyle({ fg: v })), colour("Corner colour", style.finderColor || style.fg, (v) => setStyle({ finderColor: v }), style.finderColor ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => setStyle({ finderColor: "" }) }, "Same as code") : null), colour(
+      "Background",
+      style.bg === "transparent" ? "#ffffff" : style.bg,
+      (v) => setStyle({ bg: v }),
+      /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: style.bg === "transparent", onChange: (e) => setStyle({ bg: e.target.checked ? "transparent" : CLASSIC.bg }) }), " Transparent")
+    )), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, select("Error correction", effectiveEc(style), EC_LEVELS.map((l) => [l.key, l.label]), (v) => setStyle({ ec: v })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-hint" }, "Higher levels still read when more of the code is dirty or covered, but hold less text and look denser.")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 10 } }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, "Logo in the middle"), /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", hidden: true, onChange: chooseLogo }), /* @__PURE__ */ React.createElement("div", { className: "ze-qr-colour-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => fileRef.current && fileRef.current.click() }, style.logo ? "Change logo…" : "Choose logo…"), style.logo && /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setStyle({ logo: "" }) }, "Remove logo")), style.logo && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-label" }, "Logo size: ", style.logoSize, "% of the code"), /* @__PURE__ */ React.createElement("input", { type: "range", min: "10", max: "25", step: "1", "aria-label": "Logo size", value: style.logoSize, onChange: (e) => setStyle({ logoSize: Number(e.target.value) }), style: { width: "100%" } }))), warnings.map((w) => /* @__PURE__ */ React.createElement("div", { key: w.key, className: "ze-format-empty", style: { marginTop: 8, color: "#e0a040" }, role: "note" }, w.text)));
   }
 
   // apps/ZEditor/src/ui/dialogs/AiModelDialog.jsx
@@ -21385,13 +21590,13 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiModel.js
-  var { useState: useState31, useEffect: useEffect26, useRef: useRef24, useCallback } = React;
+  var { useState: useState31, useEffect: useEffect27, useRef: useRef25, useCallback } = React;
   function useAiModel(which = "fill", modelKey = "u2netp") {
     const bg = which === "background";
     const [state, setState] = useState31({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
-    const abortRef = useRef24(null);
-    const alive = useRef24(true);
-    useEffect26(() => () => {
+    const abortRef = useRef25(null);
+    const alive = useRef25(true);
+    useEffect27(() => () => {
       alive.current = false;
     }, []);
     const set = (patch) => {
@@ -21405,7 +21610,7 @@ ${parts.join("\n")}</g>`);
         set({ phase: "none", error: e && e.message ? e.message : String(e) });
       }
     }, [modelKey]);
-    useEffect26(() => {
+    useEffect27(() => {
       set({ phase: "checking", error: null });
       refresh();
     }, [refresh]);
@@ -21514,10 +21719,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiFeatures.js
-  var { useState: useState33, useEffect: useEffect27 } = React;
+  var { useState: useState33, useEffect: useEffect28 } = React;
   function useAiFeatures() {
     const [on, setOn] = useState33(aiFeaturesOn());
-    useEffect27(() => {
+    useEffect28(() => {
       const h = (e) => setOn(Boolean(e.detail && e.detail.aiFeatures));
       window.addEventListener("zn-display-prefs", h);
       setOn(aiFeaturesOn());
@@ -21539,7 +21744,7 @@ ${parts.join("\n")}</g>`);
     const filterOption = IMAGE_FILTER_OPTIONS.find((o) => o.key === filterType);
     const adjustedCount = PHOTO_ADJUST_CONTROLS.filter((c) => isAdjusted(ann, c)).length;
     const filtersSummary = [adjustedCount > 0 && adjustedCount + " adjusted", filterType !== "match" && filterOption && filterOption.label].filter(Boolean).join(" · ") || void 0;
-    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: ann.qrText !== void 0 ? "Format — QR code" : "Format — Image" }, ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrSection, { ann, patch }), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: ann.qrText !== void 0 ? "Format — QR code" : "Format — Image" }, ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrSection, { ann, patch }), ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrStyleSection, { ann, patch }), /* @__PURE__ */ React.createElement(
       PanelSection,
       {
         id: "image.crop",
@@ -21713,25 +21918,25 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState35, useRef: useRef25, useEffect: useEffect28, useMemo: useMemo4 } = React;
+  var { useState: useState35, useRef: useRef26, useEffect: useEffect29, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
     const [query, setQuery] = useState35(value || "");
     const [typed, setTyped] = useState35(false);
     const [open, setOpen] = useState35(false);
     const [highlight, setHighlight] = useState35(-1);
-    const previewFromRef = useRef25(null);
-    const listRef = useRef25(null);
+    const previewFromRef = useRef26(null);
+    const listRef = useRef26(null);
     const [status, setStatus] = useState35(null);
     const [loadingFonts, setLoadingFonts] = useState35(false);
-    const containerRef = useRef25(null);
-    const uploadInputRef = useRef25(null);
-    useEffect28(() => {
+    const containerRef = useRef26(null);
+    const uploadInputRef = useRef26(null);
+    useEffect29(() => {
       if (previewFromRef.current === null) {
         setQuery(value || "");
         setTyped(false);
       }
     }, [value]);
-    useEffect28(() => {
+    useEffect29(() => {
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) {
           cancelPreview();
@@ -21745,7 +21950,7 @@ ${parts.join("\n")}</g>`);
       if (!q) return fontOptions;
       return fontOptions.filter((f) => f.toLowerCase().includes(q));
     }, [fontOptions, query, typed]);
-    useEffect28(() => {
+    useEffect29(() => {
       if (!open || highlight < 0 || !listRef.current) return;
       const item = listRef.current.children[highlight];
       if (item) item.scrollIntoView({ block: "nearest" });
@@ -21896,9 +22101,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPhotoFill.jsx
-  var { useState: useState36, useRef: useRef26 } = React;
+  var { useState: useState36, useRef: useRef27 } = React;
   function TextPhotoFill({ ann, patch }) {
-    const inputRef = useRef26(null);
+    const inputRef = useRef27(null);
     const [error, setError] = useState36(null);
     const hasPhoto = Boolean(ann.fillSrc);
     async function handleChosen(e) {
@@ -22437,11 +22642,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState40, useRef: useRef27, useEffect: useEffect29, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState40, useRef: useRef28, useEffect: useEffect30, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
     const [open, setOpen] = useState40(false);
-    const containerRef = useRef27(null);
-    useEffect29(() => {
+    const containerRef = useRef28(null);
+    useEffect30(() => {
       if (!open) return;
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
@@ -22456,7 +22661,7 @@ ${parts.join("\n")}</g>`);
         document.removeEventListener("keydown", handleEscape);
       };
     }, [open]);
-    const menuRef = useRef27(null);
+    const menuRef = useRef28(null);
     useLayoutEffect6(() => {
       const menu = menuRef.current;
       if (!open || !menu) return;
@@ -22512,7 +22717,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState41, useEffect: useEffect30, useRef: useRef28 } = React;
+  var { useState: useState41, useEffect: useEffect31, useRef: useRef29 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
@@ -22520,8 +22725,8 @@ ${parts.join("\n")}</g>`);
   function GuideGroups({ guides, unit }) {
     const [menu, setMenu] = useState41(null);
     const [folded, setFolded] = useState41({});
-    const menuRef = useRef28(null);
-    useEffect30(() => {
+    const menuRef = useRef29(null);
+    useEffect31(() => {
       if (!menu) return void 0;
       const close = (e) => {
         if (!menuRef.current || !menuRef.current.contains(e.target)) setMenu(null);
@@ -22856,7 +23061,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState42, useRef: useRef29, useEffect: useEffect31 } = React;
+  var { useState: useState42, useRef: useRef30, useEffect: useEffect32 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -22924,19 +23129,19 @@ ${parts.join("\n")}</g>`);
   function LayersPanel({ position, onMove, size, onResize, onSetLook, onMinimize, onClose, annotations, selectedIds, onSelect, onGroup, onUngroup, onDelete, onToggleFlag, onRename, onReorder, onRenameGroup, onSetGroupFlag, onToggleClip, onClip, onRelease, onExportGroup, onImportGroup, dataAvailable, onSetDataBlock, onSelectRange, onUpdateLayer, guides, rulerUnit }) {
     const [renamingId, setRenamingId] = useState42(null);
     const [menuOpen, setMenuOpen] = useState42(false);
-    const menuRef = useRef29(null);
+    const menuRef = useRef30(null);
     const [dropInfo, setDropInfo] = useState42(null);
     const [, setCollapseTick] = useState42(0);
-    const dragIdRef = useRef29(null);
-    const listRef = useRef29(null);
-    const panelRef = useRef29(null);
-    const headRef = useRef29(null);
+    const dragIdRef = useRef30(null);
+    const listRef = useRef30(null);
+    const panelRef = useRef30(null);
+    const headRef = useRef30(null);
     const topFirst = annotations.slice().reverse();
     const [colorEdit, setColorEdit] = useState42(null);
     const colorProp = (a) => a.type === "rect" ? (a.fillType || "solid") === "solid" ? "fillColor" : null : a.type === "text" || a.type === "stroke" ? "color" : null;
     const colorOf = (a) => a && colorProp(a) ? a[colorProp(a)] || (a.type === "rect" ? "#d9d9d9" : "#1a1a1a") : null;
     const colorEditAnn = colorEdit ? annotations.find((a) => a.id === colorEdit.id) : null;
-    const anchorRef = useRef29(null);
+    const anchorRef = useRef30(null);
     function pickLayer(ann, e, single) {
       const toggle = e.metaKey || withTouchModifier("ctrl", e), shift = withTouchModifier("shift", e);
       if (shift && !toggle && !selectedIds.includes(ann.id) && anchorRef.current !== null && anchorRef.current !== ann.id && onSelectRange) {
@@ -22953,8 +23158,8 @@ ${parts.join("\n")}</g>`);
     const canClip = clipTargets(annotations, selectedIds).length > 0;
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
     const [rowMenu, setRowMenu] = useState42(null);
-    const rowMenuRef = useRef29(null);
-    useEffect31(() => {
+    const rowMenuRef = useRef30(null);
+    useEffect32(() => {
       if (!menuOpen && !rowMenu) return;
       const close = () => {
         setMenuOpen(false);
@@ -23004,7 +23209,7 @@ ${parts.join("\n")}</g>`);
         y: Math.max(0, Math.min(y, window.innerHeight - headRef.current.offsetHeight))
       };
     }
-    useEffect31(() => {
+    useEffect32(() => {
       if (!position) return;
       const keepInView = () => {
         const next = inView(position.x, position.y);
@@ -23049,7 +23254,7 @@ ${parts.join("\n")}</g>`);
       handle.addEventListener("pointerup", up);
       handle.addEventListener("pointercancel", up);
     }
-    useEffect31(() => {
+    useEffect32(() => {
       const row = listRef.current && listRef.current.querySelector(".ze-layer-row.is-selected");
       if (row) row.scrollIntoView({ block: "nearest" });
     }, [selectedIds[0]]);
@@ -23187,8 +23392,8 @@ ${parts.join("\n")}</g>`);
           title: "Group: click to select it, double-click to rename",
           draggable: !isRenaming,
           onClick: (e) => {
-            const pick = items.find((i) => !i.ann.hidden && !i.ann.locked);
-            if (pick) pickLayer(pick.ann, e, false);
+            const pick2 = items.find((i) => !i.ann.hidden && !i.ann.locked);
+            if (pick2) pickLayer(pick2.ann, e, false);
           },
           onDoubleClick: () => setRenamingId("g:" + groupId2),
           ...dragHandlersFor(key, first.id, firstRow, collapsed ? lastRow + 1 : firstRow)
@@ -23322,11 +23527,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/PanelResizer.jsx
-  var { useLayoutEffect: useLayoutEffect7, useRef: useRef30 } = React;
+  var { useLayoutEffect: useLayoutEffect7, useRef: useRef31 } = React;
   var MIN_CANVAS = 360;
   var KEY_STEP = 16;
   function PanelResizer({ bodyRef, side, cssVar, otherVar, storageKey, min, max, label }) {
-    const widthRef = useRef30(null);
+    const widthRef = useRef31(null);
     const cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
     const clamp5 = (px) => {
       const body = bodyRef.current;
@@ -23440,7 +23645,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState43, useEffect: useEffect32, useRef: useRef31 } = React;
+  var { useState: useState43, useEffect: useEffect33, useRef: useRef32 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -23449,20 +23654,20 @@ ${parts.join("\n")}</g>`);
   var revokeLater = (url) => setTimeout(() => URL.revokeObjectURL(url), 1500);
   function useLiveThumbs(pages, selectedKey) {
     const [urls, setUrls] = useState43({});
-    const urlsRef = useRef31({});
-    const madeFrom = useRef31(/* @__PURE__ */ new Map());
-    const baseCache = useRef31(null);
-    const latest = useRef31({ pages, selectedKey });
-    const timer3 = useRef31(0);
-    const running = useRef31(false);
-    const lastEnd = useRef31(0);
-    const lastMs = useRef31(0);
-    const alive = useRef31(true);
+    const urlsRef = useRef32({});
+    const madeFrom = useRef32(/* @__PURE__ */ new Map());
+    const baseCache = useRef32(null);
+    const latest = useRef32({ pages, selectedKey });
+    const timer3 = useRef32(0);
+    const running = useRef32(false);
+    const lastEnd = useRef32(0);
+    const lastMs = useRef32(0);
+    const alive = useRef32(true);
     const [on, setOn] = useState43(() => !document.documentElement.classList.contains("ze-static-thumbs"));
-    const onRef = useRef31(on);
+    const onRef = useRef32(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
-    useEffect32(() => {
+    useEffect33(() => {
       const listener = (e) => setOn(!(e.detail && e.detail.staticThumbs));
       window.addEventListener("zn-display-prefs", listener);
       return () => window.removeEventListener("zn-display-prefs", listener);
@@ -23527,7 +23732,7 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }
-    useEffect32(() => {
+    useEffect33(() => {
       const wanted = new Set(on ? pages.filter(needsLive).map((p) => p.key) : []);
       let next = null;
       for (const k of Object.keys(urlsRef.current)) {
@@ -23543,7 +23748,7 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }, [pages, selectedKey, on]);
-    useEffect32(() => {
+    useEffect33(() => {
       alive.current = true;
       return () => {
         alive.current = false;
@@ -23655,7 +23860,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState44, useRef: useRef32, useEffect: useEffect33 } = React;
+  var { useState: useState44, useRef: useRef33, useEffect: useEffect34 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -23664,10 +23869,10 @@ ${parts.join("\n")}</g>`);
   var EDGE_SCROLL_SPEED = 4;
   function Sidebar({ pages, selectedIdx, selectedPageIndices, onSelect, onSelectAll, onRotate, onDelete, onReorder, onLoadClick, onNewDocClick, onInsertPdfClick, onInsertBlank, loading, storyStates, onContinueStory, onOpenLayout, onToggleHidden }) {
     const liveThumbs = useLiveThumbs(pages, pages[selectedIdx] ? pages[selectedIdx].key : null);
-    const dragIndexRef = useRef32(null);
-    const bodyRef = useRef32(null);
-    const scrollDirRef = useRef32(0);
-    const rafRef = useRef32(null);
+    const dragIndexRef = useRef33(null);
+    const bodyRef = useRef33(null);
+    const scrollDirRef = useRef33(0);
+    const rafRef = useRef33(null);
     const [dragOverInfo, setDragOverInfo] = useState44(null);
     function startAutoScroll() {
       if (rafRef.current) return;
@@ -23687,7 +23892,7 @@ ${parts.join("\n")}</g>`);
       }
       scrollDirRef.current = 0;
     }
-    useEffect33(() => stopAutoScroll, []);
+    useEffect34(() => stopAutoScroll, []);
     function handleContainerDragOver(e) {
       const el = bodyRef.current;
       if (!el) return;
@@ -23821,7 +24026,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/TouchBar.jsx
-  var { useState: useState45, useEffect: useEffect34 } = React;
+  var { useState: useState45, useEffect: useEffect35 } = React;
   function pressKey(key, mods) {
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
@@ -23830,16 +24035,16 @@ ${parts.join("\n")}</g>`);
     const [shift, setShift] = useState45(false);
     const [alt, setAlt] = useState45(false);
     const [ctrl, setCtrl] = useState45(false);
-    useEffect34(() => {
+    useEffect35(() => {
       setTouchModifier("shift", shift);
     }, [shift]);
-    useEffect34(() => {
+    useEffect35(() => {
       setTouchModifier("alt", alt);
     }, [alt]);
-    useEffect34(() => {
+    useEffect35(() => {
       setTouchModifier("ctrl", ctrl);
     }, [ctrl]);
-    useEffect34(() => () => {
+    useEffect35(() => () => {
       setTouchModifier("shift", false);
       setTouchModifier("alt", false);
       setTouchModifier("ctrl", false);
@@ -24837,7 +25042,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useMemo: useMemo5, useRef: useRef33, useState: useState46 } = React;
+  var { useDeferredValue, useEffect: useEffect36, useMemo: useMemo5, useRef: useRef34, useState: useState46 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
     const [recordNo, setRecordNo] = useState46(0);
@@ -24854,6 +25059,12 @@ ${parts.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
+    const [logoTick, setLogoTick] = useState46(0);
+    useEffect36(() => {
+      const urls = /* @__PURE__ */ new Set();
+      for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
+      if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
+    }, [pages]);
     const previewNo = useDeferredValue(shownNo);
     const showPreview = view.dataPreviewOn && count > 0;
     const page = pages[selectedIdx] || null;
@@ -24897,7 +25108,7 @@ ${parts.join("\n")}</g>`);
         lastEditing = editingId;
         return lastOut;
       };
-    }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets, sheetMarks]);
+    }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets, sheetMarks, logoTick]);
     const flowProblem = letterMode && [templatePage, continuationPage].some((p) => p && flowBoxOf(p.annotations) && !(flowBoxOf(p.annotations).frameHeight > 0));
     const groupBy = blockMode && headers.includes(view.dataGroupBy) ? view.dataGroupBy : "";
     const earlierPages = templatePage ? pages.filter((p) => p.mergedFrom === templatePage.key) : [];
@@ -24952,7 +25163,7 @@ ${parts.join("\n")}</g>`);
       selection.setTool("select");
     }
     const VIRTUAL_FIELDS = ["page in group", "pages in group", "records in group"];
-    const checkCache = useRef33(null);
+    const checkCache = useRef34(null);
     function usedCheck(from, to) {
       const key = [templatePage && templatePage.annotations, continuationPage && continuationPage.annotations, records, headers, from, to, findPhoto];
       if (checkCache.current && checkCache.current.key.every((v, i) => v === key[i])) return checkCache.current.value;
@@ -24968,7 +25179,7 @@ ${parts.join("\n")}</g>`);
       const pictures = pictureProblems([...templatePage.annotations || [], ...continuationPage ? continuationPage.annotations || [] : []], chosen, findPhoto);
       return { ...result2, missing: result2.missing.filter((f) => !VIRTUAL_FIELDS.includes(f)), pictures, qrs, photoCount: view.dataPhotos.length };
     }
-    const listCache = useRef33(null);
+    const listCache = useRef34(null);
     const listColumns = Math.max(1, Math.min(4, view.dataListColumns));
     function listPlansFor(chosen) {
       const k = 72 / 25.4 * MAIN_SCALE;
@@ -25018,7 +25229,7 @@ ${parts.join("\n")}</g>`);
       const colGap = view.dataListColumnGap * 72 / 25.4 * MAIN_SCALE;
       return width > (area.width + colGap) / listColumns - colGap + 1;
     })();
-    const flowCache = useRef33(null);
+    const flowCache = useRef34(null);
     function plannedPagesNow() {
       return templatePage ? plannedPages(void 0, void 0) : [];
     }
@@ -25154,7 +25365,7 @@ ${parts.join("\n")}</g>`);
       edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => selectedIds.includes(a.id) && a.type === "image" ? { ...a, picField: column || void 0, qrText: column ? void 0 : a.qrText } : a));
     }
     function setQrText(text) {
-      edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => selectedIds.includes(a.id) && a.type === "image" ? { ...a, ...text ? { ...qrPatch(text), qrType: "custom", qrValues: { text } } : { qrText: void 0, qrType: void 0, qrValues: void 0 }, picField: text ? void 0 : a.picField } : a), "qr:" + selectedIds.join(","));
+      edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => selectedIds.includes(a.id) && a.type === "image" ? { ...a, ...text ? { ...qrPatch(text, a.qrStyle), qrType: "custom", qrValues: { text } } : { qrText: void 0, qrType: void 0, qrValues: void 0 }, picField: text ? void 0 : a.picField } : a), "qr:" + selectedIds.join(","));
     }
     function markDataBlock(on) {
       if (!selectedItems.length) {
@@ -25595,9 +25806,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect35 } = React;
+  var { useEffect: useEffect37 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect35(() => {
+    useEffect37(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -25675,7 +25886,7 @@ ${parts.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef34, useState: useState48 } = React;
+  var { useRef: useRef35, useState: useState48 } = React;
   var SHOW_GRID_HELPER = false;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
@@ -25699,7 +25910,7 @@ ${parts.join("\n")}</g>`);
   }
   var rememberedPlace = { position: null, size: null };
   function DataPanel({ merge, view, hasPage }) {
-    const fileRef = useRef34(null), photoRef = useRef34(null), photoFilesRef = useRef34(null);
+    const fileRef = useRef35(null), photoRef = useRef35(null), photoFilesRef = useRef35(null);
     const tp = merge.templatePage;
     const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
     function setPlacement(v) {
@@ -25726,7 +25937,7 @@ ${parts.join("\n")}</g>`);
     const [exportOpen, setExportOpen] = useState48(false);
     const [workbook, setWorkbook] = useState48(null);
     const [grid, setGrid] = useState48({ cols: 2, rows: 5, gap: 0, preset: "" });
-    const panelRef = useRef34(null), headRef = useRef34(null);
+    const panelRef = useRef35(null), headRef = useRef35(null);
     const [position, setPositionState] = useState48(rememberedPlace.position);
     const [size, setSizeState] = useState48(rememberedPlace.size);
     const setPosition = (v) => {
@@ -25750,7 +25961,7 @@ ${parts.join("\n")}</g>`);
       const t = (check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : "") + (check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : "") + (check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : "");
       if (t) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "p" + p.column, className: "ze-data-warn" }, t));
     });
-    check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "ql" + q.text, className: "ze-data-warn" }, q.tooLong, " of the chosen rows give a QR code that is too long (a code holds at most ", QR_MAX_BYTES.toLocaleString(), " bytes), so it is left out.")));
+    check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "ql" + q.text, className: "ze-data-warn" }, q.tooLong, " of the chosen rows give a QR code that is too long (more than the code can hold at its error-correction level), so it is left out.")));
     check.qrs.filter((q) => q.empty > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "q" + q.text, className: "ze-data-warn" }, q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out.")));
     if (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "unused", className: "ze-data-warn" }, "No field is used on this page yet."));
     async function onFile(e) {
@@ -26009,7 +26220,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "0201b08"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "7f84b87"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

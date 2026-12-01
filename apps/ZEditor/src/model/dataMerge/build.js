@@ -1,7 +1,8 @@
 // Building merged pages from a template page and a record, for the data merge. Pure.
 
 import { columnFor, fieldsIn, fillTemplate } from "./fields.js";
-import { QR_MAX_BYTES, qrBytes } from "../qrTypes.js";
+import { qrBytes } from "../qrTypes.js";
+import { maxBytesFor } from "../qrStyle.js";
 
 // The fields a page's text boxes use, in order of first use, each once.
 export function fieldsUsedOnPage(annotations) {
@@ -99,7 +100,7 @@ export function fillQrItem(ann, record, makeQr, lang) {
   let text = result.text.trim();
   if (ann.qrType === "website" && text && !/^[a-z][a-z0-9+.-]*:/i.test(text)) text = "https://" + text; // a bare www.example.com from the data gets https://
   if (!text || result.missing.length || result.empty.length || !makeQr) return { handled: true, ann: null };
-  const qr = makeQr(text);
+  const qr = makeQr(text, ann.qrStyle);
   if (!qr) return { handled: true, ann: null };
   const side = Math.min(ann.width, ann.height);
   return { handled: true, ann: { ...ann, src: qr.src, naturalWidth: qr.width, naturalHeight: qr.height, cropX: undefined, cropY: undefined, cropW: undefined, cropH: undefined, x: ann.x + (ann.width - side) / 2, y: ann.y + (ann.height - side) / 2, width: side, height: side } };
@@ -109,7 +110,7 @@ export function fillQrItem(ann, record, makeQr, lang) {
 export function qrProblems(annotations, records, lang) {
   return (annotations || []).filter((a) => a.type === "image" && a.qrText !== undefined).map((a) => {
     let empty = 0, tooLong = 0;
-    for (const r of records) { const res = fillTemplate(a.qrText, r, { lang }); if (!res.text.trim() || res.missing.length || res.empty.length) empty++; else if (qrBytes(res.text.trim()) > QR_MAX_BYTES) tooLong++; }
+    for (const r of records) { const res = fillTemplate(a.qrText, r, { lang }); if (!res.text.trim() || res.missing.length || res.empty.length) empty++; else if (qrBytes(res.text.trim()) > maxBytesFor(a.qrStyle)) tooLong++; }
     return { text: a.qrText, empty, tooLong };
   });
 }

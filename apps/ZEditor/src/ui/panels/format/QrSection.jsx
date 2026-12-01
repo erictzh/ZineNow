@@ -3,7 +3,8 @@
 // preview shows each row's code). "Custom text" is a single free box.
 
 import { qrPatch } from "../../../io/qrImage.js";
-import { QR_MAX_BYTES, QR_TYPES, buildQrText, qrBytes, qrTypeByKey } from "../../../model/qrTypes.js";
+import { QR_TYPES, buildQrText, qrBytes, qrTypeByKey } from "../../../model/qrTypes.js";
+import { maxBytesFor } from "../../../model/qrStyle.js";
 import { PanelSection } from "../../controls/PanelSection.jsx";
 
 export function QrSection({ ann, patch }) {
@@ -11,7 +12,7 @@ export function QrSection({ ann, patch }) {
   const type = qrTypeByKey(typeKey);
   const values = ann.qrValues || (typeKey === "custom" ? { text: ann.qrText || "" } : {});
   const text = ann.qrText || "";
-  const update = (nextType, nextValues) => patch({ ...qrPatch(buildQrText(nextType, nextValues)), qrType: nextType, qrValues: nextValues });
+  const update = (nextType, nextValues) => patch({ ...qrPatch(buildQrText(nextType, nextValues), ann.qrStyle), qrType: nextType, qrValues: nextValues });
   const chooseType = (key) => update(key, key === "custom" ? { text } : key === "wifi" ? { security: "WPA" } : {});
   return (
     <PanelSection id="image.qr" title="QR code" defaultOpen hint="Choose what the code does when someone scans it, then fill in the boxes. Put {{column}} in a box where a value from your data goes, for example https://example.com/{{id}}: the page then shows a grey QR, and each merged page gets its own code.">
@@ -45,9 +46,9 @@ export function QrSection({ ann, patch }) {
           )}
         </div>
       ))}
-      {text !== "" && !text.includes("{{") && qrBytes(text.trim()) > QR_MAX_BYTES && (
+      {text !== "" && !text.includes("{{") && qrBytes(text.trim()) > maxBytesFor(ann.qrStyle) && (
         <div className="ze-format-empty" style={{ marginTop: 8, color: "#e0a040" }} role="alert">
-          Too long for a QR code: this text is {qrBytes(text.trim()).toLocaleString()} bytes and a code holds at most {QR_MAX_BYTES.toLocaleString()} (about 2,300 English letters; other writing and symbols take 2 to 4 bytes each). Shorten it, or put the text on a web page and use its address. Codes with much more than 300 letters are also hard to scan.
+          Too long for a QR code: this text is {qrBytes(text.trim()).toLocaleString()} bytes and a code like this holds at most {maxBytesFor(ann.qrStyle).toLocaleString()} (about that many English letters; other writing and symbols take 2 to 4 bytes each). A lower error-correction level holds more. Shorten it, or put the text on a web page and use its address. Codes with much more than 300 letters are also hard to scan.
         </div>
       )}
       <div className="ze-format-empty" style={{ marginTop: 8 }}>

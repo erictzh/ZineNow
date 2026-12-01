@@ -3,7 +3,6 @@
 import { readWorkbook } from "../../io/xlsxReader.js";
 import { RecordExportDialog } from "../dialogs/RecordExportDialog.jsx";
 import { CalcColumns } from "./CalcColumns.jsx";
-import { QR_MAX_BYTES } from "../../model/qrTypes.js";
 import { SAMPLE_CSV, SAMPLE_NAME } from "../../model/dataMerge/sampleData.js";
 import { PanelSection } from "../controls/PanelSection.jsx";
 import { SHOW_ON } from "../../model/dataMerge/groups.js";
@@ -77,7 +76,7 @@ export function DataPanel({ merge, view, hasPage }) {
       + (check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : "");
     if (t) warnNodes.push(<p key={"p" + p.column} className="ze-data-warn">{t}</p>);
   });
-  check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(<p key={"ql" + q.text} className="ze-data-warn">{q.tooLong} of the chosen rows give a QR code that is too long (a code holds at most {QR_MAX_BYTES.toLocaleString()} bytes), so it is left out.</p>));
+  check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(<p key={"ql" + q.text} className="ze-data-warn">{q.tooLong} of the chosen rows give a QR code that is too long (more than the code can hold at its error-correction level), so it is left out.</p>));
   check.qrs.filter((q) => q.empty > 0).forEach((q) => warnNodes.push(<p key={"q" + q.text} className="ze-data-warn">{q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out."}</p>));
   if (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage) warnNodes.push(<p key="unused" className="ze-data-warn">No field is used on this page yet.</p>);
 
