@@ -3,6 +3,7 @@
 import { readWorkbook } from "../../io/xlsxReader.js";
 import { RecordExportDialog } from "../dialogs/RecordExportDialog.jsx";
 import { CalcColumns } from "./CalcColumns.jsx";
+import { SAMPLE_CSV, SAMPLE_NAME } from "../../model/dataMerge/sampleData.js";
 import { PanelSection } from "../controls/PanelSection.jsx";
 import { SHOW_ON } from "../../model/dataMerge/groups.js";
 import { GRID_PRESETS, presetByKey } from "../../model/dataMerge/layout.js";
@@ -19,8 +20,6 @@ const EDGES = [
   { key: "sw", left: true, bottom: true }, { key: "se", right: true, bottom: true },
 ];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-// A few made-up rows for the "Try it with sample data" button.
-const SAMPLE_CSV = "id,first name,last name,city,date\n1,Aisyah,Rahman,Penang,2026-12-05\n2,Wei Ming,Tan,Ipoh,2026-12-06\n3,Priya,Nair,Kuala Lumpur,2026-12-12\n4,Faiz,Yusof,Johor Bahru,2026-12-19\n5,Mei Ling,Lim,Kuching,2026-12-20\n";
 
 // A CSV is UTF-8 (what Google Sheets and recent Excel write), or in older files Windows-1252 (accents would show as �): then it is read that way.
 function decodeCsv(buffer) {
@@ -209,7 +208,7 @@ export function DataPanel({ merge, view, hasPage }) {
               </div>
             )}
             <button type="button" className="ze-data-link" onClick={() => setPasting(!pasting)}>{pasting ? "Hide" : "Or paste the rows here"}</button>
-            <button type="button" className="ze-data-link" onClick={() => merge.connect("sample.csv", SAMPLE_CSV)}>Or try it with 5 made-up rows</button>
+            <button type="button" className="ze-data-link" onClick={() => merge.connect(SAMPLE_NAME, SAMPLE_CSV)}>Or try it with sample data (32 made-up rows)</button>
             {pasting && (
               <>
                 <textarea className="ze-data-paste" rows={6} placeholder={"name,city\nAna,Penang\nBen,Ipoh"} value={pasted} onChange={(e) => setPasted(e.target.value)} />
