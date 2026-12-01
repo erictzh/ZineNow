@@ -30,6 +30,11 @@ export function QrSection({ ann, patch }) {
                 <select className="ze-format-select" value={values[f.key] || f.options[0][0]} onChange={(e) => update(typeKey, { ...values, [f.key]: e.target.value })}>
                   {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
+              ) : f.multiline ? (
+                <textarea
+                  className="ze-format-number ze-qr-multiline" rows={3} aria-label={f.label} placeholder={f.placeholder} autoFocus={i === 0 && text === ""}
+                  value={values[f.key] || ""} onChange={(e) => update(typeKey, { ...values, [f.key]: e.target.value })} spellCheck="false"
+                />
               ) : (
                 <input
                   type="text" className="ze-format-number" aria-label={f.label} placeholder={f.placeholder} autoFocus={i === 0 && text === ""}

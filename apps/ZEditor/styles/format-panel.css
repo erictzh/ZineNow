@@ -457,3 +457,4 @@ button.ze-format-color-input { display: inline-block; }
 .ze-stack-btn { width: 26px; height: 26px; min-width: 0; padding: 0; line-height: 1; font-size: 14px; border-radius: 6px; }
 .ze-stack-btn:disabled { opacity: .35; }
 .ze-stack-del:hover { color: #f87171; }
+.ze-qr-multiline { width: 100%; min-height: 60px; resize: vertical; box-sizing: border-box; font: inherit; line-height: 1.35; text-align: left; }
