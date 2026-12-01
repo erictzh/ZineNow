@@ -7,7 +7,7 @@ import { recordFileNames, recordGroups } from "../model/dataMerge/export.js";
 import { saveFile, writeFileHandle } from "../io/fileSave.js";
 import { buildExportPdfBytes } from "../io/pdfExport.js";
 import { makeZip } from "../io/zipWriter.js";
-import { qrDataUrl, qrPatch } from "../io/qrImage.js";
+import { loadQrLogo, qrDataUrl, qrLogoReady, qrPatch } from "../io/qrImage.js";
 import { readPhotos } from "../io/dataPhotos.js";
 import { applyCalculated } from "../model/dataMerge/calc.js";
 import { parseCsv } from "../model/dataMerge/csv.js";
@@ -27,7 +27,7 @@ import { translatedAnnotation } from "../model/annotations.js";
 import { selectRecords, sortRecords } from "../model/dataMerge/records.js";
 
 import { MAIN_SCALE } from "../constants.js";
-const { useDeferredValue, useMemo, useRef, useState } = React;
+const { useDeferredValue, useEffect, useMemo, useRef, useState } = React;
 
 export function useDataMerge({ doc, history, view, edits, selection, project, status }) {
   const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
@@ -48,6 +48,13 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const shownNo = Math.min(recordNo, Math.max(0, count - 1));
   const findPhoto = useMemo(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
   // The page follows the row a moment after the stepper does, so quick clicks on ◀ ▶ stay responsive on a slow device (React skips the in-between pages).
+  // A QR code with a logo is drawn once the logo picture is loaded (a saved file's logo is not until it has been): load them, then draw the preview again.
+  const [logoTick, setLogoTick] = useState(0);
+  useEffect(() => {
+    const urls = new Set();
+    for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
+    if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
+  }, [pages]);
   const previewNo = useDeferredValue(shownNo);
   const showPreview = view.dataPreviewOn && count > 0;
   const page = pages[selectedIdx] || null;
@@ -101,7 +108,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
       lastAnns = anns; lastEditing = editingId;
       return lastOut;
     };
-  }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets, sheetMarks]);
+  }, [showPreview, records, previewNo, findPhoto, sheetMode, sheetOffsets, sheetMarks, logoTick]);
 
   // The long-text box needs a fixed height, or it just grows and never overflows.
   const flowProblem = letterMode && [templatePage, continuationPage].some((p) => p && flowBoxOf(p.annotations) && !(flowBoxOf(p.annotations).frameHeight > 0));
@@ -346,7 +353,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
   // A picture becomes the QR code of `text` (which may use {{fields}}); an empty text makes it an ordinary picture again.
   function setQrText(text) {
-    edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, ...(text ? { ...qrPatch(text), qrType: "custom", qrValues: { text } } : { qrText: undefined, qrType: undefined, qrValues: undefined }), picField: text ? undefined : a.picField } : a)), "qr:" + selectedIds.join(","));
+    edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, ...(text ? { ...qrPatch(text, a.qrStyle), qrType: "custom", qrValues: { text } } : { qrText: undefined, qrType: undefined, qrValues: undefined }), picField: text ? undefined : a.picField } : a)), "qr:" + selectedIds.join(","));
   }
   // The selected items are a data block (or, with "Let blocks flow", the block that flows). Items that are not grouped yet are grouped first.
   function markDataBlock(on) {

@@ -7,6 +7,7 @@ import { applyCalculated, calculate, usableName } from "../apps/ZEditor/src/mode
 import { flowBoxOf, mergeFlowPage, planFlowPages, splitFlowText } from "../apps/ZEditor/src/model/dataMerge/flow.js";
 import { recordFileNames, recordGroups, safeFileName } from "../apps/ZEditor/src/model/dataMerge/export.js";
 import { makeZip } from "../apps/ZEditor/src/io/zipWriter.js";
+import { CLASSIC, QR_PRESETS, compactStyle, contrastRatio, effectiveEc, maxBytesFor, normalizeStyle, styleWarnings } from "../apps/ZEditor/src/model/qrStyle.js";
 import { QR_MAX_BYTES, QR_TYPES, buildQrText, mapOutsideFields, qrBytes } from "../apps/ZEditor/src/model/qrTypes.js";
 import { columnIndex, excelDateText, isDateFormat, numberText, parseDateStyles, parseSharedStrings, parseSheetRows, rowsToCsv } from "../apps/ZEditor/src/model/dataMerge/xlsx.js";
 import { openZip } from "../apps/ZEditor/src/io/zipReader.js";
@@ -481,6 +482,16 @@ ok(QR_TYPES.filter((t) => t.fields.some((f) => f.multiline)).map((t) => t.key).j
 const longText = "word ".repeat(600);
 ok(qrBytes(longText) > QR_MAX_BYTES && qrBytes("a — b") === 7 && qrBytes("") === 0, "bytes of a text: letters 1, an em dash 3, over the limit for 3000 letters");
 ok(qrProblems([{ ...qrFrame, qrText: "{{c}}" }], [{ id: "1", c: longText }, { id: "2", c: "short" }])[0].tooLong === 1, "a row whose QR text is too long is counted");
+// ---- QR style (model/qrStyle.js)
+ok(JSON.stringify(normalizeStyle(undefined)) === JSON.stringify(normalizeStyle({})) && normalizeStyle({}).shape === "square" && normalizeStyle({}).ec === "M", "no style is the classic look");
+ok(normalizeStyle({ shape: "zigzag", fg: "red", ec: "Z", logoSize: 99 }).shape === "square" && normalizeStyle({ shape: "zigzag", fg: "red", ec: "Z", logoSize: 99 }).fg === "#000000" && normalizeStyle({ logoSize: 99 }).logoSize === 25, "wrong style values fall back to classic ones (and the logo size is kept between 10 and 25)");
+ok(compactStyle({}) === undefined && compactStyle(CLASSIC) === undefined && JSON.stringify(compactStyle({ shape: "dots", fg: "#000000" })) === '{"shape":"dots"}', "only what differs from classic is kept");
+ok(effectiveEc({}) === "M" && effectiveEc({ ec: "L" }) === "L" && effectiveEc({ logo: "data:image/png;base64,AAAA" }) === "H" && effectiveEc({ ec: "Q", logo: "data:image/png;base64,AAAA" }) === "Q", "a logo raises the error correction to H (Q is kept)");
+ok(maxBytesFor({}) === 2331 && maxBytesFor({ ec: "L" }) === 2953 && maxBytesFor({ ec: "H" }) === 1273, "the most a code holds follows its level");
+ok(contrastRatio("#000000", "#ffffff") > 20 && contrastRatio("#777777", "#888888") < 2, "contrast ratio");
+ok(styleWarnings({}).length === 0 && styleWarnings({ fg: "#ffffff", bg: "#000000" }).some((w) => w.key === "fg-inverted") && styleWarnings({ fg: "#999999" }).some((w) => w.key === "fg-contrast") && styleWarnings({ bg: "transparent" }).some((w) => w.key === "transparent"), "warnings: inverted, low contrast, transparent");
+ok(QR_PRESETS[0].key === "classic" && compactStyle(QR_PRESETS[0].style) === undefined && QR_PRESETS.every((p) => normalizeStyle(p.style)), "the first look is the classic one");
+ok(qrProblems([{ ...qrFrame, qrText: "{{c}}", qrStyle: { ec: "H" } }], [{ id: "1", c: "word ".repeat(300) }])[0].tooLong === 1 && qrProblems([{ ...qrFrame, qrText: "{{c}}", qrStyle: { ec: "L" } }], [{ id: "1", c: "word ".repeat(300) }])[0].tooLong === 0, "a lower error-correction level holds more");
 function finish() {
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 }
