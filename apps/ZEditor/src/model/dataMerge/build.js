@@ -1,6 +1,7 @@
 // Building merged pages from a template page and a record, for the data merge. Pure.
 
 import { columnFor, fieldsIn, fillTemplate } from "./fields.js";
+import { QR_MAX_BYTES, qrBytes } from "../qrTypes.js";
 
 // The fields a page's text boxes use, in order of first use, each once.
 export function fieldsUsedOnPage(annotations) {
@@ -107,9 +108,9 @@ export function fillQrItem(ann, record, makeQr, lang) {
 // The QR codes a page uses: [{ text, empty }]: how many of the records leave the code out (a field is empty or missing, so the code would be wrong).
 export function qrProblems(annotations, records, lang) {
   return (annotations || []).filter((a) => a.type === "image" && a.qrText !== undefined).map((a) => {
-    let empty = 0;
-    for (const r of records) { const res = fillTemplate(a.qrText, r, { lang }); if (!res.text.trim() || res.missing.length || res.empty.length) empty++; }
-    return { text: a.qrText, empty };
+    let empty = 0, tooLong = 0;
+    for (const r of records) { const res = fillTemplate(a.qrText, r, { lang }); if (!res.text.trim() || res.missing.length || res.empty.length) empty++; else if (qrBytes(res.text.trim()) > QR_MAX_BYTES) tooLong++; }
+    return { text: a.qrText, empty, tooLong };
   });
 }
 

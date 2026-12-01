@@ -15874,6 +15874,77 @@ ${parts.join("\n")}</g>`);
     return { text: filled, used, missing, empty };
   }
 
+  // apps/ZEditor/src/model/qrTypes.js
+  var QR_TYPES = [
+    { key: "website", label: "Website", fields: [{ key: "url", label: "Web address", placeholder: "example.com or https://example.com/{{id}}" }] },
+    { key: "phone", label: "Phone call", fields: [{ key: "number", label: "Phone number", placeholder: "+60123456789" }] },
+    { key: "sms", label: "SMS", fields: [{ key: "number", label: "Phone number", placeholder: "+60123456789" }, { key: "message", label: "Message (optional)", placeholder: "Hello", multiline: true }] },
+    { key: "email", label: "Email", fields: [{ key: "to", label: "To", placeholder: "name@example.com" }, { key: "subject", label: "Subject (optional)", placeholder: "" }, { key: "body", label: "Message (optional)", placeholder: "", multiline: true }] },
+    { key: "whatsapp", label: "WhatsApp", fields: [{ key: "number", label: "Phone number with country code", placeholder: "60123456789" }, { key: "message", label: "Message (optional)", placeholder: "", multiline: true }] },
+    { key: "wifi", label: "Wi-Fi", fields: [{ key: "ssid", label: "Network name", placeholder: "" }, { key: "password", label: "Password", placeholder: "" }, { key: "security", label: "Security", options: [["WPA", "WPA / WPA2"], ["WEP", "WEP"], ["nopass", "No password"]] }, { key: "hidden", label: "Hidden network", checkbox: true }] },
+    { key: "contact", label: "Contact card", fields: [{ key: "first", label: "First name", placeholder: "" }, { key: "last", label: "Last name", placeholder: "" }, { key: "org", label: "Organisation (optional)", placeholder: "" }, { key: "title", label: "Job title (optional)", placeholder: "" }, { key: "phone", label: "Phone (optional)", placeholder: "+60123456789" }, { key: "email", label: "Email (optional)", placeholder: "" }, { key: "url", label: "Website (optional)", placeholder: "" }] },
+    { key: "location", label: "Map location", fields: [{ key: "lat", label: "Latitude", placeholder: "3.1390" }, { key: "lng", label: "Longitude", placeholder: "101.6869" }] },
+    { key: "custom", label: "Custom text", fields: [{ key: "text", label: "Text", placeholder: "https://example.com", multiline: true }] }
+  ];
+  var QR_MAX_BYTES = 2331;
+  var qrBytes = (text) => new TextEncoder().encode(String(text || "")).length;
+  var qrTypeByKey = (key) => QR_TYPES.find((t) => t.key === key) || QR_TYPES[QR_TYPES.length - 1];
+  var FIELD = /\{\{[^{}]*\}\}/g;
+  function mapOutsideFields(text, fn) {
+    let out = "", last = 0;
+    for (const m of String(text).matchAll(FIELD)) {
+      out += fn(text.slice(last, m.index)) + m[0];
+      last = m.index + m[0].length;
+    }
+    return out + fn(String(text).slice(last));
+  }
+  var encode = (text) => mapOutsideFields(text, (s) => encodeURIComponent(s));
+  var escapeWifi = (text) => mapOutsideFields(text, (s) => s.replace(/([\\;,:"])/g, "\\$1"));
+  var escapeCard = (text) => mapOutsideFields(text, (s) => s.replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n"));
+  var trim = (v) => String(v === void 0 || v === null ? "" : v).trim();
+  var digitsOnly = (text) => mapOutsideFields(text, (s) => s.replace(/[^\d]/g, ""));
+  var phoneChars = (text) => mapOutsideFields(text, (s) => s.replace(/[\s\-().]/g, ""));
+  function buildQrText(typeKey, values = {}) {
+    const v = (k) => trim(values[k]);
+    switch (typeKey) {
+      case "website": {
+        const url = v("url");
+        return !url ? "" : /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("{{") ? url : "https://" + url;
+      }
+      case "phone":
+        return v("number") ? "tel:" + phoneChars(v("number")) : "";
+      case "sms":
+        return v("number") ? "SMSTO:" + phoneChars(v("number")) + ":" + v("message") : "";
+      case "email": {
+        if (!v("to")) return "";
+        const parts = [v("subject") && "subject=" + encode(v("subject")), v("body") && "body=" + encode(v("body"))].filter(Boolean);
+        return "mailto:" + v("to") + (parts.length ? "?" + parts.join("&") : "");
+      }
+      case "whatsapp":
+        return v("number") ? "https://wa.me/" + digitsOnly(v("number")) + (v("message") ? "?text=" + encode(v("message")) : "") : "";
+      case "wifi": {
+        if (!v("ssid")) return "";
+        const security = ["WPA", "WEP", "nopass"].includes(values.security) ? values.security : "WPA";
+        return "WIFI:T:" + security + ";S:" + escapeWifi(v("ssid")) + ";" + (security === "nopass" ? "" : "P:" + escapeWifi(values.password === void 0 ? "" : String(values.password)) + ";") + (values.hidden ? "H:true;" : "") + ";";
+      }
+      case "contact": {
+        if (!v("first") && !v("last")) return "";
+        const lines = ["BEGIN:VCARD", "VERSION:3.0", "N:" + escapeCard(v("last")) + ";" + escapeCard(v("first")) + ";;;", "FN:" + escapeCard((v("first") + " " + v("last")).trim())];
+        if (v("org")) lines.push("ORG:" + escapeCard(v("org")));
+        if (v("title")) lines.push("TITLE:" + escapeCard(v("title")));
+        if (v("phone")) lines.push("TEL:" + phoneChars(v("phone")));
+        if (v("email")) lines.push("EMAIL:" + v("email"));
+        if (v("url")) lines.push("URL:" + v("url"));
+        lines.push("END:VCARD");
+        return lines.join("\n");
+      }
+      case "location":
+        return v("lat") && v("lng") ? "geo:" + v("lat") + "," + v("lng") : "";
+      default:
+        return values.text === void 0 ? "" : String(values.text);
+    }
+  }
+
   // apps/ZEditor/src/model/dataMerge/build.js
   function fieldsUsedOnPage(annotations) {
     const out = [];
@@ -15963,12 +16034,13 @@ ${parts.join("\n")}</g>`);
   }
   function qrProblems(annotations, records, lang) {
     return (annotations || []).filter((a) => a.type === "image" && a.qrText !== void 0).map((a) => {
-      let empty = 0;
+      let empty = 0, tooLong = 0;
       for (const r of records) {
         const res = fillTemplate(a.qrText, r, { lang });
         if (!res.text.trim() || res.missing.length || res.empty.length) empty++;
+        else if (qrBytes(res.text.trim()) > QR_MAX_BYTES) tooLong++;
       }
-      return { text: a.qrText, empty };
+      return { text: a.qrText, empty, tooLong };
     });
   }
   function fillItem(a, record, { lang, findPhoto, makeQr } = {}) {
@@ -21096,75 +21168,6 @@ ${parts.join("\n")}</g>`);
     );
   }
 
-  // apps/ZEditor/src/model/qrTypes.js
-  var QR_TYPES = [
-    { key: "website", label: "Website", fields: [{ key: "url", label: "Web address", placeholder: "example.com or https://example.com/{{id}}" }] },
-    { key: "phone", label: "Phone call", fields: [{ key: "number", label: "Phone number", placeholder: "+60123456789" }] },
-    { key: "sms", label: "SMS", fields: [{ key: "number", label: "Phone number", placeholder: "+60123456789" }, { key: "message", label: "Message (optional)", placeholder: "Hello", multiline: true }] },
-    { key: "email", label: "Email", fields: [{ key: "to", label: "To", placeholder: "name@example.com" }, { key: "subject", label: "Subject (optional)", placeholder: "" }, { key: "body", label: "Message (optional)", placeholder: "", multiline: true }] },
-    { key: "whatsapp", label: "WhatsApp", fields: [{ key: "number", label: "Phone number with country code", placeholder: "60123456789" }, { key: "message", label: "Message (optional)", placeholder: "", multiline: true }] },
-    { key: "wifi", label: "Wi-Fi", fields: [{ key: "ssid", label: "Network name", placeholder: "" }, { key: "password", label: "Password", placeholder: "" }, { key: "security", label: "Security", options: [["WPA", "WPA / WPA2"], ["WEP", "WEP"], ["nopass", "No password"]] }, { key: "hidden", label: "Hidden network", checkbox: true }] },
-    { key: "contact", label: "Contact card", fields: [{ key: "first", label: "First name", placeholder: "" }, { key: "last", label: "Last name", placeholder: "" }, { key: "org", label: "Organisation (optional)", placeholder: "" }, { key: "title", label: "Job title (optional)", placeholder: "" }, { key: "phone", label: "Phone (optional)", placeholder: "+60123456789" }, { key: "email", label: "Email (optional)", placeholder: "" }, { key: "url", label: "Website (optional)", placeholder: "" }] },
-    { key: "location", label: "Map location", fields: [{ key: "lat", label: "Latitude", placeholder: "3.1390" }, { key: "lng", label: "Longitude", placeholder: "101.6869" }] },
-    { key: "custom", label: "Custom text", fields: [{ key: "text", label: "Text", placeholder: "https://example.com", multiline: true }] }
-  ];
-  var qrTypeByKey = (key) => QR_TYPES.find((t) => t.key === key) || QR_TYPES[QR_TYPES.length - 1];
-  var FIELD = /\{\{[^{}]*\}\}/g;
-  function mapOutsideFields(text, fn) {
-    let out = "", last = 0;
-    for (const m of String(text).matchAll(FIELD)) {
-      out += fn(text.slice(last, m.index)) + m[0];
-      last = m.index + m[0].length;
-    }
-    return out + fn(String(text).slice(last));
-  }
-  var encode = (text) => mapOutsideFields(text, (s) => encodeURIComponent(s));
-  var escapeWifi = (text) => mapOutsideFields(text, (s) => s.replace(/([\\;,:"])/g, "\\$1"));
-  var escapeCard = (text) => mapOutsideFields(text, (s) => s.replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n"));
-  var trim = (v) => String(v === void 0 || v === null ? "" : v).trim();
-  var digitsOnly = (text) => mapOutsideFields(text, (s) => s.replace(/[^\d]/g, ""));
-  var phoneChars = (text) => mapOutsideFields(text, (s) => s.replace(/[\s\-().]/g, ""));
-  function buildQrText(typeKey, values = {}) {
-    const v = (k) => trim(values[k]);
-    switch (typeKey) {
-      case "website": {
-        const url = v("url");
-        return !url ? "" : /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("{{") ? url : "https://" + url;
-      }
-      case "phone":
-        return v("number") ? "tel:" + phoneChars(v("number")) : "";
-      case "sms":
-        return v("number") ? "SMSTO:" + phoneChars(v("number")) + ":" + v("message") : "";
-      case "email": {
-        if (!v("to")) return "";
-        const parts = [v("subject") && "subject=" + encode(v("subject")), v("body") && "body=" + encode(v("body"))].filter(Boolean);
-        return "mailto:" + v("to") + (parts.length ? "?" + parts.join("&") : "");
-      }
-      case "whatsapp":
-        return v("number") ? "https://wa.me/" + digitsOnly(v("number")) + (v("message") ? "?text=" + encode(v("message")) : "") : "";
-      case "wifi": {
-        if (!v("ssid")) return "";
-        const security = ["WPA", "WEP", "nopass"].includes(values.security) ? values.security : "WPA";
-        return "WIFI:T:" + security + ";S:" + escapeWifi(v("ssid")) + ";" + (security === "nopass" ? "" : "P:" + escapeWifi(values.password === void 0 ? "" : String(values.password)) + ";") + (values.hidden ? "H:true;" : "") + ";";
-      }
-      case "contact": {
-        if (!v("first") && !v("last")) return "";
-        const lines = ["BEGIN:VCARD", "VERSION:3.0", "N:" + escapeCard(v("last")) + ";" + escapeCard(v("first")) + ";;;", "FN:" + escapeCard((v("first") + " " + v("last")).trim())];
-        if (v("org")) lines.push("ORG:" + escapeCard(v("org")));
-        if (v("title")) lines.push("TITLE:" + escapeCard(v("title")));
-        if (v("phone")) lines.push("TEL:" + phoneChars(v("phone")));
-        if (v("email")) lines.push("EMAIL:" + v("email"));
-        if (v("url")) lines.push("URL:" + v("url"));
-        lines.push("END:VCARD");
-        return lines.join("\n");
-      }
-      case "location":
-        return v("lat") && v("lng") ? "geo:" + v("lat") + "," + v("lng") : "";
-      default:
-        return values.text === void 0 ? "" : String(values.text);
-    }
-  }
-
   // apps/ZEditor/src/ui/panels/format/QrSection.jsx
   function QrSection({ ann, patch }) {
     const typeKey = ann.qrType || "custom";
@@ -21197,7 +21200,7 @@ ${parts.join("\n")}</g>`);
         onChange: (e) => update(typeKey, { ...values, [f.key]: e.target.value }),
         spellCheck: "false"
       }
-    )))), /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8 } }, text === "" ? "Fill in the boxes above and the code appears." : text.includes("{{") ? "Shows a grey QR here until the data is merged." : "Print one and scan it with a phone before you print many."));
+    )))), text !== "" && !text.includes("{{") && qrBytes(text.trim()) > QR_MAX_BYTES && /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8, color: "#e0a040" }, role: "alert" }, "Too long for a QR code: this text is ", qrBytes(text.trim()).toLocaleString(), " bytes and a code holds at most ", QR_MAX_BYTES.toLocaleString(), " (about 2,300 English letters; other writing and symbols take 2 to 4 bytes each). Shorten it, or put the text on a web page and use its address. Codes with much more than 300 letters are also hard to scan."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty", style: { marginTop: 8 } }, text === "" ? "Fill in the boxes above and the code appears." : text.includes("{{") ? "Shows a grey QR here until the data is merged." : "Print one and scan it with a phone before you print many."));
   }
 
   // apps/ZEditor/src/ui/dialogs/AiModelDialog.jsx
@@ -25747,6 +25750,7 @@ ${parts.join("\n")}</g>`);
       const t = (check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : "") + (check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : "") + (check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : "");
       if (t) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "p" + p.column, className: "ze-data-warn" }, t));
     });
+    check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "ql" + q.text, className: "ze-data-warn" }, q.tooLong, " of the chosen rows give a QR code that is too long (a code holds at most ", QR_MAX_BYTES.toLocaleString(), " bytes), so it is left out.")));
     check.qrs.filter((q) => q.empty > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "q" + q.text, className: "ze-data-warn" }, q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out.")));
     if (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "unused", className: "ze-data-warn" }, "No field is used on this page yet."));
     async function onFile(e) {
@@ -26005,7 +26009,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "c41110b"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "0201b08"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

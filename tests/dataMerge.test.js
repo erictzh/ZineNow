@@ -7,7 +7,7 @@ import { applyCalculated, calculate, usableName } from "../apps/ZEditor/src/mode
 import { flowBoxOf, mergeFlowPage, planFlowPages, splitFlowText } from "../apps/ZEditor/src/model/dataMerge/flow.js";
 import { recordFileNames, recordGroups, safeFileName } from "../apps/ZEditor/src/model/dataMerge/export.js";
 import { makeZip } from "../apps/ZEditor/src/io/zipWriter.js";
-import { QR_TYPES, buildQrText, mapOutsideFields } from "../apps/ZEditor/src/model/qrTypes.js";
+import { QR_MAX_BYTES, QR_TYPES, buildQrText, mapOutsideFields, qrBytes } from "../apps/ZEditor/src/model/qrTypes.js";
 import { columnIndex, excelDateText, isDateFormat, numberText, parseDateStyles, parseSharedStrings, parseSheetRows, rowsToCsv } from "../apps/ZEditor/src/model/dataMerge/xlsx.js";
 import { openZip } from "../apps/ZEditor/src/io/zipReader.js";
 import { readWorkbook } from "../apps/ZEditor/src/io/xlsxReader.js";
@@ -478,6 +478,9 @@ ok(buildQrText("custom", { text: "Line one\nLine two" }) === "Line one\nLine two
 ok(buildQrText("email", { to: "a@b.com", body: "Hi\nBye" }) === "mailto:a@b.com?body=Hi%0ABye", "an email message's line break is sent as %0A");
 ok(buildQrText("whatsapp", { number: "60123", message: "Hi\nBye" }) === "https://wa.me/60123?text=Hi%0ABye", "a WhatsApp message's line break is sent as %0A");
 ok(QR_TYPES.filter((t) => t.fields.some((f) => f.multiline)).map((t) => t.key).join() === "sms,email,whatsapp,custom", "the plain text and message boxes take several lines");
+const longText = "word ".repeat(600);
+ok(qrBytes(longText) > QR_MAX_BYTES && qrBytes("a — b") === 7 && qrBytes("") === 0, "bytes of a text: letters 1, an em dash 3, over the limit for 3000 letters");
+ok(qrProblems([{ ...qrFrame, qrText: "{{c}}" }], [{ id: "1", c: longText }, { id: "2", c: "short" }])[0].tooLong === 1, "a row whose QR text is too long is counted");
 function finish() {
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 }

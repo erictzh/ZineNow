@@ -15,6 +15,10 @@ export const QR_TYPES = [
   { key: "location", label: "Map location", fields: [{ key: "lat", label: "Latitude", placeholder: "3.1390" }, { key: "lng", label: "Longitude", placeholder: "101.6869" }] },
   { key: "custom", label: "Custom text", fields: [{ key: "text", label: "Text", placeholder: "https://example.com", multiline: true }] },
 ];
+// The most a QR code can hold with the error correction we use (level M, version 40, bytes): 2331 bytes. Letters of English take 1 byte each, most
+// other writing and symbols 2 to 4 (an em dash is 3). Longer text cannot be made into a code at all.
+export const QR_MAX_BYTES = 2331;
+export const qrBytes = (text) => new TextEncoder().encode(String(text || "")).length;
 export const qrTypeByKey = (key) => QR_TYPES.find((t) => t.key === key) || QR_TYPES[QR_TYPES.length - 1];
 
 const FIELD = /\{\{[^{}]*\}\}/g;
