@@ -424,7 +424,7 @@ export function DataPanel({ merge, view, hasPage }) {
                       </select>
                     </label>
                     <label className="ze-data-row">Or text{" "}
-                      <input type="text" placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
+                      <textarea className="ze-qr-multiline" rows={2} placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
                     </label>
                     <p className="ze-data-help">Mix words and columns, for example https://example.com/{"{{id}}"}. Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).</p>
                   </>
@@ -432,7 +432,7 @@ export function DataPanel({ merge, view, hasPage }) {
                 {merge.selected.isPicture && !merge.selected.isQr && (
                   <>
                     <label className="ze-data-row">Make the selected picture a QR code of{" "}
-                      <input type="text" placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
+                      <textarea className="ze-qr-multiline" rows={2} placeholder="https://example.com/{{id}}" value={merge.selected.qrText} onChange={(e) => merge.setQrText(e.target.value)} />
                     </label>
                   </>
                 )}

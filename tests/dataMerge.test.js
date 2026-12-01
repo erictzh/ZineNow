@@ -7,7 +7,7 @@ import { applyCalculated, calculate, usableName } from "../apps/ZEditor/src/mode
 import { flowBoxOf, mergeFlowPage, planFlowPages, splitFlowText } from "../apps/ZEditor/src/model/dataMerge/flow.js";
 import { recordFileNames, recordGroups, safeFileName } from "../apps/ZEditor/src/model/dataMerge/export.js";
 import { makeZip } from "../apps/ZEditor/src/io/zipWriter.js";
-import { buildQrText, mapOutsideFields } from "../apps/ZEditor/src/model/qrTypes.js";
+import { QR_TYPES, buildQrText, mapOutsideFields } from "../apps/ZEditor/src/model/qrTypes.js";
 import { columnIndex, excelDateText, isDateFormat, numberText, parseDateStyles, parseSharedStrings, parseSheetRows, rowsToCsv } from "../apps/ZEditor/src/model/dataMerge/xlsx.js";
 import { openZip } from "../apps/ZEditor/src/io/zipReader.js";
 import { readWorkbook } from "../apps/ZEditor/src/io/xlsxReader.js";
@@ -474,6 +474,10 @@ const mvd = moveFrameWithCard(shAnns, 50, 60);
 ok(mvd.find((a) => a.id === 2).x === 50 && mvd.find((a) => a.id === 2).y === 60 && mvd.find((a) => a.id === 3).x === 60 && mvd.find((a) => a.id === 3).y === 70 && mvd.find((a) => a.id === 5).x === 400, "moving the frame moves the card inside it and nothing else");
 const sampleRows = parseCsv(SAMPLE_CSV);
 ok(sampleRows.records.length === 32 && sampleRows.headers.includes("link") && sampleRows.headers.includes("seat") && sampleRows.records[0].name === "Anwar Ibrahim", "the built-in sample is the 32-row list with every kind of column");
+ok(buildQrText("custom", { text: "Line one\nLine two" }) === "Line one\nLine two", "plain text keeps its line breaks");
+ok(buildQrText("email", { to: "a@b.com", body: "Hi\nBye" }) === "mailto:a@b.com?body=Hi%0ABye", "an email message's line break is sent as %0A");
+ok(buildQrText("whatsapp", { number: "60123", message: "Hi\nBye" }) === "https://wa.me/60123?text=Hi%0ABye", "a WhatsApp message's line break is sent as %0A");
+ok(QR_TYPES.filter((t) => t.fields.some((f) => f.multiline)).map((t) => t.key).join() === "sms,email,whatsapp,custom", "the plain text and message boxes take several lines");
 function finish() {
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 }
