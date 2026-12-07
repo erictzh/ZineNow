@@ -55,6 +55,19 @@ export function usePageOps({ doc, history, selection }) {
     setPages((prev) => prev.map((p, i) => (targets.includes(i) ? { ...p, hidden: allHidden ? undefined : true } : p)));
   }
 
+  // The page's three-dots menu, Duplicate page: an exact copy placed right after it, and selected. The items, guides, size and look are copied (they
+  // are plain data, shared until one side changes). A page made by a data merge becomes an ordinary page: it must not be taken for a merge result
+  // (which "Remove merged pages" would delete).
+  function handleDuplicate(idx) {
+    const source = pages[idx];
+    if (!source) return;
+    const copy = { ...source, key: nextKeyRef.current++, mergedFrom: undefined, mergeRow: undefined, mergeRecord: undefined };
+    recordUndoCheckpoint();
+    setPages((prev) => { const next = prev.slice(); next.splice(idx + 1, 0, copy); return next; });
+    setSelectedIdx(idx + 1);
+    setSelectedPageIndices([]);
+  }
+
   function handleDelete(idx) {
     recordUndoCheckpoint();
     setPages((prev) => removePagesKeepingStories(prev, [idx])); // a story that ran through this page carries on across the gap
@@ -104,5 +117,5 @@ export function usePageOps({ doc, history, selection }) {
     setSelectedPageIndices((prevSel) => prevSel.map((oldIdx) => newIdxOf[oldIdx]));
   }
 
-  return { handleRotate, handleInsertBlank, handleToggleHidden, handleDelete, handleDeleteSelectedPages, handleDeleteThumbnail, handleReorder };
+  return { handleRotate, handleInsertBlank, handleDuplicate, handleToggleHidden, handleDelete, handleDeleteSelectedPages, handleDeleteThumbnail, handleReorder };
 }
