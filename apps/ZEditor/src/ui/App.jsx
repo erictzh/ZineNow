@@ -172,6 +172,8 @@ export function App() {
           onNewDocClick={() => dialogs.openNewDocDialog(false)}
           onInsertPdfClick={files.handleInsertPdfClick}
           onInsertBlank={pageOps.handleInsertBlank}
+          onDuplicate={pageOps.handleDuplicate}
+          onDownloadImage={exporter.handleExportImage}
           onToggleHidden={pageOps.handleToggleHidden}
           loading={status.loading}
         />

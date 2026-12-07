@@ -2,12 +2,13 @@
 
 import { THUMB_SCALE, THUMB_SHOWN_SCALE } from "../../constants.js";
 import { withTouchModifier } from "../touchInput.js";
+import { ThumbMenu } from "./ThumbMenu.jsx";
 
 // ---- One sidebar thumbnail ------------------------------------------
 // `src`: the picture to show (the page with its items on it, or the plain base thumbnail).
 // `story`: { continues, overflows } from render/pageText.js storyStateOfPages: a link icon when the page's story goes on to
 // another page, "T+" when its last frame's text doesn't all fit (adds the next page).
-export function Thumbnail({ p, src, idx, isSelected, onSelect, onRotate, onDelete, story, onContinueStory, onToggleHidden, dragHandlers }) {
+export function Thumbnail({ p, src, idx, isSelected, onSelect, onRotate, onDelete, story, onContinueStory, onToggleHidden, onDuplicate, onDownloadImage, dragHandlers }) {
   return (
     <div
       className={"ze-thumb" + (isSelected ? " is-selected" : "") + (p.hidden ? " is-hidden" : "")}
@@ -20,6 +21,7 @@ export function Thumbnail({ p, src, idx, isSelected, onSelect, onRotate, onDelet
         {/* Not draggable itself (so a drag takes the whole thumbnail, to reorder pages, and never starts
             dragging the picture); drawn at THUMB_SCALE but shown at THUMB_SHOWN_SCALE: see constants.js. */}
         <img srcSet={src + " " + THUMB_SCALE / THUMB_SHOWN_SCALE + "x"} draggable="false" alt={p.isBlank ? "Blank page" : "Page " + p.pageNumber} />
+        {onDuplicate && <ThumbMenu idx={idx} onDuplicate={onDuplicate} onDownloadImage={onDownloadImage} />}
         {story && story.continues != null && (
           <button type="button" className="ze-thumb-story is-link" title={"This page's text goes on to page " + (story.continues + 1) + ". Click to go there."}
             onClick={(e) => { e.stopPropagation(); onSelect(story.continues, false); }}>

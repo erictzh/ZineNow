@@ -40,8 +40,9 @@ export function useExport({ doc, status, view, project, selection }) {
   }
 
   // The page being edited, as a JPG or a transparent-background PNG ("jpg" | "png").
-  async function handleExportImage(format) {
-    const idx = doc.selectedIdx;
+  // `pageIdx`: a page other than the one being edited (a page's three-dots menu).
+  async function handleExportImage(format, pageIdx) {
+    const idx = pageIdx === undefined ? doc.selectedIdx : pageIdx;
     if (idx === null || !pages[idx] || exporting) return;
     const fmt = IMAGE_FORMATS[format];
     setErrorMsg(null);
