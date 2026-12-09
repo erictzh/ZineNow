@@ -4,7 +4,7 @@ import { pageImageFileName, titleToFileName } from "../model/documentTitle.js";
 import { visibleIndices } from "../model/pageVisibility.js";
 import { saveFile, savePdfBytes, writeFileHandle } from "../io/fileSave.js";
 import { IMAGE_FORMATS, renderPageImageBlob } from "../io/imageExport.js";
-import { buildExportPdfBytes } from "../io/pdfExport.js";
+import { buildExportPdfBytes, previewPdfText } from "../io/pdfExport.js";
 import { layersToSvg, pagesToSvg } from "../io/svgExport.js";
 import { layerName } from "../model/layerNames.js";
 import { resolvePageText } from "../render/pageText.js";
@@ -18,13 +18,27 @@ export function useExport({ doc, status, view, project, selection }) {
   const { setErrorMsg, setNotice } = status;
   const [exporting, setExporting] = useState(false);
   const [sendingToArranger, setSendingToArranger] = useState(false);
+  const [textWarning, setTextWarning] = useState(null); // { message, proceed }: some text would export as a picture; asks first
+
+  // Before building a PDF: if some text would stay a picture (not selectable), say so and let the user go on or cancel.
+  async function checkTextThen(go) {
+    let message = null;
+    try { message = await previewPdfText(pages); } catch (err) { message = null; }
+    if (message) setTextWarning({ message, proceed: () => { setTextWarning(null); go(); } });
+    else go();
+  }
 
   // Export tells the user how much of the text went into the PDF as real text.
   const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
 
   const noVisiblePages = () => { if (visibleIndices(pages).length === 0) { setErrorMsg("Every page is hidden, so there is nothing to export. Show a page first (the eye on its thumbnail)."); return true; } return false; };
 
-  async function handleExportPdf() {
+  function handleExportPdf() {
+    if (pages.length === 0 || exporting || noVisiblePages()) return;
+    checkTextThen(exportPdfNow);
+  }
+
+  async function exportPdfNow() {
     if (pages.length === 0 || exporting || noVisiblePages()) return;
     setErrorMsg(null);
     setNotice(null);
@@ -156,7 +170,12 @@ export function useExport({ doc, status, view, project, selection }) {
     }
   }
 
-  async function handleSendToZineArranger() {
+  function handleSendToZineArranger() {
+    if (pages.length === 0 || exporting || sendingToArranger || noVisiblePages()) return;
+    checkTextThen(sendNow);
+  }
+
+  async function sendNow() {
     if (pages.length === 0 || exporting || sendingToArranger || noVisiblePages()) return;
     setErrorMsg(null);
     setSendingToArranger(true);
@@ -170,7 +189,7 @@ export function useExport({ doc, status, view, project, selection }) {
   }
 
   return {
-    exporting, sendingToArranger, handleExportPdf, handleExportImage, handleExportAllImages, handleSendToZineArranger,
+    exporting, sendingToArranger, textWarning, closeTextWarning: () => setTextWarning(null), handleExportPdf, handleExportImage, handleExportAllImages, handleSendToZineArranger,
     handleExportSvg, handleExportPagesSvg, canExportSvg: () => svgLayersFor().length > 0,
   };
 }

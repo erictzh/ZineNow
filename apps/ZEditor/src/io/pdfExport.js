@@ -64,3 +64,15 @@ export async function buildExportPdfBytes(pages, pdfDocsRef, pageNumbers, onRepo
   }
   return outDoc.save();
 }
+
+// A dry run of the text part of Export: which text boxes would go in as real text and which would stay pictures.
+// Returns the same sentence the export reports afterwards, or null when everything is real text (or there is no text).
+export async function previewPdfText(pages) {
+  const outDoc = await PDFLib.PDFDocument.create();
+  const vectorText = createVectorTextExporter(outDoc);
+  await prepareWrapShapes(pages);
+  for (const pageIdx of visibleIndices(pages)) {
+    await vectorText.plan(resolvePageText(pages[pageIdx].annotations || [], pages));
+  }
+  return vectorText.counts.picture ? vectorText.describe() : null;
+}

@@ -11432,6 +11432,17 @@
     const weight = rest.length === 0 || rest.length === 1 && ["regular", "normal", "roman", "book"].includes(rest[0]) ? "regular" : rest.join(" ");
     return { italic, weight };
   }
+  var BUILT_IN = { inter: "Inter" };
+  async function builtInBytes(family, bold, italic) {
+    const name = BUILT_IN[(family || "").toLowerCase()];
+    if (!name) return null;
+    try {
+      const res = await fetch(`fonts/${name}-${bold ? 700 : 400}-${italic ? "italic" : "normal"}.ttf`);
+      return res.ok ? await res.arrayBuffer() : null;
+    } catch (err) {
+      return null;
+    }
+  }
   function createFontResolver() {
     let localFontsPromise = null;
     const bytesCache = /* @__PURE__ */ new Map();
@@ -11459,6 +11470,10 @@
       if (exact) {
         found = { key, bytes: base64ToArrayBuffer(exact.data) };
       } else if (!keptUploaded) {
+        const own = await builtInBytes(family, bold, italic);
+        if (own) found = { key, bytes: own };
+      }
+      if (!found && !exact && !keptUploaded) {
         const wantWeight = bold ? "bold" : "regular";
         const faces = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
         const face = faces.find((f) => {
@@ -13061,6 +13076,15 @@ ${parts.join("\n")}</g>`);
     }
     return outDoc.save();
   }
+  async function previewPdfText(pages) {
+    const outDoc = await PDFLib.PDFDocument.create();
+    const vectorText = createVectorTextExporter(outDoc);
+    await prepareWrapShapes(pages);
+    for (const pageIdx of visibleIndices(pages)) {
+      await vectorText.plan(resolvePageText(pages[pageIdx].annotations || [], pages));
+    }
+    return vectorText.counts.picture ? vectorText.describe() : null;
+  }
 
   // shared/js/zineArrangerHandoff.js
   var ARRANGER_READY_MESSAGE = "zinearranger-ready";
@@ -13094,6 +13118,20 @@ ${parts.join("\n")}</g>`);
     const { setErrorMsg, setNotice } = status;
     const [exporting, setExporting] = useState5(false);
     const [sendingToArranger, setSendingToArranger] = useState5(false);
+    const [textWarning, setTextWarning] = useState5(null);
+    async function checkTextThen(go) {
+      let message = null;
+      try {
+        message = await previewPdfText(pages);
+      } catch (err) {
+        message = null;
+      }
+      if (message) setTextWarning({ message, proceed: () => {
+        setTextWarning(null);
+        go();
+      } });
+      else go();
+    }
     const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
     const noVisiblePages = () => {
       if (visibleIndices(pages).length === 0) {
@@ -13102,7 +13140,11 @@ ${parts.join("\n")}</g>`);
       }
       return false;
     };
-    async function handleExportPdf() {
+    function handleExportPdf() {
+      if (pages.length === 0 || exporting || noVisiblePages()) return;
+      checkTextThen(exportPdfNow);
+    }
+    async function exportPdfNow() {
       if (pages.length === 0 || exporting || noVisiblePages()) return;
       setErrorMsg(null);
       setNotice(null);
@@ -13224,7 +13266,11 @@ ${parts.join("\n")}</g>`);
         setExporting(false);
       }
     }
-    async function handleSendToZineArranger() {
+    function handleSendToZineArranger() {
+      if (pages.length === 0 || exporting || sendingToArranger || noVisiblePages()) return;
+      checkTextThen(sendNow);
+    }
+    async function sendNow() {
       if (pages.length === 0 || exporting || sendingToArranger || noVisiblePages()) return;
       setErrorMsg(null);
       setSendingToArranger(true);
@@ -13239,6 +13285,8 @@ ${parts.join("\n")}</g>`);
     return {
       exporting,
       sendingToArranger,
+      textWarning,
+      closeTextWarning: () => setTextWarning(null),
       handleExportPdf,
       handleExportImage,
       handleExportAllImages,
@@ -21250,6 +21298,12 @@ ${parts.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement("svg", { width: "0", height: "0", style: { position: "absolute" }, "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-grayscale", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES })), /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-duotone", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES }), /* @__PURE__ */ React.createElement("feComponentTransfer", null, /* @__PURE__ */ React.createElement("feFuncR", { type: "linear", slope: (light.r - dark.r) / 255, intercept: dark.r / 255 }), /* @__PURE__ */ React.createElement("feFuncG", { type: "linear", slope: (light.g - dark.g) / 255, intercept: dark.g / 255 }), /* @__PURE__ */ React.createElement("feFuncB", { type: "linear", slope: (light.b - dark.b) / 255, intercept: dark.b / 255 })))));
   }
 
+  // apps/ZEditor/src/ui/dialogs/PdfTextWarningDialog.jsx
+  function PdfTextWarningDialog({ warning, onCancel }) {
+    if (!warning) return null;
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onCancel }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head" }, "Some text won't be selectable"), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", { className: "ze-format-hint", style: { margin: 0 } }, warning.message), /* @__PURE__ */ React.createElement("p", { className: "ze-format-hint", style: { margin: "8px 0 0" } }, "It will look the same, but can't be highlighted or copied in the PDF.")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onCancel }, "Cancel"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn-solid", onClick: warning.proceed }, "Export anyway"))));
+  }
+
   // apps/ZEditor/src/ui/dialogs/ConfirmDialog.jsx
   function ConfirmDialog({ step, onProceed, onYes, onCancel }) {
     if (!step) return null;
@@ -26670,7 +26724,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "4965bef"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "b5d0256"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -27055,7 +27109,7 @@ ${parts.join("\n")}</g>`);
       },
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
-    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen);
+    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || exporter.textWarning);
     useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
@@ -27310,7 +27364,7 @@ ${parts.join("\n")}</g>`);
         onOpenPdf: files.handleLoadClick,
         onClose: () => setWelcomeDismissed(true)
       }
-    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
         step: dialogs.confirmAction ? dialogs.confirmStep : 0,

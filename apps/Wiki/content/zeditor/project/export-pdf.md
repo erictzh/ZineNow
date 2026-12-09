@@ -5,7 +5,9 @@
 ## How to use
 
 **Export → Export PDF.** The file is named after the zine title. When it finishes, a notice says how many text boxes were written as real text and how many stayed pictures, and why. It warns about **overset text**: a frame with more text than fits (the rest is not in the PDF).
-- To keep text as real text, make sure its font is available: **upload** the font (font menu → Upload Font File) or allow **Load Local System Fonts** in Chrome or Edge.
+- **The default font, Inter, is built in**, so its text is real text with nothing to set up. (Other default fonts such as Georgia, Courier New, Comic Sans MS and Impact are proprietary and can't be bundled.)
+- **Warning first:** before exporting (or sending to ZineArranger), if any text would stay a picture, a box tells you how many and why. **Export anyway** goes ahead; **Cancel** lets you fix it first.
+- To keep other text as real text, make sure its font is available: **upload** the font (font menu → Upload Font File) or allow **Load Local System Fonts** in Chrome or Edge.
 - A text box stays a picture if it has an effect that PDF text cannot do (stroke, shadow, gradient, photo fill, ransom, curve, distress, stacked letters), a double or wavy strike-through, small caps, a rounded label, a blend mode, an opacity below 100%, complex scripts (Arabic, Hindi, Thai…), custom spans in a different font, size, bold or italic, or if another item sits on top of it.
 - The same PDF is used by **Send to ZineArranger**.
 
