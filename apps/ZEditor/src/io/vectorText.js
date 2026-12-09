@@ -92,7 +92,7 @@ export function createVectorTextExporter(outDoc) {
       let face = null;
       try {
         const fkFont = fk.create(new Uint8Array(file.bytes));
-        if (fkFont && !fkFont.fonts) face = { fkFont, pdfFont: await outDoc.embedFont(file.bytes, { subset: true }) }; // fonts: a collection (.ttc), not supported
+        if (fkFont && !fkFont.fonts) face = { fkFont, pdfFont: await outDoc.embedFont(file.bytes, { subset: !file.whole }) }; // fonts: a collection (.ttc), not supported
       } catch (err) { face = null; }
       faces.set(file.key, face);
     }

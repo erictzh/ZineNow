@@ -1,6 +1,7 @@
 // Searchable font picker, with system fonts and font upload.
 
 import { addCustomFontFile } from "../../io/customFonts.js";
+import { ON_DEMAND_FONTS, isOnDemandFont, isOnDemandReady, ensureOnDemandFont } from "../../io/onDemandFonts.js";
 const { useState, useRef, useEffect, useMemo } = React;
 
 // ---- Searchable font picker, with an optional "load your system's
@@ -54,8 +55,15 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
     setOpen(true);
   }
 
-  function selectFont(font) {
+  async function selectFont(font) {
     previewFromRef.current = null;
+    if (isOnDemandFont(font) && !isOnDemandReady(font)) {
+      setStatus({ type: "success", message: `Downloading ${font}… (a few MB, only the first time)` });
+      setOpen(false);
+      const ok = await ensureOnDemandFont(font);
+      if (!ok) { setStatus({ type: "error", message: `Couldn't download ${font}. Check your connection and try again.` }); setQuery(value || ""); return; }
+      setStatus({ type: "success", message: `${font} downloaded. It is kept on this device for next time.` });
+    }
     onChange(font);
     setQuery(font);
     setTyped(false);
@@ -84,7 +92,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
       if (previewFromRef.current === null) previewFromRef.current = value || "";
       // Unless the user is searching, show the previewed font's name.
       if (!typed) setQuery(filtered[next]);
-      onChange(filtered[next]);
+      if (!isOnDemandFont(filtered[next]) || isOnDemandReady(filtered[next])) onChange(filtered[next]);
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (open && highlight >= 0 && filtered[highlight]) selectFont(filtered[highlight]);
@@ -158,7 +166,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
                 onMouseEnter={() => setHighlight(i)}
                 style={{ fontFamily: `'${font}', sans-serif` }}
                 onClick={() => selectFont(font)}
-              >{font}</button>
+              >{font}{isOnDemandFont(font) && !isOnDemandReady(font) && <span className="ze-fontbox-tag">download · {ON_DEMAND_FONTS.find((f) => f.family === font).note}</span>}</button>
             ))
           )}
         </div>

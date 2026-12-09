@@ -11,6 +11,7 @@ import { measureTextBox } from "../render/textLayout.js";
 import { prepareWrapShapes } from "../render/wrapShapes.js";
 import { canvasToArrayBuffer } from "./fileSave.js";
 import { createVectorTextExporter } from "./vectorText.js";
+import { ensureFontsForPages } from "./onDemandFonts.js";
 
 const CROP_PAD = 18; // pt of sheet round a page with crop marks
 
@@ -23,6 +24,7 @@ export async function buildExportPdfBytes(pages, pdfDocsRef, pageNumbers, onRepo
   const keepBleed = options.bleed !== false;
   const outDoc = await PDFLib.PDFDocument.create();
   const vectorText = createVectorTextExporter(outDoc);
+  await ensureFontsForPages(pages); // Chinese fonts download first, so the page pictures draw with them
   await prepareWrapShapes(pages); // images that wrap text by their shape need their outline read first
   const overflowPages = []; // preflight: pages with a text frame whose text doesn't all fit
   // Hidden pages are skipped, and the page numbers count only the pages that are exported.
