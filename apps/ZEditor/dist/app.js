@@ -6811,22 +6811,22 @@
   // apps/ZEditor/src/model/text/colorRuns.js
   var SPAN_KEYS = ["color", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "align"];
   var SPAN_LAYOUT_KEYS = ["fontFamily", "fontSize", "bold", "italic", "align"];
-  var hasProps = (run2) => SPAN_KEYS.some((k) => run2[k] != null);
+  var hasProps = (run3) => SPAN_KEYS.some((k) => run3[k] != null);
   var sameProps = (a, b) => SPAN_KEYS.every((k) => a[k] == null ? b[k] == null : a[k] === b[k]);
   function normalizeRuns(runs) {
     const sorted = (runs || []).filter((r) => r.end > r.start && hasProps(r)).sort((a, b) => a.start - b.start);
     const merged = [];
-    for (const run2 of sorted) {
+    for (const run3 of sorted) {
       const last = merged[merged.length - 1];
-      if (last && last.end === run2.start && sameProps(last, run2)) last.end = run2.end;
-      else merged.push({ ...run2 });
+      if (last && last.end === run3.start && sameProps(last, run3)) last.end = run3.end;
+      else merged.push({ ...run3 });
     }
     return merged;
   }
   function setRunProps(runs, start, end, patch) {
     if (!(end > start)) return normalizeRuns(runs);
-    const apply = (run2) => {
-      const out = { ...run2 };
+    const apply = (run3) => {
+      const out = { ...run3 };
       for (const [key, value] of Object.entries(patch)) {
         if (value == null) delete out[key];
         else out[key] = value;
@@ -6835,16 +6835,16 @@
     };
     const next = [];
     let pos = start;
-    for (const run2 of [...runs || []].sort((a, b) => a.start - b.start)) {
-      if (run2.end <= start || run2.start >= end) {
-        next.push(run2);
+    for (const run3 of [...runs || []].sort((a, b) => a.start - b.start)) {
+      if (run3.end <= start || run3.start >= end) {
+        next.push(run3);
         continue;
       }
-      if (run2.start < start) next.push({ ...run2, end: start });
-      if (run2.end > end) next.push({ ...run2, start: end });
-      const s = Math.max(run2.start, start), e = Math.min(run2.end, end);
+      if (run3.start < start) next.push({ ...run3, end: start });
+      if (run3.end > end) next.push({ ...run3, start: end });
+      const s = Math.max(run3.start, start), e = Math.min(run3.end, end);
       if (s > pos) next.push(apply({ start: pos, end: s }));
-      next.push(apply({ ...run2, start: s, end: e }));
+      next.push(apply({ ...run3, start: s, end: e }));
       pos = e;
     }
     if (pos < end) next.push(apply({ start: pos, end }));
@@ -6854,7 +6854,7 @@
     return setRunProps(runs, start, end, Object.fromEntries(SPAN_KEYS.map((k) => [k, null])));
   }
   function runAt(runs, index) {
-    for (const run2 of runs || []) if (index >= run2.start && index < run2.end) return run2;
+    for (const run3 of runs || []) if (index >= run3.start && index < run3.end) return run3;
     return null;
   }
   function hasLayoutSpans(runs) {
@@ -6873,22 +6873,22 @@
     const delta = insertedLength - (removedEnd - start);
     const mapStart = (pos) => pos < start ? pos : pos >= removedEnd ? pos + delta : start + insertedLength;
     const mapEnd = (pos) => pos >= removedEnd ? pos + delta : pos <= start ? pos : start;
-    return normalizeRuns(runs.map((run2) => ({ ...run2, start: mapStart(run2.start), end: mapEnd(run2.end) })));
+    return normalizeRuns(runs.map((run3) => ({ ...run3, start: mapStart(run3.start), end: mapEnd(run3.end) })));
   }
   function colorSegments(text, runs) {
     const segments = [];
     let position = 0;
-    for (const run2 of runs || []) {
-      if (run2.start > position) segments.push({ text: text.slice(position, run2.start), color: null, span: null });
-      segments.push({ text: text.slice(run2.start, run2.end), color: run2.color || null, span: run2 });
-      position = run2.end;
+    for (const run3 of runs || []) {
+      if (run3.start > position) segments.push({ text: text.slice(position, run3.start), color: null, span: null });
+      segments.push({ text: text.slice(run3.start, run3.end), color: run3.color || null, span: run3 });
+      position = run3.end;
     }
     if (position < text.length) segments.push({ text: text.slice(position), color: null, span: null });
     return segments.filter((s) => s.text.length > 0);
   }
   function colorAtIndex(runs, index) {
-    const run2 = runAt(runs, index);
-    return run2 && run2.color ? run2.color : null;
+    const run3 = runAt(runs, index);
+    return run3 && run3.color ? run3.color : null;
   }
 
   // apps/ZEditor/src/model/text/textControls.js
@@ -7381,20 +7381,20 @@
   var WRAP_NO_LINE_START = "，。、．：；！？）］｝】〕〉》」』”’…ー";
   function wrapAtoms(word) {
     const atoms = [];
-    let run2 = "";
+    let run3 = "";
     for (const ch of Array.from(word)) {
       if (WRAP_CJK_RE.test(ch)) {
-        if (run2) {
-          atoms.push(run2);
-          run2 = "";
+        if (run3) {
+          atoms.push(run3);
+          run3 = "";
         }
         if (atoms.length && WRAP_NO_LINE_START.includes(ch)) atoms[atoms.length - 1] += ch;
         else atoms.push(ch);
       } else {
-        run2 += ch;
+        run3 += ch;
       }
     }
-    if (run2) atoms.push(run2);
+    if (run3) atoms.push(run3);
     return atoms;
   }
   var SPACE_STRETCH = 0.33;
@@ -7861,31 +7861,31 @@
     const baseFont = ctx.font;
     const fontRuns = usesTypeset(ann) ? (ann.colorRuns || []).filter((r) => r.fontFamily != null || r.bold != null || r.italic != null || r.fontSize != null) : [];
     const sizeRuns = fontRuns.filter((r) => r.fontSize != null);
-    const spanFont = (run2) => {
-      const it = run2.italic != null ? run2.italic : ann.italic;
-      const b = run2.bold != null ? run2.bold : ann.bold;
-      const size = run2.fontSize != null ? run2.fontSize * scaleFactor : fontSize;
-      return `${it ? "italic" : "normal"} ${variant}${b ? "700" : "400"} ${size}px '${run2.fontFamily || family}', sans-serif`;
+    const spanFont = (run3) => {
+      const it = run3.italic != null ? run3.italic : ann.italic;
+      const b = run3.bold != null ? run3.bold : ann.bold;
+      const size = run3.fontSize != null ? run3.fontSize * scaleFactor : fontSize;
+      return `${it ? "italic" : "normal"} ${variant}${b ? "700" : "400"} ${size}px '${run3.fontFamily || family}', sans-serif`;
     };
     const runAtIndex = (index) => fontRuns.find((r) => index >= r.start && index < r.end);
     const fontAt = (index) => {
-      const run2 = runAtIndex(index);
-      return run2 ? spanFont(run2) : null;
+      const run3 = runAtIndex(index);
+      return run3 ? spanFont(run3) : null;
     };
     const measure = fontRuns.length ? (s, at) => {
       if (at == null || !s) return baseMeasure(s);
       let width = 0, pos = 0;
       while (pos < s.length) {
         const index = at + pos;
-        const run2 = runAtIndex(index);
+        const run3 = runAtIndex(index);
         let stop2 = s.length;
         for (const r of fontRuns) {
           if (r.start > index) stop2 = Math.min(stop2, r.start - at);
-          if (run2 === r) stop2 = Math.min(stop2, r.end - at);
+          if (run3 === r) stop2 = Math.min(stop2, r.end - at);
         }
         const piece = s.slice(pos, stop2);
-        if (run2) {
-          ctx.font = spanFont(run2);
+        if (run3) {
+          ctx.font = spanFont(run3);
           width += ctx.measureText(piece).width;
           ctx.font = baseFont;
         } else width += baseMeasure(piece);
@@ -8566,7 +8566,7 @@
     for (let i = 0; i < labels.length; i++) if (labels[i] && wanted.has(labels[i])) out[i] = 1;
     return out;
   }
-  async function findMaskSign(run2) {
+  async function findMaskSign(run3) {
     const n = MODEL_SIZE * MODEL_SIZE;
     const rgba = new Uint8ClampedArray(n * 4), truth = new Uint8ClampedArray(n * 4), hole = new Uint8Array(n);
     for (let y = 0; y < MODEL_SIZE; y++) for (let x = 0; x < MODEL_SIZE; x++) {
@@ -8581,7 +8581,7 @@
     }
     const errors = {};
     for (const sign of [1, -1]) {
-      const out = await run2(rgba, hole, sign);
+      const out = await run3(rgba, hole, sign);
       let sum = 0, count = 0;
       for (let i = 0; i < n; i++) if (hole[i]) {
         for (let c = 0; c < 3; c++) sum += Math.abs(out[i * 4 + c] - truth[i * 4 + c]);
@@ -10564,89 +10564,89 @@
         for (const ch of Array.from(line)) {
           const advance = ctx.measureText(ch).width;
           const k = letterIndex++;
-          const run2 = { text: ch, x: cursor, baselineY, color: colorAtIndex(ann.colorRuns, lineStart + charIndex) };
+          const run3 = { text: ch, x: cursor, baselineY, color: colorAtIndex(ann.colorRuns, lineStart + charIndex) };
           charIndex += ch.length;
           if (ch !== " ") {
-            run2.cx = cursor + advance / 2;
-            run2.cy = lineTop + lineHeight / 2;
-            run2.advance = advance;
-            run2.tilt = 0;
-            run2.dx = 0;
-            run2.dy = 0;
-            run2.scale = 1;
+            run3.cx = cursor + advance / 2;
+            run3.cy = lineTop + lineHeight / 2;
+            run3.advance = advance;
+            run3.tilt = 0;
+            run3.dx = 0;
+            run3.dy = 0;
+            run3.scale = 1;
             if (look.ransom) {
               const seed = look.ransom.ransomVariation;
-              run2.tilt = (seededNoise(k * 4, seed) - 0.5) * 2 * look.ransom.ransomTilt * Math.PI / 180;
-              run2.dy = (seededNoise(k * 4 + 1, seed) - 0.5) * 2 * fontSize * look.ransom.ransomShift / 100;
-              run2.scale = 1 + (seededNoise(k * 4 + 2, seed) - 0.5) * 2 * look.ransom.ransomSize / 100;
+              run3.tilt = (seededNoise(k * 4, seed) - 0.5) * 2 * look.ransom.ransomTilt * Math.PI / 180;
+              run3.dy = (seededNoise(k * 4 + 1, seed) - 0.5) * 2 * fontSize * look.ransom.ransomShift / 100;
+              run3.scale = 1 + (seededNoise(k * 4 + 2, seed) - 0.5) * 2 * look.ransom.ransomSize / 100;
               if (look.ransom.ransomTiles === "paper") {
-                run2.tile = RANSOM_PAPER_COLORS[Math.floor(seededNoise(k * 4 + 3, seed) * RANSOM_PAPER_COLORS.length)];
+                run3.tile = RANSOM_PAPER_COLORS[Math.floor(seededNoise(k * 4 + 3, seed) * RANSOM_PAPER_COLORS.length)];
               }
             }
             if (curve2) {
-              const phi = (run2.cx - (lineX + lineWidth / 2)) / curve2.radius;
-              run2.tilt += curve2.sign * phi;
-              run2.dx += curve2.radius * Math.sin(phi) - phi * curve2.radius;
-              run2.dy += curve2.sign * curve2.radius * (1 - Math.cos(phi));
+              const phi = (run3.cx - (lineX + lineWidth / 2)) / curve2.radius;
+              run3.tilt += curve2.sign * phi;
+              run3.dx += curve2.radius * Math.sin(phi) - phi * curve2.radius;
+              run3.dy += curve2.sign * curve2.radius * (1 - Math.cos(phi));
             }
           }
-          runs.push(run2);
+          runs.push(run3);
           cursor += advance;
         }
       });
     }
-    const withRun = (c, run2, draw) => {
+    const withRun = (c, run3, draw) => {
       c.save();
-      if (run2.font) c.font = run2.font;
-      if (run2.tilt !== void 0) {
-        c.translate(run2.cx + run2.dx, run2.cy + run2.dy);
-        c.rotate(run2.tilt);
-        c.scale(run2.scale, run2.scale);
-        c.translate(-run2.cx, -run2.cy);
+      if (run3.font) c.font = run3.font;
+      if (run3.tilt !== void 0) {
+        c.translate(run3.cx + run3.dx, run3.cy + run3.dy);
+        c.rotate(run3.tilt);
+        c.scale(run3.scale, run3.scale);
+        c.translate(-run3.cx, -run3.cy);
       }
-      draw(run2);
+      draw(run3);
       c.restore();
     };
     const fillsThroughLayer = Boolean(photoImg || look.gradient && (look.ransom || curve2));
     const tilePad = fontSize * 0.06;
-    const strokeRuns = (c, layer) => runs.forEach((run2) => withRun(c, run2, () => {
+    const strokeRuns = (c, layer) => runs.forEach((run3) => withRun(c, run3, () => {
       c.strokeStyle = strokeIsGradient(layer) ? makeLinearGradient(c, layer.angle, strokeStops(layer), x + padX, y + padY, innerWidth, textHeight) : layer.color;
       c.lineWidth = (layer.position === "center" ? layer.thickness : layer.thickness * 2) * scaleFactor;
       c.lineJoin = "round";
-      c.strokeText(run2.text, run2.x, run2.baselineY);
+      c.strokeText(run3.text, run3.x, run3.baselineY);
     }));
     const paintText = (c) => {
       setFont(c);
-      runs.forEach((run2) => {
-        if (!run2.tile) return;
-        withRun(c, run2, () => {
-          c.fillStyle = run2.tile;
-          c.fillRect(run2.x - tilePad, run2.baselineY - ascent - tilePad, run2.advance + tilePad * 2, ascent + descent + tilePad * 2);
+      runs.forEach((run3) => {
+        if (!run3.tile) return;
+        withRun(c, run3, () => {
+          c.fillStyle = run3.tile;
+          c.fillRect(run3.x - tilePad, run3.baselineY - ascent - tilePad, run3.advance + tilePad * 2, ascent + descent + tilePad * 2);
         });
       });
       if (look.stack) look.strokes.slice().reverse().forEach((layer) => {
         if (layer.position === "outside") strokeRuns(c, layer);
       });
       if (look.stroke && !look.stack) {
-        runs.forEach((run2) => withRun(c, run2, () => {
+        runs.forEach((run3) => withRun(c, run3, () => {
           c.strokeStyle = look.stroke.strokeColor;
           c.lineWidth = look.stroke.strokeThickness * scaleFactor;
           c.lineJoin = "miter";
           c.miterLimit = 4;
-          c.strokeText(run2.text, run2.x, run2.baselineY);
+          c.strokeText(run3.text, run3.x, run3.baselineY);
         }));
       }
-      const paintOwnColors = () => runs.forEach((run2) => {
-        if (!run2.color) return;
-        withRun(c, run2, () => {
-          c.fillStyle = rgbaCss(run2.color, look.fillAlpha);
-          c.fillText(run2.text, run2.x, run2.baselineY);
+      const paintOwnColors = () => runs.forEach((run3) => {
+        if (!run3.color) return;
+        withRun(c, run3, () => {
+          c.fillStyle = rgbaCss(run3.color, look.fillAlpha);
+          c.fillText(run3.text, run3.x, run3.baselineY);
         });
       });
       if (!fillsThroughLayer) {
-        runs.forEach((run2) => withRun(c, run2, () => {
-          c.fillStyle = run2.color ? rgbaCss(run2.color, look.fillAlpha) : fill;
-          c.fillText(run2.text, run2.x, run2.baselineY);
+        runs.forEach((run3) => withRun(c, run3, () => {
+          c.fillStyle = run3.color ? rgbaCss(run3.color, look.fillAlpha) : fill;
+          c.fillText(run3.text, run3.x, run3.baselineY);
         }));
       } else {
         const letters = document.createElement("canvas");
@@ -10656,8 +10656,8 @@
         lctx.setTransform(c.getTransform());
         setFont(lctx);
         lctx.fillStyle = "#000";
-        runs.forEach((run2) => {
-          if (!run2.color) withRun(lctx, run2, () => lctx.fillText(run2.text, run2.x, run2.baselineY));
+        runs.forEach((run3) => {
+          if (!run3.color) withRun(lctx, run3, () => lctx.fillText(run3.text, run3.x, run3.baselineY));
         });
         lctx.globalCompositeOperation = "source-in";
         if (photoImg) {
@@ -10668,8 +10668,8 @@
             lctx.globalAlpha = 1;
             lctx.globalCompositeOperation = "destination-over";
             lctx.fillStyle = look.gradient ? makeLinearGradient(lctx, look.gradient.gradientAngle, rectGradientStops(textGradientView(ann, look)), x + padX, y + padY, innerWidth, textHeight) : rgbaCss(look.color, look.fillAlpha);
-            runs.forEach((run2) => {
-              if (!run2.color) withRun(lctx, run2, () => lctx.fillText(run2.text, run2.x, run2.baselineY));
+            runs.forEach((run3) => {
+              if (!run3.color) withRun(lctx, run3, () => lctx.fillText(run3.text, run3.x, run3.baselineY));
             });
           }
         } else {
@@ -10695,7 +10695,7 @@
             strokeRuns(sctx, layer);
             sctx.globalCompositeOperation = "destination-in";
             sctx.fillStyle = "#000";
-            runs.forEach((run2) => withRun(sctx, run2, () => sctx.fillText(run2.text, run2.x, run2.baselineY)));
+            runs.forEach((run3) => withRun(sctx, run3, () => sctx.fillText(run3.text, run3.x, run3.baselineY)));
             c.save();
             c.setTransform(1, 0, 0, 1, 0, 0);
             c.drawImage(scratch, 0, 0);
@@ -11367,10 +11367,10 @@
   function textPathData(font, text, x, baselineY, fontSize, spacing = 0) {
     for (const ch of Array.from(text)) if (ch.trim() && !font.hasGlyphForCodePoint(ch.codePointAt(0))) return null;
     const scale = fontSize / font.unitsPerEm;
-    const run2 = font.layout(text);
+    const run3 = font.layout(text);
     let pen = x, d = "";
-    run2.glyphs.forEach((glyph, i) => {
-      const pos = run2.positions[i];
+    run3.glyphs.forEach((glyph, i) => {
+      const pos = run3.positions[i];
       const ox = pen + (pos.xOffset || 0) * scale, oy = baselineY - (pos.yOffset || 0) * scale;
       for (const c of glyph.path.commands) {
         const a = c.args;
@@ -12963,9 +12963,9 @@ ${parts.join("\n")}</g>`);
       }
       outPage.setFont(face.pdfFont);
       const tolerance = fontSize * 0.03;
-      for (const run2 of runs) {
-        const color = colorOf(run2.color);
-        const text = run2.text;
+      for (const run3 of runs) {
+        const color = colorOf(run3.color);
+        const text = run3.text;
         let i = 0;
         while (i < text.length) {
           if (text[i] === " ") {
@@ -12975,14 +12975,14 @@ ${parts.join("\n")}</g>`);
           let j = i;
           while (j < text.length && text[j] !== " ") j++;
           const word = text.slice(i, j);
-          const wordX = run2.x + (i ? measure(text.slice(0, i)) : 0);
+          const wordX = run3.x + (i ? measure(text.slice(0, i)) : 0);
           const pdfWidth = face.pdfFont.widthOfTextAtSize(word, sizePt) / toPt;
           if (Math.abs(pdfWidth - measure(word)) <= tolerance) {
-            outPage.drawText(word, { x: wordX * toPt, y: pdfY(run2.baselineY), size: sizePt, color, opacity });
+            outPage.drawText(word, { x: wordX * toPt, y: pdfY(run3.baselineY), size: sizePt, color, opacity });
           } else {
             let offset = 0;
             for (const ch of Array.from(word)) {
-              outPage.drawText(ch, { x: (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, y: pdfY(run2.baselineY), size: sizePt, color, opacity });
+              outPage.drawText(ch, { x: (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, y: pdfY(run3.baselineY), size: sizePt, color, opacity });
               offset += ch.length;
             }
           }
@@ -16560,15 +16560,36 @@ ${parts.join("\n")}</g>`);
     };
   }
 
-  // apps/ZEditor/src/io/reloadSnapshot.js
-  var DB_NAME = "zeditor-reload";
-  var STORE = "snapshot";
-  var KEY = "pending";
-  var MAX_AGE_MS = 10 * 60 * 1e3;
+  // apps/ZEditor/src/model/backupPlan.js
+  var BACKUP_KEEP = 3;
+  var BACKUP_MIN_GAP_MS = 5 * 60 * 1e3;
+  var BACKUP_QUIET_MS = 10 * 1e3;
+  var BACKUP_MAX_WAIT_MS = 60 * 1e3;
+  function planBackup(entries, now) {
+    const newest = [...entries].sort((a, b) => b.savedAt - a.savedAt);
+    if (newest.length && now - newest[0].savedAt < BACKUP_MIN_GAP_MS) return { replaceId: newest[0].id, dropIds: newest.slice(BACKUP_KEEP).map((e) => e.id) };
+    return { replaceId: null, dropIds: newest.slice(BACKUP_KEEP - 1).map((e) => e.id) };
+  }
+  function agoText(savedAt, now) {
+    const s = Math.max(0, Math.round((now - savedAt) / 1e3));
+    if (s < 45) return "just now";
+    const unit2 = (n, word) => n + " " + word + (n === 1 ? "" : "s") + " ago";
+    if (s < 3600) return unit2(Math.max(1, Math.round(s / 60)), "minute");
+    if (s < 86400) return unit2(Math.round(s / 3600), "hour");
+    return unit2(Math.round(s / 86400), "day");
+  }
+  function sizeText(bytes) {
+    if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    return Math.round(bytes / 1024 / 102.4) / 10 + " MB";
+  }
+
+  // apps/ZEditor/src/io/autoBackup.js
+  var DB_NAME = "zeditor-backup";
+  var STORE = "backups";
   function openDb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
@@ -16576,7 +16597,77 @@ ${parts.join("\n")}</g>`);
   function run(mode, action) {
     return openDb().then((db) => new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, mode);
-      const req = action(tx.objectStore(STORE));
+      const result2 = action(tx.objectStore(STORE));
+      tx.oncomplete = () => {
+        db.close();
+        resolve(result2 && result2.result);
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
+    }));
+  }
+  async function listBackups() {
+    try {
+      const all = await run("readonly", (store) => store.getAll()) || [];
+      return all.map(({ id, savedAt, title: title2, pages, bytes, selectedIdx }) => ({ id, savedAt, title: title2, pages, bytes, selectedIdx })).sort((a, b) => b.savedAt - a.savedAt);
+    } catch {
+      return [];
+    }
+  }
+  async function saveBackup({ json, title: title2, pages, selectedIdx }) {
+    if (!json) return false;
+    try {
+      const plan = planBackup(await listBackups(), Date.now());
+      await run("readwrite", (store) => {
+        for (const id of plan.dropIds) store.delete(id);
+        const entry = { json, title: title2 || "Untitled", pages, selectedIdx, bytes: json.length, savedAt: Date.now() };
+        if (plan.replaceId !== null) entry.id = plan.replaceId;
+        return store.put(entry);
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function readBackup(id) {
+    try {
+      return await run("readonly", (store) => store.get(id)) || null;
+    } catch {
+      return null;
+    }
+  }
+  async function clearBackups() {
+    try {
+      await run("readwrite", (store) => store.clear());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // apps/ZEditor/src/io/reloadSnapshot.js
+  var DB_NAME2 = "zeditor-reload";
+  var STORE2 = "snapshot";
+  var KEY = "pending";
+  var MAX_AGE_MS = 10 * 60 * 1e3;
+  function openDb2() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME2, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE2);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function run2(mode, action) {
+    return openDb2().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE2, mode);
+      const req = action(tx.objectStore(STORE2));
       tx.oncomplete = () => {
         db.close();
         resolve(req && req.result);
@@ -16592,13 +16683,13 @@ ${parts.join("\n")}</g>`);
     }));
   }
   function saveReloadSnapshot(snapshot) {
-    return run("readwrite", (store) => store.put({ ...snapshot, savedAt: Date.now() }, KEY));
+    return run2("readwrite", (store) => store.put({ ...snapshot, savedAt: Date.now() }, KEY));
   }
   async function takeReloadSnapshot() {
     try {
-      const snapshot = await run("readonly", (store) => store.get(KEY));
+      const snapshot = await run2("readonly", (store) => store.get(KEY));
       if (!snapshot) return null;
-      await run("readwrite", (store) => store.delete(KEY));
+      await run2("readwrite", (store) => store.delete(KEY));
       return Date.now() - snapshot.savedAt <= MAX_AGE_MS ? snapshot : null;
     } catch (err) {
       return null;
@@ -16633,6 +16724,63 @@ ${parts.join("\n")}</g>`);
     const [projectFile, setProjectFile] = useState11(null);
     const [docTitle, setDocTitle] = useState11("");
     const [justSaved, setJustSaved] = useState11(false);
+    const [backupsOpen, setBackupsOpen] = useState11(false);
+    const [backups, setBackups] = useState11([]);
+    const lastBackupJsonRef = useRef10(null);
+    const quietTimerRef = useRef10(null);
+    const maxTimerRef = useRef10(null);
+    const backupNowRef = useRef10(null);
+    backupNowRef.current = async () => {
+      if (pages.length === 0) return;
+      try {
+        const json = projectText([], false);
+        if (json === lastBackupJsonRef.current) return;
+        lastBackupJsonRef.current = json;
+        await saveBackup({ json, title: docTitle, pages: pages.length, selectedIdx });
+      } catch {
+      }
+    };
+    function runBackup() {
+      clearTimeout(quietTimerRef.current);
+      clearTimeout(maxTimerRef.current);
+      maxTimerRef.current = null;
+      return backupNowRef.current();
+    }
+    useEffect7(() => {
+      if (pages.length === 0) return;
+      clearTimeout(quietTimerRef.current);
+      quietTimerRef.current = setTimeout(runBackup, BACKUP_QUIET_MS);
+      if (!maxTimerRef.current) maxTimerRef.current = setTimeout(runBackup, BACKUP_MAX_WAIT_MS);
+    }, [pages, docTitle]);
+    useEffect7(() => {
+      const hidden = () => {
+        if (document.visibilityState === "hidden") runBackup();
+      };
+      document.addEventListener("visibilitychange", hidden);
+      window.addEventListener("pagehide", runBackup);
+      return () => {
+        document.removeEventListener("visibilitychange", hidden);
+        window.removeEventListener("pagehide", runBackup);
+      };
+    }, []);
+    async function openBackups() {
+      setBackups(await listBackups());
+      setBackupsOpen(true);
+    }
+    async function restoreBackup(id) {
+      const entry = await readBackup(id);
+      if (!entry) {
+        setErrorMsg("That backup could not be read.");
+        return;
+      }
+      setBackupsOpen(false);
+      await handleLoadProjectFile({ name: (entry.title || "Untitled") + ".znow", text: async () => entry.json }, null, entry.selectedIdx);
+      status.setNotice("Restored the backup from " + agoText(entry.savedAt, Date.now()) + ". It is not saved to a file yet: use Project > Save.");
+    }
+    async function deleteBackups() {
+      await clearBackups();
+      setBackups([]);
+    }
     const [editingTemplate, setEditingTemplate] = useState11(false);
     const [templatePrompt, setTemplatePrompt] = useState11(null);
     const justSavedTimerRef = useRef10(null);
@@ -16681,6 +16829,7 @@ ${parts.join("\n")}</g>`);
       setErrorMsg(null);
       setSavingProject(true);
       try {
+        await runBackup();
         let embeddedFonts = [];
         if (view.embedFonts && canReadSystemFonts()) {
           await ensureFontAccess(pages);
@@ -16758,6 +16907,9 @@ ${parts.join("\n")}</g>`);
         if (snapshot) {
           const file = { name: (snapshot.title || "Untitled") + ".znow", text: async () => snapshot.json };
           await handleLoadProjectFile(file, snapshot.fileHandle || null, snapshot.selectedIdx);
+        } else {
+          const found = await listBackups();
+          if (!cancelled && found.length) status.setNotice('A backup of "' + found[0].title + '" from ' + agoText(found[0].savedAt, Date.now()) + " is available: Project > Restore backup…");
         }
         setStartupChecked(true);
       });
@@ -16819,6 +16971,12 @@ ${parts.join("\n")}</g>`);
         setTemplatePrompt(null);
         if (p && mode) handleLoadProjectFile(p.file, p.handle, p.pageIdx, mode);
       },
+      backups,
+      backupsOpen,
+      openBackups,
+      closeBackups: () => setBackupsOpen(false),
+      restoreBackup,
+      deleteBackups,
       startNewDocument,
       handleSaveProject,
       openProjectPicker,
@@ -21302,8 +21460,27 @@ ${parts.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: () => onChoose(null) }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Data template", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, "Data template"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Cancel", title: "Cancel (Esc)", onClick: () => onChoose(null) }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, prompt.name), " is a data template: designs that are filled from a spreadsheet."), prompt.columns.length > 0 && /* @__PURE__ */ React.createElement("p", null, "It expects a CSV with these columns: ", /* @__PURE__ */ React.createElement("strong", null, prompt.columns.join(", ")), "."), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "Use this template"), " opens a copy that is not saved anywhere yet, with the Data panel open so you can choose your own CSV. The template file is never changed."), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "Edit it"), " opens the template itself, so you can change its design. Saving keeps it a template."), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", onClick: () => onChoose("use") }, "Use this template"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => onChoose("edit") }, "Edit it")))));
   }
 
+  // apps/ZEditor/src/ui/dialogs/RestoreBackupDialog.jsx
+  var { useEffect: useEffect22 } = React;
+  function RestoreBackupDialog({ open, backups, hasWork: hasWork2, onRestore, onDeleteAll, onClose }) {
+    useEffect22(() => {
+      if (!open) return void 0;
+      const esc = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      };
+      window.addEventListener("keydown", esc, true);
+      return () => window.removeEventListener("keydown", esc, true);
+    }, [open]);
+    if (!open) return null;
+    const now = Date.now();
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Restore backup", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, "Restore backup"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", null, "While you edit, ZEditor keeps the last few copies of your project in this browser (on this device only; nothing is sent anywhere). Use one if a save went wrong or a tab was closed."), backups.length === 0 ? /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "There are no backups yet."), " One is made a few seconds after you stop editing, and just before each Save.") : /* @__PURE__ */ React.createElement("ul", { className: "ze-backup-list" }, backups.map((b) => /* @__PURE__ */ React.createElement("li", { key: b.id }, /* @__PURE__ */ React.createElement("div", { className: "ze-backup-text" }, /* @__PURE__ */ React.createElement("strong", null, b.title), /* @__PURE__ */ React.createElement("span", null, agoText(b.savedAt, now), " · ", b.pages, " page", b.pages === 1 ? "" : "s", " · ", sizeText(b.bytes))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", onClick: () => onRestore(b.id) }, "Open")))), backups.length > 0 && hasWork2 && /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "Open"), " replaces what is open now. Save it first if you want to keep it."), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, backups.length > 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: onDeleteAll }, "Delete all backups"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: onClose }, "Close")))));
+  }
+
   // apps/ZEditor/src/ui/dialogs/EmbedFontsDialog.jsx
-  var { useState: useState26, useEffect: useEffect22 } = React;
+  var { useState: useState26, useEffect: useEffect23 } = React;
   var STATUS = {
     uploaded: "Uploaded font: always inside the project",
     embedded: "Embedded in this project",
@@ -21325,7 +21502,7 @@ ${parts.join("\n")}</g>`);
       }
       setRows(await describeFaces(pages));
     }
-    useEffect22(() => {
+    useEffect23(() => {
       if (open) {
         setAsking(Boolean(startConfirm));
         load2();
@@ -21440,9 +21617,9 @@ ${parts.join("\n")}</g>`);
   ];
 
   // apps/ZEditor/src/ui/dialogs/ShortcutsDialog.jsx
-  var { useEffect: useEffect23 } = React;
+  var { useEffect: useEffect24 } = React;
   function ShortcutsDialog({ open, onClose }) {
-    useEffect23(() => {
+    useEffect24(() => {
       if (!open) return;
       const closeOnEscape = (e) => {
         if (e.key === "Escape") onClose();
@@ -21455,14 +21632,14 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/WelcomeDialog.jsx
-  var { useEffect: useEffect24, useState: useState27 } = React;
+  var { useEffect: useEffect25, useState: useState27 } = React;
   var OPEN_KINDS = [
     { key: "project", label: "ZineNow project (.znow)", hint: "Keep editing a zine you saved." },
     { key: "pdf", label: "PDF file", hint: "Its pages become the zine's pages." }
   ];
   function WelcomeDialog({ open, onNewDocument, onOpenProject, onOpenPdf, onClose }) {
     const [kind, setKind] = useState27("project");
-    useEffect24(() => {
+    useEffect25(() => {
       if (!open) return void 0;
       const onKey = (e) => {
         if (e.key === "Escape") onClose();
@@ -21584,7 +21761,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/PanelSection.jsx
-  var { useState: useState30, useRef: useRef23, useEffect: useEffect25 } = React;
+  var { useState: useState30, useRef: useRef23, useEffect: useEffect26 } = React;
   var sectionOpenMemory = {};
   var ESSENTIAL_SECTIONS = /* @__PURE__ */ new Set([
     "text.basic",
@@ -21610,7 +21787,7 @@ ${parts.join("\n")}</g>`);
       setOpenState(value);
     };
     const wasChecked = useRef23(checked);
-    useEffect25(() => {
+    useEffect26(() => {
       if (checked && !wasChecked.current && expandable) setOpen(true);
       wasChecked.current = checked;
     }, [checked]);
@@ -21768,7 +21945,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/QrStyleSection.jsx
-  var { useEffect: useEffect26, useRef: useRef24 } = React;
+  var { useEffect: useEffect27, useRef: useRef24 } = React;
   function readLogo(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -21794,7 +21971,7 @@ ${parts.join("\n")}</g>`);
     const text = ann.qrText || "";
     const fileRef = useRef24(null);
     const setStyle = (change) => patch(qrPatch(text, { ...style, ...change }));
-    useEffect26(() => {
+    useEffect27(() => {
       if (style.logo && !qrLogoReady(style.logo)) loadQrLogo(style.logo).then(() => patch(qrPatch(text, style)));
     }, []);
     const choosePreset = (preset) => patch(qrPatch(text, { ...CLASSIC, ec: style.ec, logo: style.logo, logoSize: style.logoSize, ...preset.style }));
@@ -22004,13 +22181,13 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiModel.js
-  var { useState: useState31, useEffect: useEffect27, useRef: useRef25, useCallback } = React;
+  var { useState: useState31, useEffect: useEffect28, useRef: useRef25, useCallback } = React;
   function useAiModel(which = "fill", modelKey = "u2netp") {
     const bg = which === "background";
     const [state, setState] = useState31({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
     const abortRef = useRef25(null);
     const alive = useRef25(true);
-    useEffect27(() => () => {
+    useEffect28(() => () => {
       alive.current = false;
     }, []);
     const set = (patch) => {
@@ -22024,7 +22201,7 @@ ${parts.join("\n")}</g>`);
         set({ phase: "none", error: e && e.message ? e.message : String(e) });
       }
     }, [modelKey]);
-    useEffect27(() => {
+    useEffect28(() => {
       set({ phase: "checking", error: null });
       refresh();
     }, [refresh]);
@@ -22086,7 +22263,7 @@ ${parts.join("\n")}</g>`);
     const [busy, setBusy] = useState32("");
     const [error, setError] = useState32("");
     const ready = ai.phase === "ready";
-    const run2 = async () => {
+    const run3 = async () => {
       setError("");
       setBusy("Starting…");
       try {
@@ -22111,7 +22288,7 @@ ${parts.join("\n")}</g>`);
       /* @__PURE__ */ React.createElement("div", { className: "ze-ai-box" }, /* @__PURE__ */ React.createElement("b", null, info.name, " (", info.kind, ")"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.about), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.licence, " licence (free and open source). Downloaded from ", info.repo, ". It runs on your device and nothing is uploaded. It also needs the AI engine (ONNX Runtime Web, from cdn.jsdelivr.net), shared with the AI fill."), ai.phase === "checking" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Checking…"), ai.phase === "none" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", onClick: () => setDialog("download") }, "Download ", info.name, " (about ", ai.plan ? ai.plan.totalMb : Math.round(info.mb), " MB)"), ai.phase === "downloading" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("progress", { className: "ze-ai-progress", max: ai.totalMb || 1, value: ai.doneMb }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloading… ", ai.doneMb.toFixed(1), " of ", ai.totalMb.toFixed(1), " MB"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: ai.cancel }, "Cancel download")), ready && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloaded: works offline."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => setDialog("delete") }, "Delete ", info.name)), ai.error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, ai.error)),
       /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Edge cut-off (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0, max: 100, step: 0.125, label: "Edge cut-off", value: cutoff, onChange: setCutoff, disabled: !ready }), !ready ? /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required") : /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Higher keeps less of the edge (a tighter cut). You can type finer values like 0.05.")),
       /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Soft edge (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0.1, max: 50, step: 0.5, label: "Soft edge", value: soft, onChange: setSoft, disabled: !ready }), !ready && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required")),
-      /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready || disabled || Boolean(busy), onClick: run2 }, busy || "Remove background"),
+      /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready || disabled || Boolean(busy), onClick: run3 }, busy || "Remove background"),
       error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, error),
       /* @__PURE__ */ React.createElement(
         AiModelDialog,
@@ -22133,10 +22310,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiFeatures.js
-  var { useState: useState33, useEffect: useEffect28 } = React;
+  var { useState: useState33, useEffect: useEffect29 } = React;
   function useAiFeatures() {
     const [on, setOn] = useState33(aiFeaturesOn());
-    useEffect28(() => {
+    useEffect29(() => {
       const h = (e) => setOn(Boolean(e.detail && e.detail.aiFeatures));
       window.addEventListener("zn-display-prefs", h);
       setOn(aiFeaturesOn());
@@ -22360,7 +22537,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState36, useRef: useRef26, useEffect: useEffect29, useMemo: useMemo4 } = React;
+  var { useState: useState36, useRef: useRef26, useEffect: useEffect30, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
     const [query, setQuery] = useState36(value || "");
     const [typed, setTyped] = useState36(false);
@@ -22372,13 +22549,13 @@ ${parts.join("\n")}</g>`);
     const [loadingFonts, setLoadingFonts] = useState36(false);
     const containerRef = useRef26(null);
     const uploadInputRef = useRef26(null);
-    useEffect29(() => {
+    useEffect30(() => {
       if (previewFromRef.current === null) {
         setQuery(value || "");
         setTyped(false);
       }
     }, [value]);
-    useEffect29(() => {
+    useEffect30(() => {
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) {
           cancelPreview();
@@ -22392,7 +22569,7 @@ ${parts.join("\n")}</g>`);
       if (!q) return fontOptions;
       return fontOptions.filter((f) => f.toLowerCase().includes(q));
     }, [fontOptions, query, typed]);
-    useEffect29(() => {
+    useEffect30(() => {
       if (!open || highlight < 0 || !listRef.current) return;
       const item = listRef.current.children[highlight];
       if (item) item.scrollIntoView({ block: "nearest" });
@@ -22639,14 +22816,14 @@ ${parts.join("\n")}</g>`);
     };
     const current2 = (key) => {
       const { annId, start } = textSelectionStore;
-      const run2 = annId === ann.id ? runAt(runs, start) : null;
-      return run2 && run2[key] != null ? run2[key] : ann[key];
+      const run3 = annId === ann.id ? runAt(runs, start) : null;
+      return run3 && run3[key] != null ? run3[key] : ann[key];
     };
     const toggle = (key) => setProps({ [key]: !current2(key) });
     const strikeNow = () => {
       const { annId, start } = textSelectionStore;
-      const run2 = annId === ann.id ? runAt(runs, start) : null;
-      return run2 && run2.strike != null ? run2.strike : Boolean(ann.strike && ann.strike !== "none");
+      const run3 = annId === ann.id ? runAt(runs, start) : null;
+      return run3 && run3.strike != null ? run3.strike : Boolean(ann.strike && ann.strike !== "none");
     };
     function setAlign(align) {
       const sel = selection(true);
@@ -22663,7 +22840,7 @@ ${parts.join("\n")}</g>`);
       setSizeDraft(null);
       if (pt > 0) setProps({ fontSize: Math.round(ptToPx(pt) * 1e3) / 1e3 });
     }
-    const count = (runs || []).reduce((total, run2) => total + run2.end - run2.start, 0);
+    const count = (runs || []).reduce((total, run3) => total + run3.end - run3.start, 0);
     return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Font"), /* @__PURE__ */ React.createElement(FontCombobox, { fontOptions, setFontOptions, value: current2("fontFamily"), onChange: (v) => setProps({ fontFamily: v }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-inline" }, /* @__PURE__ */ React.createElement(
       NumberBox,
       {
@@ -23085,11 +23262,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState41, useRef: useRef28, useEffect: useEffect30, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState41, useRef: useRef28, useEffect: useEffect31, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
     const [open, setOpen] = useState41(false);
     const containerRef = useRef28(null);
-    useEffect30(() => {
+    useEffect31(() => {
       if (!open) return;
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
@@ -23160,7 +23337,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState42, useEffect: useEffect31, useRef: useRef29 } = React;
+  var { useState: useState42, useEffect: useEffect32, useRef: useRef29 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
@@ -23169,7 +23346,7 @@ ${parts.join("\n")}</g>`);
     const [menu, setMenu] = useState42(null);
     const [folded, setFolded] = useState42({});
     const menuRef = useRef29(null);
-    useEffect31(() => {
+    useEffect32(() => {
       if (!menu) return void 0;
       const close = (e) => {
         if (!menuRef.current || !menuRef.current.contains(e.target)) setMenu(null);
@@ -23276,7 +23453,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState43, useRef: useRef30, useEffect: useEffect32 } = React;
+  var { useState: useState43, useRef: useRef30, useEffect: useEffect33 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -23374,7 +23551,7 @@ ${parts.join("\n")}</g>`);
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
     const [rowMenu, setRowMenu] = useState43(null);
     const rowMenuRef = useRef30(null);
-    useEffect32(() => {
+    useEffect33(() => {
       if (!menuOpen && !rowMenu) return;
       const close = () => {
         setMenuOpen(false);
@@ -23424,7 +23601,7 @@ ${parts.join("\n")}</g>`);
         y: Math.max(0, Math.min(y, window.innerHeight - headRef.current.offsetHeight))
       };
     }
-    useEffect32(() => {
+    useEffect33(() => {
       if (!position) return;
       const keepInView = () => {
         const next = inView(position.x, position.y);
@@ -23469,7 +23646,7 @@ ${parts.join("\n")}</g>`);
       handle.addEventListener("pointerup", up);
       handle.addEventListener("pointercancel", up);
     }
-    useEffect32(() => {
+    useEffect33(() => {
       const row = listRef.current && listRef.current.querySelector(".ze-layer-row.is-selected");
       if (row) row.scrollIntoView({ block: "nearest" });
     }, [selectedIds[0]]);
@@ -23860,7 +24037,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState44, useEffect: useEffect33, useRef: useRef32 } = React;
+  var { useState: useState44, useEffect: useEffect34, useRef: useRef32 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -23882,7 +24059,7 @@ ${parts.join("\n")}</g>`);
     const onRef = useRef32(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
-    useEffect33(() => {
+    useEffect34(() => {
       const listener = (e) => setOn(!(e.detail && e.detail.staticThumbs));
       window.addEventListener("zn-display-prefs", listener);
       return () => window.removeEventListener("zn-display-prefs", listener);
@@ -23920,9 +24097,9 @@ ${parts.join("\n")}</g>`);
       if (!p) return;
       const edited = p.key === latest.current.selectedKey;
       const gap = edited ? Math.max(SELECTED_GAP_MS, lastMs.current * SLOW_FACTOR) : Math.max(OTHER_GAP_MS, lastMs.current);
-      timer3.current = setTimeout(run2, Math.max(0, lastEnd.current + gap - performance.now()));
+      timer3.current = setTimeout(run3, Math.max(0, lastEnd.current + gap - performance.now()));
     }
-    async function run2() {
+    async function run3() {
       timer3.current = 0;
       const p = nextStale();
       if (!p || !alive.current) return;
@@ -23947,7 +24124,7 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }
-    useEffect33(() => {
+    useEffect34(() => {
       const wanted = new Set(on ? pages.filter(needsLive).map((p) => p.key) : []);
       let next = null;
       for (const k of Object.keys(urlsRef.current)) {
@@ -23963,7 +24140,7 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }, [pages, selectedKey, on]);
-    useEffect33(() => {
+    useEffect34(() => {
       alive.current = true;
       return () => {
         alive.current = false;
@@ -23998,13 +24175,13 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/ThumbMenu.jsx
-  var { useState: useState45, useRef: useRef33, useEffect: useEffect34 } = React;
+  var { useState: useState45, useRef: useRef33, useEffect: useEffect35 } = React;
   function ThumbMenu({ idx, onDuplicate, onDownloadImage }) {
     const [at, setAt] = useState45(null);
     const buttonRef = useRef33(null);
     const menuRef = useRef33(null);
     const close = () => setAt(null);
-    useEffect34(() => {
+    useEffect35(() => {
       if (!at) return;
       const away = (e) => {
         if (!(menuRef.current && menuRef.current.contains(e.target)) && !(buttonRef.current && buttonRef.current.contains(e.target))) close();
@@ -24127,7 +24304,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState46, useRef: useRef34, useEffect: useEffect35 } = React;
+  var { useState: useState46, useRef: useRef34, useEffect: useEffect36 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -24159,7 +24336,7 @@ ${parts.join("\n")}</g>`);
       }
       scrollDirRef.current = 0;
     }
-    useEffect35(() => stopAutoScroll, []);
+    useEffect36(() => stopAutoScroll, []);
     function handleContainerDragOver(e) {
       const el = bodyRef.current;
       if (!el) return;
@@ -24295,7 +24472,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/TouchBar.jsx
-  var { useState: useState47, useEffect: useEffect36 } = React;
+  var { useState: useState47, useEffect: useEffect37 } = React;
   function pressKey(key, mods) {
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
@@ -24304,16 +24481,16 @@ ${parts.join("\n")}</g>`);
     const [shift, setShift] = useState47(false);
     const [alt, setAlt] = useState47(false);
     const [ctrl, setCtrl] = useState47(false);
-    useEffect36(() => {
+    useEffect37(() => {
       setTouchModifier("shift", shift);
     }, [shift]);
-    useEffect36(() => {
+    useEffect37(() => {
       setTouchModifier("alt", alt);
     }, [alt]);
-    useEffect36(() => {
+    useEffect37(() => {
       setTouchModifier("ctrl", ctrl);
     }, [ctrl]);
-    useEffect36(() => () => {
+    useEffect37(() => () => {
       setTouchModifier("shift", false);
       setTouchModifier("alt", false);
       setTouchModifier("ctrl", false);
@@ -25311,7 +25488,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect37, useMemo: useMemo5, useRef: useRef35, useState: useState48 } = React;
+  var { useDeferredValue, useEffect: useEffect38, useMemo: useMemo5, useRef: useRef35, useState: useState48 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
     const [recordNo, setRecordNo] = useState48(0);
@@ -25329,7 +25506,7 @@ ${parts.join("\n")}</g>`);
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
     const [logoTick, setLogoTick] = useState48(0);
-    useEffect37(() => {
+    useEffect38(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
       if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
@@ -26075,9 +26252,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect38 } = React;
+  var { useEffect: useEffect39 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect38(() => {
+    useEffect39(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -26489,7 +26666,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "9bacae0"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "66844ee"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -26660,6 +26837,14 @@ ${parts.join("\n")}</g>`);
         disabled: pages.length === 0 || savingProject,
         onClick: () => project.handleSaveProject({ saveAs: true }),
         hint: "Saves this project to a new file, and keeps saving there"
+      }
+    ), /* @__PURE__ */ React.createElement(
+      MenuItem,
+      {
+        close,
+        label: "Restore backup…",
+        onClick: project.openBackups,
+        hint: "A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"
       }
     ), /* @__PURE__ */ React.createElement(
       MenuItem,
@@ -26864,7 +27049,7 @@ ${parts.join("\n")}</g>`);
       },
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
-    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt);
+    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen);
     useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
@@ -27118,7 +27303,7 @@ ${parts.join("\n")}</g>`);
         onOpenPdf: files.handleLoadClick,
         onClose: () => setWelcomeDismissed(true)
       }
-    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
         step: dialogs.confirmAction ? dialogs.confirmStep : 0,

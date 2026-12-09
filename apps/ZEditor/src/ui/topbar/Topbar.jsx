@@ -217,6 +217,12 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
               />
               <MenuItem
                 close={close}
+                label="Restore backup…"
+                onClick={project.openBackups}
+                hint="A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"
+              />
+              <MenuItem
+                close={close}
                 label="Save as data template…"
                 disabled={pages.length === 0 || savingProject}
                 onClick={project.handleSaveDataTemplate}

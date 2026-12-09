@@ -91,6 +91,7 @@ zeditor | ZEditor
     remove-and-fill-ai | Remove & fill with AI, and "Try another"
   project | Project files and export
     znow-file | The .znow file | structure, embedded images, reload snapshot
+    backups | Automatic backups | IndexedDB, restore
     embed-fonts | Embed system fonts | Local Font Access API
     export-pdf | Export PDF | pdf-lib, fontkit, vector text
     export-images | Export PNG, JPG and SVG

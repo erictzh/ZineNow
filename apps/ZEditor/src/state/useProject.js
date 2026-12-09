@@ -5,7 +5,9 @@ import { stripExtension, titleToFileName } from "../model/documentTitle.js";
 import { saveFile, writeFileHandle } from "../io/fileSave.js";
 import { buildEmbeddedFonts, canReadSystemFonts, ensureFontAccess } from "../io/fontEmbed.js";
 import { readProjectFile, serializeProject } from "../io/projectFile.js";
+import { clearBackups, listBackups, readBackup, saveBackup } from "../io/autoBackup.js";
 import { saveReloadSnapshot, takeReloadSnapshot } from "../io/reloadSnapshot.js";
+import { BACKUP_MAX_WAIT_MS, BACKUP_QUIET_MS, agoText } from "../model/backupPlan.js";
 import { allowNextUnload, warnBeforeLeaving } from "../../../../shared/js/leaveWarning.js";
 import { announceDocumentOpened } from "./useZoom.js";
 
@@ -27,6 +29,51 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
   // Briefly true after a save lands, so the Project menu button can say
   // "Saved" — a quick Save (or Ctrl+S) opens no dialog to show it worked.
   const [justSaved, setJustSaved] = useState(false);
+  // Automatic backups (io/autoBackup.js): a copy of the open project is kept in this browser a few seconds after you stop editing (and at least once a
+  // minute while you keep going, and when the tab is hidden), and one is made just before every Save. `backups` is what the Restore dialog lists.
+  const [backupsOpen, setBackupsOpen] = useState(false);
+  const [backups, setBackups] = useState([]);
+  const lastBackupJsonRef = useRef(null);
+  const quietTimerRef = useRef(null);
+  const maxTimerRef = useRef(null);
+  const backupNowRef = useRef(null);
+  backupNowRef.current = async () => {
+    if (pages.length === 0) return;
+    try {
+      const json = projectText([], false); // the whole project (a template's data too), without embedding system fonts
+      if (json === lastBackupJsonRef.current) return; // nothing changed since the last copy
+      lastBackupJsonRef.current = json;
+      await saveBackup({ json, title: docTitle, pages: pages.length, selectedIdx });
+    } catch { /* a backup that cannot be made must never get in the way of editing */ }
+  };
+  function runBackup() {
+    clearTimeout(quietTimerRef.current);
+    clearTimeout(maxTimerRef.current);
+    maxTimerRef.current = null;
+    return backupNowRef.current();
+  }
+  useEffect(() => {
+    if (pages.length === 0) return;
+    clearTimeout(quietTimerRef.current);
+    quietTimerRef.current = setTimeout(runBackup, BACKUP_QUIET_MS);
+    if (!maxTimerRef.current) maxTimerRef.current = setTimeout(runBackup, BACKUP_MAX_WAIT_MS);
+  }, [pages, docTitle]);
+  useEffect(() => {
+    const hidden = () => { if (document.visibilityState === "hidden") runBackup(); };
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", runBackup);
+    return () => { document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", runBackup); };
+  }, []);
+  async function openBackups() { setBackups(await listBackups()); setBackupsOpen(true); }
+  async function restoreBackup(id) {
+    const entry = await readBackup(id);
+    if (!entry) { setErrorMsg("That backup could not be read."); return; }
+    setBackupsOpen(false);
+    await handleLoadProjectFile({ name: (entry.title || "Untitled") + ".znow", text: async () => entry.json }, null, entry.selectedIdx);
+    status.setNotice("Restored the backup from " + agoText(entry.savedAt, Date.now()) + ". It is not saved to a file yet: use Project > Save.");
+  }
+  async function deleteBackups() { await clearBackups(); setBackups([]); }
+
   // Data templates (model/dataMerge/template.js). `editingTemplate`: the open file is a data template being edited, so Save keeps it one (no data,
   // no photos, only the designed pages). `templatePrompt`: a template was just opened and the person is choosing "Use this template" or "Edit it".
   const [editingTemplate, setEditingTemplate] = useState(false);
@@ -82,6 +129,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
     setErrorMsg(null);
     setSavingProject(true);
     try {
+      await runBackup(); // a copy is kept in the browser first, so a save that goes wrong cannot lose the work
       // Project > Embed Fonts…: the system fonts the text uses go inside the file (needs the browser's font access; the ones it can't read are named)
       let embeddedFonts = [];
       if (view.embedFonts && canReadSystemFonts()) {
@@ -181,6 +229,10 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
         const file = { name: (snapshot.title || "Untitled") + ".znow", text: async () => snapshot.json };
         await handleLoadProjectFile(file, snapshot.fileHandle || null, snapshot.selectedIdx);
       }
+      else {
+        const found = await listBackups();
+        if (!cancelled && found.length) status.setNotice("A backup of \"" + found[0].title + "\" from " + agoText(found[0].savedAt, Date.now()) + " is available: Project > Restore backup…");
+      }
       setStartupChecked(true);
     });
     return () => { cancelled = true; };
@@ -223,6 +275,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
     reloading, reloadKeepingWork, startupChecked,
     editingTemplate, templatePrompt, handleSaveDataTemplate,
     chooseTemplate: (mode) => { const p = templatePrompt; setTemplatePrompt(null); if (p && mode) handleLoadProjectFile(p.file, p.handle, p.pageIdx, mode); },
+    backups, backupsOpen, openBackups, closeBackups: () => setBackupsOpen(false), restoreBackup, deleteBackups,
     startNewDocument, handleSaveProject, openProjectPicker, handleProjectInputChange, handleLoadProjectFile,
   };
 }
