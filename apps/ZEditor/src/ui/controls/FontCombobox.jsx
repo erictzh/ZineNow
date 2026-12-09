@@ -1,6 +1,7 @@
 // Searchable font picker, with system fonts and font upload.
 
 import { addCustomFontFile } from "../../io/customFonts.js";
+import { isEmbeddableFamily } from "../../io/fontFiles.js";
 import { ON_DEMAND_FONTS, isOnDemandFont, isOnDemandReady, ensureOnDemandFont } from "../../io/onDemandFonts.js";
 const { useState, useRef, useEffect, useMemo } = React;
 
@@ -22,6 +23,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
   const [loadingFonts, setLoadingFonts] = useState(false);
   const containerRef = useRef(null);
   const uploadInputRef = useRef(null);
+  const [localFamilies, setLocalFamilies] = useState(() => new Set()); // system fonts the user loaded: their files can go in the PDF
 
   // Follow outside changes to the font, but not our own previews, which
   // would overwrite what the user typed into the search box.
@@ -127,6 +129,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
     try {
       const availableFonts = await window.queryLocalFonts();
       const families = Array.from(new Set(availableFonts.map((f) => f.family))).sort((a, b) => a.localeCompare(b));
+      setLocalFamilies((prev) => new Set([...prev, ...families.map((f) => f.toLowerCase())]));
       setFontOptions((prev) => Array.from(new Set([...prev, ...families])).sort((a, b) => a.localeCompare(b)));
       setStatus({ type: "success", message: `Loaded ${families.length} local fonts.` });
     } catch (err) {
@@ -166,7 +169,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
                 onMouseEnter={() => setHighlight(i)}
                 style={{ fontFamily: `'${font}', sans-serif` }}
                 onClick={() => selectFont(font)}
-              >{font}{isOnDemandFont(font) && !isOnDemandReady(font) && <span className="ze-fontbox-tag">download · {ON_DEMAND_FONTS.find((f) => f.family === font).note}</span>}</button>
+              >{font}{isOnDemandFont(font) && <span className="ze-fontbox-cjk" title="Chinese font (Simplified)">中</span>}{!isEmbeddableFamily(font, localFamilies) && <span className="ze-fontbox-nolink" title="Text in this font becomes a picture in the exported PDF, so it can't be selected or copied. Use a built-in font, or upload the font file, to keep it as real text." aria-label="Becomes a picture in the PDF"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9" /><path d="M11.5 8.5a3 3 0 0 0-4.2 0L5 10.8a3 3 0 0 0 4.2 4.2l.9-.9" /><path d="M3 3l14 14" /></svg></span>}{isOnDemandFont(font) && !isOnDemandReady(font) && <span className="ze-fontbox-tag" title={ON_DEMAND_FONTS.find((f) => f.family === font).note + " — downloads the first time you pick it"}>download</span>}</button>
             ))
           )}
         </div>
