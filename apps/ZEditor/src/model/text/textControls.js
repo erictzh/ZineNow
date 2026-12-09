@@ -159,6 +159,6 @@ export const TEXT_PHOTO_PROPS = ["fillSrc", "fillNatW", "fillNatH", ...TEXT_PHOT
 // Plain family names, same convention Markdown-to-PDF uses: applied as
 // `'${name}', sans-serif` at render time, so an unrecognized/unavailable
 // name just falls back to the browser's default sans rather than erroring.
-export const DEFAULT_FONT_OPTIONS = ["Inter", "Georgia", "Courier New", "Comic Sans MS", "Impact", "Gelasio", "Cousine", "Comic Neue", "Anton", "Bebas Neue", "Caveat", "JetBrains Mono", "Lobster", "Lora", "Merriweather", "Montserrat", "Open Sans", "Oswald", "Pacifico", "Permanent Marker", "Playfair Display", "Roboto", "Space Mono", "Special Elite"];
+export const DEFAULT_FONT_OPTIONS = ["Inter", "Georgia", "Courier New", "Comic Sans MS", "Impact", "Gelasio", "Cousine", "Comic Neue", "Anton", "Bebas Neue", "Caveat", "JetBrains Mono", "Lobster", "Lora", "Merriweather", "Montserrat", "Open Sans", "Oswald", "Pacifico", "Permanent Marker", "Playfair Display", "Roboto", "Space Mono", "Special Elite", "Abril Fatface", "Amatic SC", "Bangers", "Cormorant Garamond", "DM Serif Display", "Dancing Script", "IBM Plex Mono", "Nunito", "Poppins", "Press Start 2P", "Raleway", "Shadows Into Light"];
 
 export const TEXT_COLOR_SWATCHES = ["#1a1a1a", "#ffffff", "#dd531a", "#2563eb", "#16a34a", "#dc2626", "#eab308"];
