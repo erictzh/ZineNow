@@ -5,10 +5,10 @@
 // back to the system font on screen, and keeps that text a picture in the PDF.
 
 export const ON_DEMAND_FONTS = [
-  { family: "Noto Sans SC", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
-  { family: "Noto Serif SC", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
-  { family: "LXGW WenKai", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
-  { family: "Ma Shan Zheng", file: "MaShanZheng", weights: [400], note: "brush handwriting" },
+  { family: "Noto Sans SC", zh: "思源黑体", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
+  { family: "Noto Serif SC", zh: "思源宋体", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
+  { family: "LXGW WenKai", zh: "霞鹜文楷", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
+  { family: "Ma Shan Zheng", zh: "马善政", file: "MaShanZheng", weights: [400], note: "brush handwriting" },
 ];
 
 const byName = new Map(ON_DEMAND_FONTS.map((f) => [f.family.toLowerCase(), f]));

@@ -87,3 +87,8 @@
 @font-face { font-family: "Space Mono"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/SpaceMono-700-italic.ttf") format("truetype"); }
 @font-face { font-family: "Space Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/SpaceMono-700-normal.ttf") format("truetype"); }
 @font-face { font-family: "Special Elite"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/SpecialElite-400-normal.ttf") format("truetype"); }
+/* Tiny previews of the Chinese fonts' names, so the font menu shows each in its own look before it is downloaded. */
+@font-face { font-family: "ZN Preview Noto Sans SC"; font-display: swap; src: url("../fonts-cjk/preview-NotoSansSC.ttf") format("truetype"); }
+@font-face { font-family: "ZN Preview Noto Serif SC"; font-display: swap; src: url("../fonts-cjk/preview-NotoSerifSC.ttf") format("truetype"); }
+@font-face { font-family: "ZN Preview LXGW WenKai"; font-display: swap; src: url("../fonts-cjk/preview-LXGWWenKai.ttf") format("truetype"); }
+@font-face { font-family: "ZN Preview Ma Shan Zheng"; font-display: swap; src: url("../fonts-cjk/preview-MaShanZheng.ttf") format("truetype"); }
