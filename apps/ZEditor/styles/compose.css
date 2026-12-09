@@ -216,6 +216,7 @@
     height: 15px;
     border-left: 1.5px solid var(--ui-accent);
     transform: translateX(-50%);
+    pointer-events: none; /* only a picture: it lies over the top edge of the item, and a press there should move the item, not turn it */
 }
 .ze-resize-handle-nw { left: 0; top: 0; cursor: nwse-resize; }
 .ze-resize-handle-n { left: 50%; top: 0; cursor: ns-resize; }

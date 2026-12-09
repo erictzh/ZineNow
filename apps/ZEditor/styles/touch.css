@@ -88,6 +88,11 @@
     position: absolute;
     inset: -12px;
 }
+/* The turn knob's bigger touch area stops at its own bottom edge, so it never covers the top of the item it turns
+   (a line or a text at the top of a selection could not be dragged there: the finger hit the knob and turned the selection). */
+[data-ze-input="touch"] .ze-rotate-handle::after {
+    inset: -12px -12px 0 -12px;
+}
 [data-ze-input="touch"] .ze-measure-handle {
     width: 16px;
     height: 16px; /* still centred on its point: it's placed with translate(-50%, -50%) */
