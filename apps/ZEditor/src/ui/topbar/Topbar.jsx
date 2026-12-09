@@ -174,8 +174,10 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
                     <GuidesSettings
                       format={view.guideFormat}
                       onFormatChange={view.setGuideFormat}
-                      marginIn={view.guideMarginIn}
-                      onMarginChange={view.setGuideMarginIn}
+                      marginXIn={view.guideMarginXIn}
+                      onMarginXChange={view.setGuideMarginXIn}
+                      marginYIn={view.guideMarginYIn}
+                      onMarginYChange={view.setGuideMarginYIn}
                       bleedIn={view.guideBleedIn}
                       onBleedChange={view.setGuideBleedIn}
                     />

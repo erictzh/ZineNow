@@ -15,3 +15,7 @@ export const GUIDE_FORMAT_PRESETS = [
 ];
 export const DEFAULT_GUIDE_MARGIN_IN = 0.25;
 export const DEFAULT_GUIDE_BLEED_IN = 0.125;
+
+// The guide margins and bleed are kept in inches but typed in mm.
+export const inchesToMm = (inches) => Math.round(inches * 254) / 10;
+export const mmToInches = (mm) => mm / 25.4;

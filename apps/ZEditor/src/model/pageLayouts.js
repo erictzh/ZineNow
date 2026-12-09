@@ -67,13 +67,13 @@ export const layoutByKey = (key) => LAYOUTS.find((l) => l.key === key) || null;
 // The room inside the margin, in editor px. With the Page Guide on, its margin rectangle is used (inside the trim box);
 // otherwise `marginPct` of the page width on every side.
 export function innerBox(pageW, pageH, settings, guide) {
-  if (guide && guide.on && guide.marginIn > 0) {
+  if (guide && guide.on && (guide.marginXIn > 0 || guide.marginYIn > 0)) {
     const preset = GUIDE_FORMAT_PRESETS.find((p) => p.key === guide.format) || GUIDE_FORMAT_PRESETS[0];
     const toPx = (inches) => inches * guide.pxPerInch;
     const trimW = preset.widthIn ? Math.min(pageW, toPx(preset.widthIn)) : pageW;
     const trimH = preset.heightIn ? Math.min(pageH, toPx(preset.heightIn)) : pageH;
-    const m = toPx(guide.marginIn);
-    if (trimW - 2 * m > 0 && trimH - 2 * m > 0) return { x: (pageW - trimW) / 2 + m, y: (pageH - trimH) / 2 + m, w: trimW - 2 * m, h: trimH - 2 * m };
+    const mx = toPx(guide.marginXIn || 0), my = toPx(guide.marginYIn || 0); // left and right, top and bottom
+    if (trimW - 2 * mx > 0 && trimH - 2 * my > 0) return { x: (pageW - trimW) / 2 + mx, y: (pageH - trimH) / 2 + my, w: trimW - 2 * mx, h: trimH - 2 * my };
   }
   const m = pageW * settings.marginPct / 100;
   return { x: m, y: m, w: Math.max(1, pageW - 2 * m), h: Math.max(1, pageH - 2 * m) };

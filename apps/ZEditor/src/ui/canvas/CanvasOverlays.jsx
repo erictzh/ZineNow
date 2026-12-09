@@ -49,7 +49,7 @@ export function BrushCursor({ pos, softEraser }) {
 // Page number preview, trim guides and the center guide. Editor-only:
 // the page number shows where it will print (the real one is drawn at
 // Export); guides are never drawn into Export.
-export function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFormat, guideMarginIn, guideBleedIn, centerGuideOn }) {
+export function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn }) {
   if (pageSize.width <= 0) return null;
   return (
     <React.Fragment>
@@ -78,7 +78,8 @@ export function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFor
           width={pageSize.width}
           height={pageSize.height}
           format={guideFormat}
-          marginIn={guideMarginIn}
+          marginXIn={guideMarginXIn}
+          marginYIn={guideMarginYIn}
           bleedIn={guideBleedIn}
         />
       )}

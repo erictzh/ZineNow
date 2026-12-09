@@ -12,7 +12,9 @@ export function useViewSettings() {
   const [guidesOn, setGuidesOn] = useState(false);
   const [centerGuideOn, setCenterGuideOn] = useState(false);
   const [guideFormat, setGuideFormat] = useState("match");
-  const [guideMarginIn, setGuideMarginIn] = useState(DEFAULT_GUIDE_MARGIN_IN);
+  // The Page Guide margin: horizontal (left and right) and vertical (top and bottom), kept in inches (typed in mm).
+  const [guideMarginXIn, setGuideMarginXIn] = useState(DEFAULT_GUIDE_MARGIN_IN);
+  const [guideMarginYIn, setGuideMarginYIn] = useState(DEFAULT_GUIDE_MARGIN_IN);
   const [guideBleedIn, setGuideBleedIn] = useState(DEFAULT_GUIDE_BLEED_IN);
   const [pageNumbers, setPageNumbers] = useState(DEFAULT_PAGE_NUMBERS);
   const [onionSkinOn, setOnionSkinOn] = useState(false);
@@ -66,7 +68,7 @@ export function useViewSettings() {
   // The part of these settings a saved project carries.
   function settingsForSave() {
     return {
-      guidesOn, guideFormat, guideMarginIn, guideBleedIn, centerGuideOn,
+      guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn,
       onionSkinOn, onionSkinOpacity, pageNumbers,
       rulersOn, rulerUnit, rulerGuides, guideColor, snapToGuidesOn, guidesLocked,
       embedFonts, embedFontsSkip, layoutSettings, exportBleed, exportCropMarks, svgOutlineText, dataSource, dataOrder, dataPreviewOn, dataGroupBy, dataRepeatOthers, dataPhotos, dataCalc, dataExportPattern, dataListGap, dataListColumns, dataListColumnGap, dataListNewPage, dataSheetOutline, dataSheetGap, dataSheetMarks,
@@ -78,7 +80,9 @@ export function useViewSettings() {
     if (s.guidesOn !== undefined) setGuidesOn(s.guidesOn);
     if (s.centerGuideOn !== undefined) setCenterGuideOn(s.centerGuideOn);
     if (s.guideFormat !== undefined) setGuideFormat(s.guideFormat);
-    if (s.guideMarginIn !== undefined) setGuideMarginIn(s.guideMarginIn);
+    // A project saved before the margin had two sides has one value for both.
+    if (s.guideMarginXIn !== undefined) setGuideMarginXIn(s.guideMarginXIn); else if (s.guideMarginIn !== undefined) setGuideMarginXIn(s.guideMarginIn);
+    if (s.guideMarginYIn !== undefined) setGuideMarginYIn(s.guideMarginYIn); else if (s.guideMarginIn !== undefined) setGuideMarginYIn(s.guideMarginIn);
     if (s.guideBleedIn !== undefined) setGuideBleedIn(s.guideBleedIn);
     if (s.onionSkinOn !== undefined) setOnionSkinOn(s.onionSkinOn);
     if (s.onionSkinOpacity !== undefined) setOnionSkinOpacity(s.onionSkinOpacity);
@@ -114,7 +118,7 @@ export function useViewSettings() {
 
   return {
     guidesOn, setGuidesOn, centerGuideOn, setCenterGuideOn, guideFormat, setGuideFormat,
-    guideMarginIn, setGuideMarginIn, guideBleedIn, setGuideBleedIn, exportBleed, setExportBleed, exportCropMarks, setExportCropMarks, svgOutlineText, setSvgOutlineText,
+    guideMarginXIn, setGuideMarginXIn, guideMarginYIn, setGuideMarginYIn, guideBleedIn, setGuideBleedIn, exportBleed, setExportBleed, exportCropMarks, setExportCropMarks, svgOutlineText, setSvgOutlineText,
     pageNumbers, setPageNumbers, onionSkinOn, setOnionSkinOn, onionSkinOpacity, setOnionSkinOpacity,
     layersOpen, setLayersOpen, layersPosition, setLayersPosition, layersSize, setLayersSize,
     rulersOn, setRulersOn, rulerUnit, setRulerUnit, rulerGuides, setRulerGuides, guideColor, setGuideColor, snapToGuidesOn, setSnapToGuidesOn, guidesLocked, setGuidesLocked,

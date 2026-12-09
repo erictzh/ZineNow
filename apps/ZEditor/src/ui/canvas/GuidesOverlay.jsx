@@ -9,7 +9,7 @@ import { GUIDE_FORMAT_PRESETS } from "../../model/guides.js";
 // space annotations live in), so a preset's inch dimensions convert to
 // px via POINTS_PER_INCH * MAIN_SCALE and the trim box centers exactly
 // on the physical page — no matter the page's actual size or rotation.
-export function GuidesOverlay({ width, height, format, marginIn, bleedIn }) {
+export function GuidesOverlay({ width, height, format, marginXIn, marginYIn, bleedIn }) {
   const preset = GUIDE_FORMAT_PRESETS.find((p) => p.key === format) || GUIDE_FORMAT_PRESETS[0];
   const toPx = (inches) => inches * POINTS_PER_INCH * MAIN_SCALE;
 
@@ -19,9 +19,9 @@ export function GuidesOverlay({ width, height, format, marginIn, bleedIn }) {
   const trimY = (height - trimH) / 2;
   const showTrim = preset.key !== "match"; // page edge already reads as the trim line otherwise
 
-  const marginPx = toPx(marginIn || 0);
-  const marginW = trimW - marginPx * 2, marginH = trimH - marginPx * 2;
-  const showMargin = marginPx > 0 && marginW > 0 && marginH > 0;
+  const marginXPx = toPx(marginXIn || 0), marginYPx = toPx(marginYIn || 0); // left and right, top and bottom
+  const marginW = trimW - marginXPx * 2, marginH = trimH - marginYPx * 2;
+  const showMargin = (marginXPx > 0 || marginYPx > 0) && marginW > 0 && marginH > 0;
 
   const bleedPx = toPx(bleedIn || 0);
   const showBleed = bleedPx > 0;
@@ -39,7 +39,7 @@ export function GuidesOverlay({ width, height, format, marginIn, bleedIn }) {
       )}
       {showMargin && (
         <rect
-          x={trimX + marginPx} y={trimY + marginPx} width={marginW} height={marginH}
+          x={trimX + marginXPx} y={trimY + marginYPx} width={marginW} height={marginH}
           fill="none" stroke="#dd531a" strokeDasharray="4 3" strokeWidth="1.25"
         />
       )}

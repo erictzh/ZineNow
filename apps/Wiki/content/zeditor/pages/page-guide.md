@@ -1,13 +1,15 @@
 ## Intro
 
-**Page Guide** draws the lines a printer cares about on top of your page: the **trim** (where the paper will be cut), the **margin** (the safe area inside it) and the **bleed** (the extra area outside it that gets cut off). A separate **center guide** marks the middle of the page, for covers and two-page spreads. They are editor-only: they never print or export.
+**Page Guide** draws the lines a printer cares about on top of your page: the **trim** (where the paper will be cut), the **padding** (the safe area inside it, with its own horizontal and vertical size) and the **bleed** (the extra area outside it that gets cut off). A separate **center guide** marks the middle of the page, for covers and two-page spreads. They are editor-only: they never print or export.
 
 ## How to use
 
 - **Page menu → Page Guide:** the switch shows or hides the lines; **Customize…** sets:
   - **Format:** Match Page Size, Half Letter, Digest, A5, A6, Quarter Letter, US Letter or A4. The trim box is drawn this size, centred on the page.
-  - **Margin (in):** how far inside the trim the safe area sits (default 0.25 in).
-  - **Bleed (in):** how far outside the trim the bleed line sits (default 0.125 in).
+  - **Horizontal padding (mm):** how far inside the trim the safe area sits at the **left and right** (default 6.4 mm).
+  - **Vertical padding (mm):** how far inside the trim it sits at the **top and bottom** (default 6.4 mm). For example 10 mm horizontal and 20 mm vertical.
+  - **Bleed (mm):** how far outside the trim the bleed line sits (default 3.2 mm).
+  - Projects saved with the old single margin open with that value for both.
 - **Match Page Size** means the page is already trimmed to its final size, so no separate trim line is drawn (the page edge is the trim).
 - The **center guide** has its own button in the toolbar (it says "Show a guide down the middle of the page" when you hover it). It draws a dashed line down the middle of the page, and is hidden on "No paper" pages.
 
@@ -21,11 +23,11 @@ The presets are stored in **inches**; the page is in **points** (72 to the inch)
 
 ### Three nested rectangles
 
-The trim rectangle is the preset size (clamped to the page: it cannot be bigger than the page), centred: `trimX = (width − trimW) / 2`. The margin rectangle is the trim shrunk by the margin on each side, drawn only if the margin is above zero and there is room left. The bleed rectangle is the trim *grown* by the bleed on each side. Dashes distinguish them: bleed is a faint dotted orange, trim a white dashed line, margin an orange dashed line.
+The trim rectangle is the preset size (clamped to the page: it cannot be bigger than the page), centred: `trimX = (width − trimW) / 2`. The padding rectangle is the trim shrunk by the horizontal padding on the left and right and by the vertical padding on the top and bottom (two values, `marginXIn` and `marginYIn`, kept in inches and typed in mm), drawn only if either is above zero and there is room left. The bleed rectangle is the trim *grown* by the bleed on each side. Dashes distinguish them: bleed is a faint dotted orange, trim a white dashed line, margin an orange dashed line.
 
 ### What bleed is for
 
-A cutter is never exact, and a hair of white paper at the edge looks like a mistake. **Bleed** means extending background colour or pictures past the trim, so a slightly off cut still lands on ink. **Margin** is the opposite: text near the trim risks being cut, so text stays inside the margin.
+A cutter is never exact, and a hair of white paper at the edge looks like a mistake. **Bleed** means extending background colour or pictures past the trim, so a slightly off cut still lands on ink. **Padding** (the margin) is the opposite: text near the trim risks being cut, so text stays inside it.
 
 ### Editor only
 
@@ -51,7 +53,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 - `GUIDE_FORMAT_PRESETS.find(...)` picks the chosen preset, with the first ("Match Page Size") as a fallback (`||`).
 - `toPx` converts inches to editor pixels: inches × 72 points × `MAIN_SCALE`. This is the same unit the page and items use, so the rectangles land exactly where the real sizes are.
 - `Math.min(width, toPx(preset.widthIn))` stops the trim box being bigger than the page. `(width - trimW) / 2` centres it: half the spare room on each side.
-- `showTrim = preset.key !== "match"`: for "Match Page Size" the page edge already is the trim, so no extra line is drawn. `showMargin` is only true if the margin is above zero **and** leaves room (`marginW > 0 && marginH > 0`).
+- `showTrim = preset.key !== "match"`: for "Match Page Size" the page edge already is the trim, so no extra line is drawn. `showMargin` is only true if a padding is above zero **and** leaves room (`marginW > 0 && marginH > 0`).
 - The `return` is **SVG**, the web's vector-drawing format, as JSX: one `<rect>` per box. The bleed box is the trim grown by `bleedPx` on every side (`x = trimX - bleedPx`, width plus twice the bleed); the margin box is the trim shrunk. `strokeDasharray="5 3"` draws a dashed line (5 px on, 3 off); `fill="none"` leaves the inside see-through.
 - `{showBleed && (<rect ... />)}` is how JSX shows something *only if* a condition holds.
 
