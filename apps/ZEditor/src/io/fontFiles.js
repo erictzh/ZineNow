@@ -32,6 +32,14 @@ async function builtInBytes(family, bold, italic) {
   } catch (err) { return null; }
 }
 
+// Can text in this font go into a PDF as real text? True for the fonts built into the app, the downloadable Chinese fonts,
+// fonts kept in the project (uploaded or embedded), and, when given, the system fonts loaded through Local Font Access
+// (`localFamilies`: a Set of lowercase family names). Anything else (Georgia, Courier New...) stays a picture.
+export function isEmbeddableFamily(family, localFamilies) {
+  const name = (family || "").toLowerCase();
+  return Boolean(BUILT_IN[name]) || isOnDemandFont(family) || customFontStore.some((f) => f.family.toLowerCase() === name) || Boolean(localFamilies && localFamilies.has(name));
+}
+
 // One per Export: remembers the list of system fonts and the bytes already read.
 export function createFontResolver() {
   let localFontsPromise = null;
