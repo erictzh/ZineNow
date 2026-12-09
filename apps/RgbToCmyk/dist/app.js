@@ -187,7 +187,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+    setTimeout(() => URL.revokeObjectURL(url), 6e4);
   }
 
   // apps/RgbToCmyk/src/main.js

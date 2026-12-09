@@ -9,5 +9,7 @@ export function downloadBlob(blob, filename) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Kept for a minute, not a second: where the browser hands the download to a download manager (Android) it can read a big file after the link
+  // click returns, and a link freed too soon gave an empty file.
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

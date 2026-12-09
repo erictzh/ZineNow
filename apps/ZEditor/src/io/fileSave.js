@@ -20,6 +20,8 @@ export function canvasToArrayBuffer(canvas) {
 // download fallback (no handle to keep). `downloadType`: the type the download fallback labels
 // the file with, if not `mimeType` (see the .znow note in state/useProject.js).
 export async function saveFile(data, filename, mimeType, description, extensions, downloadType) {
+  const size = data && (data.size !== undefined ? data.size : data.byteLength !== undefined ? data.byteLength : data.length);
+  if (!size) throw new Error("There is nothing to save, so the file would be empty."); // never write an empty file over a good one
   if (typeof window.showSaveFilePicker === "function") {
     try {
       const handle = await window.showSaveFilePicker({
