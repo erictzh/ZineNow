@@ -1,0 +1,18 @@
+/* Free fonts that ship with the app (SIL OFL 1.1), so they draw the same everywhere and can be embedded in PDFs. */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/Inter-400-normal.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/Inter-400-italic.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/Inter-700-normal.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/Inter-700-italic.ttf") format("truetype"); }
+@font-face { font-family: "Gelasio"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/Gelasio-400-normal.ttf") format("truetype"); }
+@font-face { font-family: "Gelasio"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/Gelasio-400-italic.ttf") format("truetype"); }
+@font-face { font-family: "Gelasio"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/Gelasio-700-normal.ttf") format("truetype"); }
+@font-face { font-family: "Gelasio"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/Gelasio-700-italic.ttf") format("truetype"); }
+@font-face { font-family: "Cousine"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/Cousine-400-normal.ttf") format("truetype"); }
+@font-face { font-family: "Cousine"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/Cousine-400-italic.ttf") format("truetype"); }
+@font-face { font-family: "Cousine"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/Cousine-700-normal.ttf") format("truetype"); }
+@font-face { font-family: "Cousine"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/Cousine-700-italic.ttf") format("truetype"); }
+@font-face { font-family: "Comic Neue"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/ComicNeue-400-normal.ttf") format("truetype"); }
+@font-face { font-family: "Comic Neue"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/ComicNeue-400-italic.ttf") format("truetype"); }
+@font-face { font-family: "Comic Neue"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/ComicNeue-700-normal.ttf") format("truetype"); }
+@font-face { font-family: "Comic Neue"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/ComicNeue-700-italic.ttf") format("truetype"); }
+@font-face { font-family: "Anton"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/Anton-400-normal.ttf") format("truetype"); }
