@@ -1,6 +1,7 @@
 // Exports one page as a picture file: a JPG, or a PNG whose paper is transparent.
 
 import { EXPORT_SCALE } from "../constants.js";
+import { ensureFontsForPages } from "./onDemandFonts.js";
 import { DEFAULT_PAGE_FILTER } from "../model/pageFilters.js";
 import { pageNumberSpec } from "../model/pageNumbers.js";
 import { visibleSlot } from "../model/pageVisibility.js";
@@ -14,6 +15,7 @@ export const IMAGE_FORMATS = {
 
 // The page at export resolution as an image Blob. `format` is "jpg" or "png".
 export async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format) {
+  await ensureFontsForPages([pages[pageIdx]]); // a Chinese font downloads first, so the picture draws with it
   const fmt = IMAGE_FORMATS[format];
   const page = pages[pageIdx];
   await prepareWrapShapes([page]); // images that wrap text by their shape need their outline read first

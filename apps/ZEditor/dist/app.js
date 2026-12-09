@@ -5047,12 +5047,12 @@
         };
         qrcode3.stringToBytesFuncs = {
           "default": function(s) {
-            var bytes = [];
+            var bytes2 = [];
             for (var i = 0; i < s.length; i += 1) {
               var c = s.charCodeAt(i);
-              bytes.push(c & 255);
+              bytes2.push(c & 255);
             }
-            return bytes;
+            return bytes2;
           }
         };
         qrcode3.stringToBytes = qrcode3.stringToBytesFuncs["default"];
@@ -5084,26 +5084,26 @@
           }();
           var unknownChar = "?".charCodeAt(0);
           return function(s) {
-            var bytes = [];
+            var bytes2 = [];
             for (var i = 0; i < s.length; i += 1) {
               var c = s.charCodeAt(i);
               if (c < 128) {
-                bytes.push(c);
+                bytes2.push(c);
               } else {
                 var b = unicodeMap[s.charAt(i)];
                 if (typeof b == "number") {
                   if ((b & 255) == b) {
-                    bytes.push(b);
+                    bytes2.push(b);
                   } else {
-                    bytes.push(b >>> 8);
-                    bytes.push(b & 255);
+                    bytes2.push(b >>> 8);
+                    bytes2.push(b & 255);
                   }
                 } else {
-                  bytes.push(unknownChar);
+                  bytes2.push(unknownChar);
                 }
               }
             }
-            return bytes;
+            return bytes2;
           };
         };
         var QRMode = {
@@ -6145,9 +6145,9 @@
           var b = byteArrayOutputStream();
           gif.write(b);
           var base64 = base64EncodeOutputStream();
-          var bytes = b.toByteArray();
-          for (var i = 0; i < bytes.length; i += 1) {
-            base64.writeByte(bytes[i]);
+          var bytes2 = b.toByteArray();
+          for (var i = 0; i < bytes2.length; i += 1) {
+            base64.writeByte(bytes2[i]);
           }
           base64.flush();
           return "data:image/gif;base64," + base64;
@@ -7037,7 +7037,7 @@
     { kind: "slider", prop: "fillPhotoAlpha", label: "Photo opacity (%)", min: 0, max: 100, fallback: 100 }
   ];
   var TEXT_PHOTO_PROPS = ["fillSrc", "fillNatW", "fillNatH", ...TEXT_PHOTO_CONTROLS.map((c) => c.prop)];
-  var DEFAULT_FONT_OPTIONS = ["Inter", "Georgia", "Courier New", "Comic Sans MS", "Impact", "Gelasio", "Cousine", "Comic Neue", "Anton", "Bebas Neue", "Caveat", "JetBrains Mono", "Lobster", "Lora", "Merriweather", "Montserrat", "Open Sans", "Oswald", "Pacifico", "Permanent Marker", "Playfair Display", "Roboto", "Space Mono", "Special Elite", "Abril Fatface", "Amatic SC", "Bangers", "Cormorant Garamond", "DM Serif Display", "Dancing Script", "IBM Plex Mono", "Nunito", "Poppins", "Press Start 2P", "Raleway", "Shadows Into Light"];
+  var DEFAULT_FONT_OPTIONS = ["Inter", "Georgia", "Courier New", "Comic Sans MS", "Impact", "Gelasio", "Cousine", "Comic Neue", "Anton", "Bebas Neue", "Caveat", "JetBrains Mono", "Lobster", "Lora", "Merriweather", "Montserrat", "Open Sans", "Oswald", "Pacifico", "Permanent Marker", "Playfair Display", "Roboto", "Space Mono", "Special Elite", "Abril Fatface", "Amatic SC", "Bangers", "Cormorant Garamond", "DM Serif Display", "Dancing Script", "IBM Plex Mono", "Nunito", "Poppins", "Press Start 2P", "Raleway", "Shadows Into Light", "Noto Sans SC", "Noto Serif SC", "LXGW WenKai", "Ma Shan Zheng"];
   var TEXT_COLOR_SWATCHES = ["#1a1a1a", "#ffffff", "#dd531a", "#2563eb", "#16a34a", "#dc2626", "#eab308"];
 
   // apps/ZEditor/src/model/text/textLook.js
@@ -8374,19 +8374,19 @@
       got += value.length;
       if (onProgress) onProgress(got, total);
     }
-    const bytes = new Uint8Array(got);
+    const bytes2 = new Uint8Array(got);
     let off = 0;
     for (const c of chunks) {
-      bytes.set(c, off);
+      bytes2.set(c, off);
       off += c.length;
     }
     if (cache4) {
       try {
-        await cache4.put(url, new Response(bytes.buffer, { headers: { "content-type": "application/octet-stream" } }));
+        await cache4.put(url, new Response(bytes2.buffer, { headers: { "content-type": "application/octet-stream" } }));
       } catch (e) {
       }
     }
-    return { bytes: bytes.buffer, downloaded: true };
+    return { bytes: bytes2.buffer, downloaded: true };
   }
   async function forgetModel(cacheName = CACHE_NAME) {
     try {
@@ -8718,8 +8718,8 @@
       sessions.set(key, (async () => {
         if (!await isModelSaved(m.url, BG_CACHE)) throw new Error(m.name + " is not downloaded. Download it first (Image panel, AI Background Removal).");
         onStatus && onStatus("Starting " + m.name + "…");
-        const { bytes } = await getModelBytes(m.url, void 0, void 0, BG_CACHE);
-        return (await createSession(bytes, false)).session;
+        const { bytes: bytes2 } = await getModelBytes(m.url, void 0, void 0, BG_CACHE);
+        return (await createSession(bytes2, false)).session;
       })().catch((e) => {
         sessions.delete(key);
         throw e;
@@ -8781,7 +8781,7 @@
   async function sendImageToApp(path, readyType, getBlob, filename, meta) {
     const win = window.open(path, "_blank");
     if (!win) throw new Error("The browser blocked the new tab. Allow pop-ups for this page and try again.");
-    const ready = new Promise((resolve, reject) => {
+    const ready2 = new Promise((resolve, reject) => {
       const timer3 = setTimeout(() => {
         window.removeEventListener("message", onMessage);
         reject(new Error("The other app didn't answer. It may still be loading: try again in a moment."));
@@ -8797,7 +8797,7 @@
     const made = await getBlob();
     const blob = made.blob || made;
     const buffer = await blob.arrayBuffer();
-    await ready;
+    await ready2;
     win.postMessage({ type: HANDOFF_IMAGE_MESSAGE, buffer, filename, mime: blob.type || "image/png", meta: made.blob ? made.meta : meta }, location.origin, [buffer]);
   }
   var sendImageToAiTools = (getBlob, filename, meta) => sendImageToApp("../AiToolsLocal/index.html", AITOOLS_READY_MESSAGE, getBlob, filename, meta);
@@ -11387,41 +11387,103 @@
 
   // apps/ZEditor/src/io/base64.js
   function arrayBufferToBase64(buf) {
-    const bytes = new Uint8Array(buf);
+    const bytes2 = new Uint8Array(buf);
     const chunkSize = 32768;
     let binary = "";
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    for (let i = 0; i < bytes2.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes2.subarray(i, i + chunkSize));
     }
     return btoa(binary);
   }
   function base64ToArrayBuffer(b64) {
     const binary = atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return bytes.buffer;
+    const bytes2 = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes2[i] = binary.charCodeAt(i);
+    return bytes2.buffer;
   }
 
   // apps/ZEditor/src/io/customFonts.js
   var customFontStore = [];
-  async function registerCustomFont(family, bytes, style = {}) {
-    const face = new FontFace(family, bytes.slice(0), { weight: style.bold ? "700" : "400", style: style.italic ? "italic" : "normal" });
+  async function registerCustomFont(family, bytes2, style = {}) {
+    const face = new FontFace(family, bytes2.slice(0), { weight: style.bold ? "700" : "400", style: style.italic ? "italic" : "normal" });
     await face.load();
     document.fonts.add(face);
   }
   async function addCustomFontFile(file, takenNames) {
     if (!/\.(ttf|otf|woff2?)$/i.test(file.name)) throw new Error("Choose a .ttf, .otf, .woff or .woff2 font file.");
-    const bytes = await file.arrayBuffer();
+    const bytes2 = await file.arrayBuffer();
     const base = file.name.replace(/\.[^.]+$/, "").replace(/_+/g, " ").replace(/['"\\]/g, "").trim() || "Custom font";
     let family = base, n = 2;
     while (takenNames.includes(family)) family = `${base} ${n++}`;
     try {
-      await registerCustomFont(family, bytes);
+      await registerCustomFont(family, bytes2);
     } catch (err) {
       throw new Error("That file isn't a font the browser can read.");
     }
-    customFontStore.push({ family, data: arrayBufferToBase64(bytes) });
+    customFontStore.push({ family, data: arrayBufferToBase64(bytes2) });
     return family;
+  }
+
+  // apps/ZEditor/src/io/onDemandFonts.js
+  var ON_DEMAND_FONTS = [
+    { family: "Noto Sans SC", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
+    { family: "Noto Serif SC", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
+    { family: "LXGW WenKai", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
+    { family: "Ma Shan Zheng", file: "MaShanZheng", weights: [400], note: "brush handwriting" }
+  ];
+  var byName = new Map(ON_DEMAND_FONTS.map((f) => [f.family.toLowerCase(), f]));
+  var bytes = /* @__PURE__ */ new Map();
+  var loading = /* @__PURE__ */ new Map();
+  var ready = /* @__PURE__ */ new Set();
+  var isOnDemandFont = (family) => byName.has((family || "").toLowerCase());
+  var isOnDemandReady = (family) => ready.has((family || "").toLowerCase());
+  function weightFor(def, bold) {
+    return def.weights.includes(bold ? 700 : 400) ? bold ? 700 : 400 : null;
+  }
+  function ensureOnDemandFont(family) {
+    const def = byName.get((family || "").toLowerCase());
+    if (!def) return Promise.resolve(true);
+    const key = def.family.toLowerCase();
+    if (ready.has(key)) return Promise.resolve(true);
+    if (!loading.has(key)) {
+      loading.set(key, (async () => {
+        try {
+          for (const w of def.weights) {
+            const res = await fetch(`fonts-cjk/${def.file}-${w}-normal.ttf`);
+            if (!res.ok) throw new Error("download failed");
+            const data = await res.arrayBuffer();
+            const face = new FontFace(def.family, data.slice(0), { weight: String(w), style: "normal" });
+            await face.load();
+            document.fonts.add(face);
+            bytes.set(`${key}|${w}`, data);
+          }
+          ready.add(key);
+          return true;
+        } catch (err) {
+          return false;
+        } finally {
+          loading.delete(key);
+        }
+      })());
+    }
+    return loading.get(key);
+  }
+  async function onDemandBytes(family, bold, italic) {
+    const def = byName.get((family || "").toLowerCase());
+    if (!def || italic) return null;
+    const w = weightFor(def, bold);
+    if (w === null || !await ensureOnDemandFont(family)) return null;
+    return bytes.get(`${def.family.toLowerCase()}|${w}`) || null;
+  }
+  async function ensureFontsForPages(pages) {
+    const used = /* @__PURE__ */ new Set();
+    for (const p of pages || []) for (const a of p.annotations || []) {
+      if (a.type === "text" && isOnDemandFont(a.fontFamily)) used.add(a.fontFamily);
+      for (const r of a.colorRuns || []) if (r.fontFamily && isOnDemandFont(r.fontFamily)) used.add(r.fontFamily);
+    }
+    const failed = [];
+    for (const f of used) if (!await ensureOnDemandFont(f)) failed.push(f);
+    return failed;
   }
 
   // apps/ZEditor/src/io/fontFiles.js
@@ -11434,6 +11496,7 @@
   }
   var BUILT_IN = { "abril fatface": "AbrilFatface", "amatic sc": "AmaticSC", "anton": "Anton", "bangers": "Bangers", "bebas neue": "BebasNeue", "caveat": "Caveat", "comic neue": "ComicNeue", "cormorant garamond": "CormorantGaramond", "cousine": "Cousine", "dm serif display": "DMSerifDisplay", "dancing script": "DancingScript", "gelasio": "Gelasio", "ibm plex mono": "IBMPlexMono", "inter": "Inter", "jetbrains mono": "JetBrainsMono", "lobster": "Lobster", "lora": "Lora", "merriweather": "Merriweather", "montserrat": "Montserrat", "nunito": "Nunito", "open sans": "OpenSans", "oswald": "Oswald", "pacifico": "Pacifico", "permanent marker": "PermanentMarker", "playfair display": "PlayfairDisplay", "poppins": "Poppins", "press start 2p": "PressStart2P", "raleway": "Raleway", "roboto": "Roboto", "shadows into light": "ShadowsIntoLight", "space mono": "SpaceMono", "special elite": "SpecialElite" };
   async function builtInBytes(family, bold, italic) {
+    if (isOnDemandFont(family)) return onDemandBytes(family, bold, italic);
     const name = BUILT_IN[(family || "").toLowerCase()];
     if (!name) return null;
     try {
@@ -11471,7 +11534,7 @@
         found = { key, bytes: base64ToArrayBuffer(exact.data) };
       } else if (!keptUploaded) {
         const own = await builtInBytes(family, bold, italic);
-        if (own) found = { key, bytes: own };
+        if (own) found = { key, bytes: own, whole: isOnDemandFont(family) };
       }
       if (!found && !exact && !keptUploaded) {
         const wantWeight = bold ? "bold" : "regular";
@@ -12344,8 +12407,8 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/io/pdfImport.js
   async function importPdfFile(file, ids) {
-    const bytes = await file.arrayBuffer();
-    const doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    const bytes2 = await file.arrayBuffer();
+    const doc = await pdfjsLib.getDocument({ data: bytes2.slice(0) }).promise;
     const docId = ids.docId();
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
@@ -12354,7 +12417,7 @@ ${parts.join("\n")}</g>`);
     }
     const p1 = await doc.getPage(1);
     const vp1 = p1.getViewport({ scale: 1, rotation: 0 });
-    return { docId, entry: { doc, bytes }, pages, firstPageSize: { width: vp1.width, height: vp1.height } };
+    return { docId, entry: { doc, bytes: bytes2 }, pages, firstPageSize: { width: vp1.width, height: vp1.height } };
   }
 
   // shared/js/pinchGate.js
@@ -12756,8 +12819,8 @@ ${parts.join("\n")}</g>`);
     await writable.write(data);
     await writable.close();
   }
-  async function savePdfBytes(bytes, filename) {
-    return saveFile(bytes, filename, "application/pdf", "PDF file", [".pdf"]);
+  async function savePdfBytes(bytes2, filename) {
+    return saveFile(bytes2, filename, "application/pdf", "PDF file", [".pdf"]);
   }
 
   // apps/ZEditor/src/io/imageExport.js
@@ -12766,6 +12829,7 @@ ${parts.join("\n")}</g>`);
     png: { mime: "image/png", ext: ".png", description: "PNG image (transparent background)", transparent: true }
   };
   async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format) {
+    await ensureFontsForPages([pages[pageIdx]]);
     const fmt = IMAGE_FORMATS[format];
     const page = pages[pageIdx];
     await prepareWrapShapes([page]);
@@ -12887,7 +12951,7 @@ ${parts.join("\n")}</g>`);
         let face2 = null;
         try {
           const fkFont = fk.create(new Uint8Array(file.bytes));
-          if (fkFont && !fkFont.fonts) face2 = { fkFont, pdfFont: await outDoc.embedFont(file.bytes, { subset: true }) };
+          if (fkFont && !fkFont.fonts) face2 = { fkFont, pdfFont: await outDoc.embedFont(file.bytes, { subset: !file.whole }) };
         } catch (err) {
           face2 = null;
         }
@@ -13039,6 +13103,7 @@ ${parts.join("\n")}</g>`);
     const keepBleed = options.bleed !== false;
     const outDoc = await PDFLib.PDFDocument.create();
     const vectorText = createVectorTextExporter(outDoc);
+    await ensureFontsForPages(pages);
     await prepareWrapShapes(pages);
     const overflowPages = [];
     const order = visibleIndices(pages);
@@ -15349,8 +15414,8 @@ ${parts.join("\n")}</g>`);
       starting = (async () => {
         if (!await isModelSaved(DEFAULT_MODEL_URL)) throw new Error("The AI model is not downloaded. Download it first (Marquee panel, AI model box).");
         onStatus && onStatus("Starting the AI model…");
-        const { bytes } = await getModelBytes(DEFAULT_MODEL_URL);
-        const made = await createSession(bytes, true);
+        const { bytes: bytes2 } = await getModelBytes(DEFAULT_MODEL_URL);
+        const made = await createSession(bytes2, true);
         let sign = savedSign();
         if (!sign) {
           onStatus && onStatus("Checking the AI model (one time)…");
@@ -15360,7 +15425,7 @@ ${parts.join("\n")}</g>`);
           } catch (e) {
           }
         }
-        current = { session: made.session, backend: made.backend, sign, bytes };
+        current = { session: made.session, backend: made.backend, sign, bytes: bytes2 };
         return current;
       })().catch((e) => {
         starting = null;
@@ -16296,15 +16361,15 @@ ${parts.join("\n")}</g>`);
   function makePhotoFinder(photos) {
     const base = (t) => String(t === void 0 || t === null ? "" : t).replace(/\\/g, "/").split("/").pop().trim().toLowerCase();
     const stem = (t) => base(t).replace(/\.[^.]+$/, "");
-    const byName = /* @__PURE__ */ new Map(), byStem = /* @__PURE__ */ new Map();
+    const byName2 = /* @__PURE__ */ new Map(), byStem = /* @__PURE__ */ new Map();
     for (const photo of photos || []) {
-      byName.set(base(photo.name), photo);
+      byName2.set(base(photo.name), photo);
       if (!byStem.has(stem(photo.name))) byStem.set(stem(photo.name), photo);
     }
     return (cell2) => {
       const name = base(cell2);
       if (!name) return null;
-      return byName.get(name) || (/\.[^.]+$/.test(name) ? null : byStem.get(name)) || null;
+      return byName2.get(name) || (/\.[^.]+$/.test(name) ? null : byStem.get(name)) || null;
     };
   }
   function fillCrop(natW, natH, frameW, frameH) {
@@ -16460,16 +16525,16 @@ ${parts.join("\n")}</g>`);
     const out = [];
     for (const f of usedFaces(pages)) {
       const kind = faceKind(f);
-      let bytes = null;
+      let bytes2 = null;
       if (kind === "system") {
         try {
           const r = await resolver.find(f.family, f.bold, f.italic);
-          bytes = r ? r.bytes.byteLength : null;
+          bytes2 = r ? r.bytes.byteLength : null;
         } catch (e) {
-          bytes = null;
+          bytes2 = null;
         }
       }
-      out.push({ ...f, label: faceLabel(f), kind, bytes });
+      out.push({ ...f, label: faceLabel(f), kind, bytes: bytes2 });
     }
     return out;
   }
@@ -16549,9 +16614,9 @@ ${parts.join("\n")}</g>`);
     if (!project || !Array.isArray(project.pages)) throw new Error("That doesn't look like a ZEditor project file.");
     const docs = {};
     for (const docId of Object.keys(project.docs || {})) {
-      const bytes = base64ToArrayBuffer(project.docs[docId]);
-      const doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
-      docs[docId] = { doc, bytes };
+      const bytes2 = base64ToArrayBuffer(project.docs[docId]);
+      const doc = await pdfjsLib.getDocument({ data: bytes2.slice(0) }).promise;
+      docs[docId] = { doc, bytes: bytes2 };
     }
     const loadedFamilies = [];
     for (const font of project.fonts || []) {
@@ -16566,6 +16631,10 @@ ${parts.join("\n")}</g>`);
         loadedFamilies.push(font.family);
       } catch (err) {
       }
+    }
+    try {
+      await ensureFontsForPages(project.pages);
+    } catch (err) {
     }
     const textStyles = Array.isArray(project.textStyles) ? project.textStyles.filter((s) => s && s.name && s.props) : [];
     const pages = await Promise.all(project.pages.map(async (p) => {
@@ -16626,9 +16695,9 @@ ${parts.join("\n")}</g>`);
     if (s < 86400) return unit2(Math.round(s / 3600), "hour");
     return unit2(Math.round(s / 86400), "day");
   }
-  function sizeText(bytes) {
-    if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
-    return Math.round(bytes / 1024 / 102.4) / 10 + " MB";
+  function sizeText(bytes2) {
+    if (bytes2 < 1024 * 1024) return Math.max(1, Math.round(bytes2 / 1024)) + " KB";
+    return Math.round(bytes2 / 1024 / 102.4) / 10 + " MB";
   }
 
   // apps/ZEditor/src/io/autoBackup.js
@@ -16663,7 +16732,7 @@ ${parts.join("\n")}</g>`);
   async function listBackups() {
     try {
       const all = await run("readonly", (store) => store.getAll()) || [];
-      return all.map(({ id, savedAt, title: title2, pages, bytes, selectedIdx }) => ({ id, savedAt, title: title2, pages, bytes, selectedIdx })).sort((a, b) => b.savedAt - a.savedAt);
+      return all.map(({ id, savedAt, title: title2, pages, bytes: bytes2, selectedIdx }) => ({ id, savedAt, title: title2, pages, bytes: bytes2, selectedIdx })).sort((a, b) => b.savedAt - a.savedAt);
     } catch {
       return [];
     }
@@ -17170,10 +17239,10 @@ ${parts.join("\n")}</g>`);
   // apps/ZEditor/src/state/useStatus.js
   var { useState: useState13 } = React;
   function useStatus() {
-    const [loading, setLoading] = useState13(false);
+    const [loading2, setLoading] = useState13(false);
     const [errorMsg, setErrorMsg] = useState13(null);
     const [notice, setNotice] = useState13(null);
-    return { loading, setLoading, errorMsg, setErrorMsg, notice, setNotice };
+    return { loading: loading2, setLoading, errorMsg, setErrorMsg, notice, setNotice };
   }
 
   // apps/ZEditor/src/model/magicEraser.js
@@ -22328,7 +22397,7 @@ ${parts.join("\n")}</g>`);
     const [soft, setSoft] = useState32(10);
     const [busy, setBusy] = useState32("");
     const [error, setError] = useState32("");
-    const ready = ai.phase === "ready";
+    const ready2 = ai.phase === "ready";
     const run3 = async () => {
       setError("");
       setBusy("Starting…");
@@ -22351,10 +22420,10 @@ ${parts.join("\n")}</g>`);
         setModelKey(m.key);
         setError("");
       } }), /* @__PURE__ */ React.createElement("span", null, m.label, " · ", m.mb, " MB")))),
-      /* @__PURE__ */ React.createElement("div", { className: "ze-ai-box" }, /* @__PURE__ */ React.createElement("b", null, info.name, " (", info.kind, ")"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.about), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.licence, " licence (free and open source). Downloaded from ", info.repo, ". It runs on your device and nothing is uploaded. It also needs the AI engine (ONNX Runtime Web, from cdn.jsdelivr.net), shared with the AI fill."), ai.phase === "checking" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Checking…"), ai.phase === "none" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", onClick: () => setDialog("download") }, "Download ", info.name, " (about ", ai.plan ? ai.plan.totalMb : Math.round(info.mb), " MB)"), ai.phase === "downloading" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("progress", { className: "ze-ai-progress", max: ai.totalMb || 1, value: ai.doneMb }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloading… ", ai.doneMb.toFixed(1), " of ", ai.totalMb.toFixed(1), " MB"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: ai.cancel }, "Cancel download")), ready && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloaded: works offline."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => setDialog("delete") }, "Delete ", info.name)), ai.error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, ai.error)),
-      /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Edge cut-off (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0, max: 100, step: 0.125, label: "Edge cut-off", value: cutoff, onChange: setCutoff, disabled: !ready }), !ready ? /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required") : /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Higher keeps less of the edge (a tighter cut). You can type finer values like 0.05.")),
-      /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Soft edge (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0.1, max: 50, step: 0.5, label: "Soft edge", value: soft, onChange: setSoft, disabled: !ready }), !ready && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required")),
-      /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready || disabled || Boolean(busy), onClick: run3 }, busy || "Remove background"),
+      /* @__PURE__ */ React.createElement("div", { className: "ze-ai-box" }, /* @__PURE__ */ React.createElement("b", null, info.name, " (", info.kind, ")"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.about), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, info.licence, " licence (free and open source). Downloaded from ", info.repo, ". It runs on your device and nothing is uploaded. It also needs the AI engine (ONNX Runtime Web, from cdn.jsdelivr.net), shared with the AI fill."), ai.phase === "checking" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Checking…"), ai.phase === "none" && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", onClick: () => setDialog("download") }, "Download ", info.name, " (about ", ai.plan ? ai.plan.totalMb : Math.round(info.mb), " MB)"), ai.phase === "downloading" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("progress", { className: "ze-ai-progress", max: ai.totalMb || 1, value: ai.doneMb }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloading… ", ai.doneMb.toFixed(1), " of ", ai.totalMb.toFixed(1), " MB"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: ai.cancel }, "Cancel download")), ready2 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloaded: works offline."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => setDialog("delete") }, "Delete ", info.name)), ai.error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, ai.error)),
+      /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready2 }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Edge cut-off (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0, max: 100, step: 0.125, label: "Edge cut-off", value: cutoff, onChange: setCutoff, disabled: !ready2 }), !ready2 ? /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required") : /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Higher keeps less of the edge (a tighter cut). You can type finer values like 0.05.")),
+      /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", "aria-disabled": !ready2 }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Soft edge (%)"), /* @__PURE__ */ React.createElement(DecimalBox, { min: 0.1, max: 50, step: 0.5, label: "Soft edge", value: soft, onChange: setSoft, disabled: !ready2 }), !ready2 && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-required" }, "Download required")),
+      /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready2 || disabled || Boolean(busy), onClick: run3 }, busy || "Remove background"),
       error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, error),
       /* @__PURE__ */ React.createElement(
         AiModelDialog,
@@ -22644,8 +22713,19 @@ ${parts.join("\n")}</g>`);
       if (!open) setHighlight(filtered.indexOf(value));
       setOpen(true);
     }
-    function selectFont(font) {
+    async function selectFont(font) {
       previewFromRef.current = null;
+      if (isOnDemandFont(font) && !isOnDemandReady(font)) {
+        setStatus({ type: "success", message: `Downloading ${font}… (a few MB, only the first time)` });
+        setOpen(false);
+        const ok = await ensureOnDemandFont(font);
+        if (!ok) {
+          setStatus({ type: "error", message: `Couldn't download ${font}. Check your connection and try again.` });
+          setQuery(value || "");
+          return;
+        }
+        setStatus({ type: "success", message: `${font} downloaded. It is kept on this device for next time.` });
+      }
       onChange(font);
       setQuery(font);
       setTyped(false);
@@ -22670,7 +22750,7 @@ ${parts.join("\n")}</g>`);
         setHighlight(next);
         if (previewFromRef.current === null) previewFromRef.current = value || "";
         if (!typed) setQuery(filtered[next]);
-        onChange(filtered[next]);
+        if (!isOnDemandFont(filtered[next]) || isOnDemandReady(filtered[next])) onChange(filtered[next]);
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (open && highlight >= 0 && filtered[highlight]) selectFont(filtered[highlight]);
@@ -22745,7 +22825,8 @@ ${parts.join("\n")}</g>`);
         style: { fontFamily: `'${font}', sans-serif` },
         onClick: () => selectFont(font)
       },
-      font
+      font,
+      isOnDemandFont(font) && !isOnDemandReady(font) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-tag" }, "download · ", ON_DEMAND_FONTS.find((f) => f.family === font).note)
     ))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-fontbox-load", onClick: handleLoadLocalFonts, disabled: loadingFonts }, loadingFonts ? "Loading…" : "+ Load Local System Fonts"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-fontbox-load", onClick: () => uploadInputRef.current && uploadInputRef.current.click(), title: "Add a font file. It is saved inside the project, so it still works on another PC." }, "+ Upload Font File…"), /* @__PURE__ */ React.createElement("input", { ref: uploadInputRef, type: "file", accept: ".ttf,.otf,.woff,.woff2", style: { display: "none" }, onChange: handleUploadFont }), status && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" + (status.type === "error" ? " is-error" : "") }, status.message));
   }
 
@@ -23141,16 +23222,16 @@ ${parts.join("\n")}</g>`);
     const fillMode = settings.mode === "fill";
     const radio = (name, value, label, current2, onPick, hint, disabled) => /* @__PURE__ */ React.createElement("label", { className: "ze-format-radio", key: value }, /* @__PURE__ */ React.createElement("input", { type: "radio", name, checked: current2 === value, disabled, onChange: () => onPick(value) }), /* @__PURE__ */ React.createElement("span", null, label), hint && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, hint));
     const layerName2 = targetLayer ? targetLayer.name || (targetLayer.type === "text" ? "Text" : targetLayer.type === "rect" ? "Shape" : targetLayer.type === "stroke" ? "Drawing" : targetLayer.type === "trace" ? "Vectorized" : "Image") : null;
-    const ready = Boolean(marquee && isUsableMarquee(marquee.region));
+    const ready2 = Boolean(marquee && isUsableMarquee(marquee.region));
     const polygon = settings.shape === "polygon";
     const brush = settings.shape === "brush";
-    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Marquee" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sec-intro" }, brush ? "Paint over what you want to work on (Brush). Two fingers move and zoom the page. The marks stay until you press Clear marks or Esc, so you can change a setting and try again." : polygon ? "Click on the page to place the corners of a shape (Shift: 45° lines), then click the first corner, double-click or press Enter to close it. Then move it, drag its corners or turn it." : "Drag on the page to draw a box, then move, resize or turn it.", " Then choose what to do with what is inside it."), /* @__PURE__ */ React.createElement(PanelSection, { id: "marquee.shape", title: "Shape", defaultOpen: true }, /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Marquee shape", value: brush ? "brush" : polygon ? "polygon" : "rect", onChange: (e) => change({ shape: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "rect" }, "Rectangle"), /* @__PURE__ */ React.createElement("option", { value: "polygon" }, "Polygon"), /* @__PURE__ */ React.createElement("option", { value: "brush" }, "Brush (paint over it)")), brush && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Brush size (px)"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: BRUSH_MIN_SIZE, max: BRUSH_MAX_SIZE, step: 4, label: "Brush size", value: settings.brushSize === void 0 ? MARQUEE_DEFAULTS.brushSize : settings.brushSize, onChange: (v) => change({ brushSize: v }) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "In page pixels. The [ and ] keys change it.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row", role: "group", "aria-label": "Brush mode" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (!settings.brushErase ? " active" : ""), onClick: () => change({ brushErase: false }) }, "Paint"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (settings.brushErase ? " active" : ""), onClick: () => change({ brushErase: true }) }, "Erase mark")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: !marquee || !marquee.region, onClick: () => marquee.setRegion(null) }, "Clear marks")), marquee && marquee.polygonOpen && /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: marquee.region.points.length < 3, title: "Enter", onClick: () => marquee.setRegion({ ...marquee.region, closed: true }) }, "Close shape"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Backspace", onClick: () => marquee.setRegion(marquee.region.points.length > 1 ? { ...marquee.region, points: marquee.region.points.slice(0, -1) } : null) }, "Undo point"))), /* @__PURE__ */ React.createElement(PanelSection, { id: "marquee.from", title: "Works on", defaultOpen: true }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "Works on" }, radio("marquee-source", "visible", "All visible", settings.source, (v) => change({ source: v }), fillMode ? "Everything you can see on the page. The fill goes on top as a new image layer." : "Everything you can see on the page, as one picture. The new layer goes on top."), radio("marquee-source", "layer", "Selected layer", settings.source, (v) => change({ source: v }), fillMode ? "Only that layer: its own picture is changed." : "Only that layer. The new layer goes just above it.")), fromLayer && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, layerName2 ? "Layer: " + layerName2 : "No layer selected. Select one (Move tool or Layers panel), then press M."), !fromLayer && !fillMode && /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: settings.includePaper, onChange: (e) => change({ includePaper: e.target.checked }) }), /* @__PURE__ */ React.createElement("span", null, "Include the paper"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Off: where only paper shows, the new layer is see-through. On: it carries the paper's white."))), /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box" }, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "Marquee Action"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Marquee Action", value: fillMode ? "fill" : "layer", onChange: (e) => change({ mode: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "layer" }, "Make a new layer"), /* @__PURE__ */ React.createElement("option", { value: "fill" }, "Remove & fill")), !fillMode && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Turns what is inside the area into a new image layer, so you can give just that part a filter or effect."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "Make layer" }, radio("marquee-action", "copy", "Copy to a new layer", settings.action, (v) => change({ action: v }), "The original stays as it is. (Ctrl+J)"), radio("marquee-action", "cut", "Cut to a new layer", settings.action, (v) => change({ action: v }), "The area is taken out of the original. (Ctrl+Shift+J)")), settings.action === "cut" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "What a cut leaves behind"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "A cut leaves" }, radio("marquee-leaves", "transparent", "A see-through hole", leaves, (v) => change({ cutLeaves: v }), fromLayer ? void 0 : "Needs one selected layer to cut from.", !fromLayer), radio("marquee-leaves", "fill", "A colour", leaves, (v) => change({ cutLeaves: v })), radio("marquee-leaves", "surround", "Filled from the surroundings", leaves, (v) => change({ cutLeaves: v }), "Uses the style and numbers saved for Remove & fill.")), leaves === "fill" && /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Colour"), /* @__PURE__ */ React.createElement(CustomColorInput, { value: /^#[0-9a-fA-F]{6}$/.test(settings.fillColor) ? settings.fillColor : "#ffffff", onChange: (color) => change({ fillColor: color }) })), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "A text box or shape is turned into an image first, so part of it can be cut. A pen stroke can only be copied.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready || needsLayer || cutNeedsAi || Boolean(marquee && marquee.busy), onClick: () => marquee.makeLayer() }, "Make layer")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, !ready ? marquee && marquee.polygonOpen ? "Close the shape first." : brush ? "Paint over what you want first." : polygon ? "Place the corners of a shape on the page first." : "Draw a box on the page first." : needsLayer ? "Select a layer first (Move tool or Layers panel, then M), or choose All visible." : cutNeedsAi ? "This cut is filled from the surroundings with the style chosen under Remove & fill: choose one there first (and, for the AI style, download its model)." : "The new layer is selected and the Move tool takes over.")), fillMode && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Replaces what is inside the area with a fill made from the pixels around it. No new layer is made."), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Fill style", value: chosen ? settings.fillStyle : "", onChange: (e) => changeFillStyle(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "", disabled: true }, "Choose how to fill…"), aiOn && /* @__PURE__ */ React.createElement("optgroup", { label: "With AI model" }, /* @__PURE__ */ React.createElement("option", { value: "ai" }, "AI (on-device): the best for removing objects")), /* @__PURE__ */ React.createElement("optgroup", { label: "With math algorithm (classic)" }, /* @__PURE__ */ React.createElement("option", { value: "pattern" }, "Pattern: copies texture from the rest of the picture"), /* @__PURE__ */ React.createElement("option", { value: "smooth" }, "Smooth: a blend of the edge colours"), /* @__PURE__ */ React.createElement("option", { value: "detail" }, "Detailed: lines and edges run on through it (small marks only)"))), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "AI: removes objects the way a person would paint them out (needs a one-time download). Pattern: grass, foliage, brick, road and other texture (areas up to about 350 px of the picture). Smooth: plain paper and soft backgrounds. Detailed: thin lines and small marks."), useAi && /* @__PURE__ */ React.createElement("div", { className: "ze-ai-box" }, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "AI model"), ai.phase === "checking" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Checking…"), ai.phase === "none" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Not downloaded. It is only downloaded if you choose to, and it then works offline."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", onClick: () => setAiDialog("download") }, "Download AI model", ai.plan ? " (about " + ai.plan.totalMb + " MB)" : "")), ai.phase === "downloading" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("progress", { className: "ze-ai-progress", max: ai.totalMb || 1, value: ai.doneMb }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloading… ", ai.doneMb.toFixed(1), " of ", ai.totalMb.toFixed(1), " MB"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: ai.cancel }, "Cancel download")), ai.phase === "ready" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloaded: runs on this device, works offline. A fill takes a few seconds."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => setAiDialog("delete") }, "Delete model", ai.plan ? " (frees about " + ai.plan.totalMb + " MB)" : "")), ai.error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, ai.error)), chosen && /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "Fine-tune"), chosen && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Use + and - and press Remove & fill again (Ctrl+Z first to replace the last fill). Sizes are in pixels of the picture."), [
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Marquee" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sec-intro" }, brush ? "Paint over what you want to work on (Brush). Two fingers move and zoom the page. The marks stay until you press Clear marks or Esc, so you can change a setting and try again." : polygon ? "Click on the page to place the corners of a shape (Shift: 45° lines), then click the first corner, double-click or press Enter to close it. Then move it, drag its corners or turn it." : "Drag on the page to draw a box, then move, resize or turn it.", " Then choose what to do with what is inside it."), /* @__PURE__ */ React.createElement(PanelSection, { id: "marquee.shape", title: "Shape", defaultOpen: true }, /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Marquee shape", value: brush ? "brush" : polygon ? "polygon" : "rect", onChange: (e) => change({ shape: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "rect" }, "Rectangle"), /* @__PURE__ */ React.createElement("option", { value: "polygon" }, "Polygon"), /* @__PURE__ */ React.createElement("option", { value: "brush" }, "Brush (paint over it)")), brush && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Brush size (px)"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: BRUSH_MIN_SIZE, max: BRUSH_MAX_SIZE, step: 4, label: "Brush size", value: settings.brushSize === void 0 ? MARQUEE_DEFAULTS.brushSize : settings.brushSize, onChange: (v) => change({ brushSize: v }) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "In page pixels. The [ and ] keys change it.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row", role: "group", "aria-label": "Brush mode" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (!settings.brushErase ? " active" : ""), onClick: () => change({ brushErase: false }) }, "Paint"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (settings.brushErase ? " active" : ""), onClick: () => change({ brushErase: true }) }, "Erase mark")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: !marquee || !marquee.region, onClick: () => marquee.setRegion(null) }, "Clear marks")), marquee && marquee.polygonOpen && /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: marquee.region.points.length < 3, title: "Enter", onClick: () => marquee.setRegion({ ...marquee.region, closed: true }) }, "Close shape"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Backspace", onClick: () => marquee.setRegion(marquee.region.points.length > 1 ? { ...marquee.region, points: marquee.region.points.slice(0, -1) } : null) }, "Undo point"))), /* @__PURE__ */ React.createElement(PanelSection, { id: "marquee.from", title: "Works on", defaultOpen: true }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "Works on" }, radio("marquee-source", "visible", "All visible", settings.source, (v) => change({ source: v }), fillMode ? "Everything you can see on the page. The fill goes on top as a new image layer." : "Everything you can see on the page, as one picture. The new layer goes on top."), radio("marquee-source", "layer", "Selected layer", settings.source, (v) => change({ source: v }), fillMode ? "Only that layer: its own picture is changed." : "Only that layer. The new layer goes just above it.")), fromLayer && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, layerName2 ? "Layer: " + layerName2 : "No layer selected. Select one (Move tool or Layers panel), then press M."), !fromLayer && !fillMode && /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: settings.includePaper, onChange: (e) => change({ includePaper: e.target.checked }) }), /* @__PURE__ */ React.createElement("span", null, "Include the paper"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Off: where only paper shows, the new layer is see-through. On: it carries the paper's white."))), /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box" }, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "Marquee Action"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Marquee Action", value: fillMode ? "fill" : "layer", onChange: (e) => change({ mode: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "layer" }, "Make a new layer"), /* @__PURE__ */ React.createElement("option", { value: "fill" }, "Remove & fill")), !fillMode && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Turns what is inside the area into a new image layer, so you can give just that part a filter or effect."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "Make layer" }, radio("marquee-action", "copy", "Copy to a new layer", settings.action, (v) => change({ action: v }), "The original stays as it is. (Ctrl+J)"), radio("marquee-action", "cut", "Cut to a new layer", settings.action, (v) => change({ action: v }), "The area is taken out of the original. (Ctrl+Shift+J)")), settings.action === "cut" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "What a cut leaves behind"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-radio-group", role: "radiogroup", "aria-label": "A cut leaves" }, radio("marquee-leaves", "transparent", "A see-through hole", leaves, (v) => change({ cutLeaves: v }), fromLayer ? void 0 : "Needs one selected layer to cut from.", !fromLayer), radio("marquee-leaves", "fill", "A colour", leaves, (v) => change({ cutLeaves: v })), radio("marquee-leaves", "surround", "Filled from the surroundings", leaves, (v) => change({ cutLeaves: v }), "Uses the style and numbers saved for Remove & fill.")), leaves === "fill" && /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Colour"), /* @__PURE__ */ React.createElement(CustomColorInput, { value: /^#[0-9a-fA-F]{6}$/.test(settings.fillColor) ? settings.fillColor : "#ffffff", onChange: (color) => change({ fillColor: color }) })), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "A text box or shape is turned into an image first, so part of it can be cut. A pen stroke can only be copied.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready2 || needsLayer || cutNeedsAi || Boolean(marquee && marquee.busy), onClick: () => marquee.makeLayer() }, "Make layer")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, !ready2 ? marquee && marquee.polygonOpen ? "Close the shape first." : brush ? "Paint over what you want first." : polygon ? "Place the corners of a shape on the page first." : "Draw a box on the page first." : needsLayer ? "Select a layer first (Move tool or Layers panel, then M), or choose All visible." : cutNeedsAi ? "This cut is filled from the surroundings with the style chosen under Remove & fill: choose one there first (and, for the AI style, download its model)." : "The new layer is selected and the Move tool takes over.")), fillMode && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Replaces what is inside the area with a fill made from the pixels around it. No new layer is made."), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", "aria-label": "Fill style", value: chosen ? settings.fillStyle : "", onChange: (e) => changeFillStyle(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "", disabled: true }, "Choose how to fill…"), aiOn && /* @__PURE__ */ React.createElement("optgroup", { label: "With AI model" }, /* @__PURE__ */ React.createElement("option", { value: "ai" }, "AI (on-device): the best for removing objects")), /* @__PURE__ */ React.createElement("optgroup", { label: "With math algorithm (classic)" }, /* @__PURE__ */ React.createElement("option", { value: "pattern" }, "Pattern: copies texture from the rest of the picture"), /* @__PURE__ */ React.createElement("option", { value: "smooth" }, "Smooth: a blend of the edge colours"), /* @__PURE__ */ React.createElement("option", { value: "detail" }, "Detailed: lines and edges run on through it (small marks only)"))), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "AI: removes objects the way a person would paint them out (needs a one-time download). Pattern: grass, foliage, brick, road and other texture (areas up to about 350 px of the picture). Smooth: plain paper and soft backgrounds. Detailed: thin lines and small marks."), useAi && /* @__PURE__ */ React.createElement("div", { className: "ze-ai-box" }, /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "AI model"), ai.phase === "checking" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Checking…"), ai.phase === "none" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Not downloaded. It is only downloaded if you choose to, and it then works offline."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", onClick: () => setAiDialog("download") }, "Download AI model", ai.plan ? " (about " + ai.plan.totalMb + " MB)" : "")), ai.phase === "downloading" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("progress", { className: "ze-ai-progress", max: ai.totalMb || 1, value: ai.doneMb }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloading… ", ai.doneMb.toFixed(1), " of ", ai.totalMb.toFixed(1), " MB"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: ai.cancel }, "Cancel download")), ai.phase === "ready" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Downloaded: runs on this device, works offline. A fill takes a few seconds."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => setAiDialog("delete") }, "Delete model", ai.plan ? " (frees about " + ai.plan.totalMb + " MB)" : "")), ai.error && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, ai.error)), chosen && /* @__PURE__ */ React.createElement("div", { className: "ze-marquee-box-title" }, "Fine-tune"), chosen && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Use + and - and press Remove & fill again (Ctrl+Z first to replace the last fill). Sizes are in pixels of the picture."), [
       { key: "fillMix", label: "Pattern amount (%)", hint: "100: all copied texture. Lower mixes in the smooth blend, which hides seams but looks softer.", min: 0, max: 100, step: 10, show: settings.fillStyle === "pattern" || !settings.fillStyle },
       { key: "fillPatch", label: "Patch size", hint: "Small: fine texture. Large: keeps lines and structure (twigs, brick courses).", min: 5, max: 41, step: 2, show: settings.fillStyle === "pattern" || !settings.fillStyle },
       { key: "fillReach", label: "Copy from within", hint: "How far round the area it looks for texture to copy. Small keeps to what is next to it.", min: 20, max: 600, step: 20, show: settings.fillStyle === "pattern" || !settings.fillStyle },
       { key: "fillGrow", label: "Grow the area by", hint: "Makes the filled area bigger all round: removes a halo or fringe left at the edge.", min: 0, max: 40, step: 2, show: true },
       { key: "fillGrainAmount", label: "Grain (%)", hint: "How much noise like the picture's own is added to a smooth fill. 0: none.", min: 0, max: 300, step: 10, show: !useAi && (settings.fillStyle !== "pattern" || settings.fillMix !== void 0 && settings.fillMix < 100) }
-    ].filter((f) => chosen && f.show).map((f) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: f.key }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, f.label), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: f.min, max: f.max, step: f.step, label: f.label, value: settings[f.key] === void 0 ? MARQUEE_DEFAULTS[f.key] : settings[f.key], onChange: (v) => change({ [f.key]: v }) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, f.hint))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: settings.areaVisible !== false, onChange: (e) => change({ areaVisible: e.target.checked }) }), /* @__PURE__ */ React.createElement("span", null, brush ? "Brush area is visible" : "Selected area is visible"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Untick to hide the marked area and see the result. It stays marked, so Try another still works. Tick again to edit it.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready || needsLayer || Boolean(marquee && marquee.busy) || !chosen || useAi && ai.phase !== "ready", onClick: () => marquee.makeFill() }, marquee && marquee.busy ? "Filling…" : "Remove & fill"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Undoes the last fill and fills again: Pattern copies other patches, the AI is shown the area from a slightly different view", disabled: !ready || needsLayer || Boolean(marquee && marquee.busy) || !(settings.fillStyle === "pattern" || useAi && ai.phase === "ready"), onClick: () => marquee.tryAnotherFill() }, "Try another")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, !ready ? brush ? "Paint over what you want first." : "Draw a box on the page first." : needsLayer ? "Select a layer first, or choose All visible." : !chosen ? "Choose how to fill first (the Style list above)." : useAi && ai.phase !== "ready" ? "Download the AI model first (the AI model box above), or pick another style." : "Not right? Try another, or change a number above and fill again."))), /* @__PURE__ */ React.createElement(
+    ].filter((f) => chosen && f.show).map((f) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: f.key }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, f.label), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: f.min, max: f.max, step: f.step, label: f.label, value: settings[f.key] === void 0 ? MARQUEE_DEFAULTS[f.key] : settings[f.key], onChange: (v) => change({ [f.key]: v }) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, f.hint))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: settings.areaVisible !== false, onChange: (e) => change({ areaVisible: e.target.checked }) }), /* @__PURE__ */ React.createElement("span", null, brush ? "Brush area is visible" : "Selected area is visible"), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Untick to hide the marked area and see the result. It stays marked, so Try another still works. Tick again to edit it.")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", disabled: !ready2 || needsLayer || Boolean(marquee && marquee.busy) || !chosen || useAi && ai.phase !== "ready", onClick: () => marquee.makeFill() }, marquee && marquee.busy ? "Filling…" : "Remove & fill"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Undoes the last fill and fills again: Pattern copies other patches, the AI is shown the area from a slightly different view", disabled: !ready2 || needsLayer || Boolean(marquee && marquee.busy) || !(settings.fillStyle === "pattern" || useAi && ai.phase === "ready"), onClick: () => marquee.tryAnotherFill() }, "Try another")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, !ready2 ? brush ? "Paint over what you want first." : "Draw a box on the page first." : needsLayer ? "Select a layer first, or choose All visible." : !chosen ? "Choose how to fill first (the Style list above)." : useAi && ai.phase !== "ready" ? "Download the AI model first (the AI model box above), or pick another style." : "Not right? Try another, or change a number above and fill again."))), /* @__PURE__ */ React.createElement(
       AiModelDialog,
       {
         mode: aiDialog,
@@ -24377,7 +24458,7 @@ ${parts.join("\n")}</g>`);
   var SelectAllIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2", strokeDasharray: "3 2.5" }), /* @__PURE__ */ React.createElement("path", { d: "M8 12.5l3 3 5-6" }));
   var EDGE_SCROLL_ZONE = 44;
   var EDGE_SCROLL_SPEED = 4;
-  function Sidebar({ pages, selectedIdx, selectedPageIndices, onSelect, onSelectAll, onRotate, onDelete, onReorder, onLoadClick, onNewDocClick, onInsertPdfClick, onInsertBlank, loading, storyStates, onContinueStory, onOpenLayout, onToggleHidden, onDuplicate, onDownloadImage }) {
+  function Sidebar({ pages, selectedIdx, selectedPageIndices, onSelect, onSelectAll, onRotate, onDelete, onReorder, onLoadClick, onNewDocClick, onInsertPdfClick, onInsertBlank, loading: loading2, storyStates, onContinueStory, onOpenLayout, onToggleHidden, onDuplicate, onDownloadImage }) {
     const liveThumbs = useLiveThumbs(pages, pages[selectedIdx] ? pages[selectedIdx].key : null);
     const dragIndexRef = useRef34(null);
     const bodyRef = useRef34(null);
@@ -24448,10 +24529,10 @@ ${parts.join("\n")}</g>`);
         }
       };
     }
-    return /* @__PURE__ */ React.createElement("aside", { className: "ze-sidebar" }, /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-head" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sidebar-title" }, "Pages", pages.length > 0 ? " (" + pages.length + ")" : ""), pages.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-head-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onLoadClick, disabled: loading }, loading ? "Loading…" : "Load PDF"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onNewDocClick, disabled: loading, title: "Start a blank document with a paper size you choose" }, "New Document")) : (
+    return /* @__PURE__ */ React.createElement("aside", { className: "ze-sidebar" }, /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-head" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sidebar-title" }, "Pages", pages.length > 0 ? " (" + pages.length + ")" : ""), pages.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-head-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onLoadClick, disabled: loading2 }, loading2 ? "Loading…" : "Load PDF"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onNewDocClick, disabled: loading2, title: "Start a blank document with a paper size you choose" }, "New Document")) : (
       // Three tiles in one row: an icon over a short name. Big enough for a finger.
-      /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-tiles", role: "toolbar", "aria-label": "Page actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onInsertPdfClick, disabled: loading, title: "Insert another PDF's pages into this document" }, /* @__PURE__ */ React.createElement(InsertPdfIcon, null), /* @__PURE__ */ React.createElement("span", null, "Insert PDF")), onOpenLayout && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onOpenLayout, title: "Page layouts: ready-made pages (picture and text)" }, /* @__PURE__ */ React.createElement(LayoutIcon, null), /* @__PURE__ */ React.createElement("span", null, "Layout")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onSelectAll, disabled: loading, title: "Select every page" }, /* @__PURE__ */ React.createElement(SelectAllIcon, null), /* @__PURE__ */ React.createElement("span", null, "Select all")))
-    )), /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-body", ref: bodyRef, onDragOver: handleContainerDragOver }, pages.length === 0 && !loading ? /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-empty" }, 'No pages yet. Click "Load PDF" to bring in a file, or "New Document" to start a blank layout.') : /* @__PURE__ */ React.createElement("div", { className: "ze-thumb-list" }, /* @__PURE__ */ React.createElement(PageGap, { onInsert: () => onInsertBlank(0) }), pages.map((p, idx) => /* @__PURE__ */ React.createElement(React.Fragment, { key: p.key }, dragOverInfo && dragOverInfo.idx === idx && dragOverInfo.before && /* @__PURE__ */ React.createElement("div", { className: "ze-drop-line" }), /* @__PURE__ */ React.createElement("div", { className: "ze-thumb-slot" }, /* @__PURE__ */ React.createElement(
+      /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-tiles", role: "toolbar", "aria-label": "Page actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onInsertPdfClick, disabled: loading2, title: "Insert another PDF's pages into this document" }, /* @__PURE__ */ React.createElement(InsertPdfIcon, null), /* @__PURE__ */ React.createElement("span", null, "Insert PDF")), onOpenLayout && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onOpenLayout, title: "Page layouts: ready-made pages (picture and text)" }, /* @__PURE__ */ React.createElement(LayoutIcon, null), /* @__PURE__ */ React.createElement("span", null, "Layout")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tile", onClick: onSelectAll, disabled: loading2, title: "Select every page" }, /* @__PURE__ */ React.createElement(SelectAllIcon, null), /* @__PURE__ */ React.createElement("span", null, "Select all")))
+    )), /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-body", ref: bodyRef, onDragOver: handleContainerDragOver }, pages.length === 0 && !loading2 ? /* @__PURE__ */ React.createElement("div", { className: "ze-sidebar-empty" }, 'No pages yet. Click "Load PDF" to bring in a file, or "New Document" to start a blank layout.') : /* @__PURE__ */ React.createElement("div", { className: "ze-thumb-list" }, /* @__PURE__ */ React.createElement(PageGap, { onInsert: () => onInsertBlank(0) }), pages.map((p, idx) => /* @__PURE__ */ React.createElement(React.Fragment, { key: p.key }, dragOverInfo && dragOverInfo.idx === idx && dragOverInfo.before && /* @__PURE__ */ React.createElement("div", { className: "ze-drop-line" }), /* @__PURE__ */ React.createElement("div", { className: "ze-thumb-slot" }, /* @__PURE__ */ React.createElement(
       Thumbnail,
       {
         p,
@@ -24665,7 +24746,7 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/io/zipWriter.js
   var crcTable = null;
-  function crc32(bytes) {
+  function crc32(bytes2) {
     if (!crcTable) {
       crcTable = new Uint32Array(256);
       for (let n = 0; n < 256; n++) {
@@ -24675,7 +24756,7 @@ ${parts.join("\n")}</g>`);
       }
     }
     let crc = 4294967295;
-    for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ crc >>> 8;
+    for (let i = 0; i < bytes2.length; i++) crc = crcTable[(crc ^ bytes2[i]) & 255] ^ crc >>> 8;
     return (crc ^ 4294967295) >>> 0;
   }
   function makeZip(files, date = /* @__PURE__ */ new Date()) {
@@ -25821,9 +25902,9 @@ ${parts.join("\n")}</g>`);
         const files = [];
         for (let i = 0; i < exportGroups.length; i++) {
           setMessage("Making PDF " + (i + 1) + " of " + exportGroups.length + "…");
-          const bytes = await buildExportPdfBytes(exportGroups[i].pageIndices.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {
+          const bytes2 = await buildExportPdfBytes(exportGroups[i].pageIndices.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {
           }, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
-          const data = new Uint8Array(bytes);
+          const data = new Uint8Array(bytes2);
           if (folder) await writeFileHandle(await folder.getFileHandle(exportNames[i], { create: true }), new Blob([data], { type: "application/pdf" }));
           else files.push({ name: exportNames[i], data });
         }
@@ -26251,15 +26332,15 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/io/zipReader.js
-  async function inflateRaw(bytes) {
+  async function inflateRaw(bytes2) {
     if (typeof DecompressionStream !== "function") throw new Error("This browser cannot open .xlsx files. Save the sheet as a CSV file instead.");
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const stream = new Blob([bytes2]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
   function openZip(buffer) {
-    const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+    const bytes2 = new Uint8Array(buffer), view = new DataView(buffer);
     let end = -1;
-    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (view.getUint32(i, true) === 101010256) {
+    for (let i = bytes2.length - 22; i >= Math.max(0, bytes2.length - 65557); i--) if (view.getUint32(i, true) === 101010256) {
       end = i;
       break;
     }
@@ -26273,7 +26354,7 @@ ${parts.join("\n")}</g>`);
       const flags = view.getUint16(at + 8, true), method = view.getUint16(at + 10, true);
       const size = view.getUint32(at + 20, true), nameLength = view.getUint16(at + 28, true), extraLength = view.getUint16(at + 30, true), commentLength = view.getUint16(at + 32, true);
       const offset = view.getUint32(at + 42, true);
-      const name = decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength));
+      const name = decoder.decode(bytes2.subarray(at + 46, at + 46 + nameLength));
       entries.set(name, { flags, method, size, offset });
       at += 46 + nameLength + extraLength + commentLength;
     }
@@ -26283,7 +26364,7 @@ ${parts.join("\n")}</g>`);
       if (e.flags & 1) throw new Error("This workbook is password protected, so it cannot be opened here.");
       const nameLength = view.getUint16(e.offset + 26, true), extraLength = view.getUint16(e.offset + 28, true);
       const start = e.offset + 30 + nameLength + extraLength;
-      const data = bytes.subarray(start, start + e.size);
+      const data = bytes2.subarray(start, start + e.size);
       if (e.method === 0) return data;
       if (e.method === 8) return inflateRaw(data);
       throw new Error("This workbook uses a zip method that cannot be read here.");
@@ -26345,7 +26426,7 @@ ${parts.join("\n")}</g>`);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
-    const ready = Boolean(draft && draft.kind) && (draft.kind === "join" ? draft.columns.filter(Boolean).length > 0 : !CALC_KINDS.find((k) => k.key === draft.kind).needs.includes("column") || draft.column);
+    const ready2 = Boolean(draft && draft.kind) && (draft.kind === "join" ? draft.columns.filter(Boolean).length > 0 : !CALC_KINDS.find((k) => k.key === draft.kind).needs.includes("column") || draft.column);
     function add() {
       const name = usableName(draft.name, headers);
       if (!name) return;
@@ -26357,7 +26438,7 @@ ${parts.join("\n")}</g>`);
       const columns = draft.columns.slice();
       columns[i] = e.target.value;
       setDraft({ ...draft, columns });
-    } }, /* @__PURE__ */ React.createElement("option", { value: "" }, i === 0 ? "Choose…" : "(none)"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Between them", " ", /* @__PURE__ */ React.createElement("select", { value: draft.separator, onChange: (e) => setDraft({ ...draft, separator: e.target.value }) }, SEPARATORS.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: l, value: v }, l))))), ["initials", "word", "case", "text", "math", "age", "dateparts"].includes(draft.kind) && columnSelect("column", "Column"), draft.kind === "initials" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Letters", " ", /* @__PURE__ */ React.createElement("select", { value: draft.max, onChange: (e) => setDraft({ ...draft, max: Number(e.target.value) }) }, /* @__PURE__ */ React.createElement("option", { value: 1 }, "1"), /* @__PURE__ */ React.createElement("option", { value: 2 }, "2"), /* @__PURE__ */ React.createElement("option", { value: 3 }, "3"))), draft.kind === "word" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Which", " ", /* @__PURE__ */ React.createElement("select", { value: draft.which, onChange: (e) => setDraft({ ...draft, which: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "first" }, "First word"), /* @__PURE__ */ React.createElement("option", { value: "last" }, "Last word"), /* @__PURE__ */ React.createElement("option", { value: "allbutlast" }, "All but the last word"))), draft.kind === "case" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Style", " ", /* @__PURE__ */ React.createElement("select", { value: draft.mode, onChange: (e) => setDraft({ ...draft, mode: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "upper" }, "UPPER CASE"), /* @__PURE__ */ React.createElement("option", { value: "lower" }, "lower case"), /* @__PURE__ */ React.createElement("option", { value: "title" }, "Title Case"))), draft.kind === "text" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Before ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.before, onChange: (e) => setDraft({ ...draft, before: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "After ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.after, onChange: (e) => setDraft({ ...draft, after: e.target.value }) }))), draft.kind === "math" && /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("select", { value: draft.op, onChange: (e) => setDraft({ ...draft, op: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "+" }, "add"), /* @__PURE__ */ React.createElement("option", { value: "-" }, "subtract"), /* @__PURE__ */ React.createElement("option", { value: "*" }, "multiply by"), /* @__PURE__ */ React.createElement("option", { value: "/" }, "divide by")), /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", value: draft.value, onChange: (e) => setDraft({ ...draft, value: Number(e.target.value) }) })), draft.kind === "dateparts" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Part", " ", /* @__PURE__ */ React.createElement("select", { value: draft.part, onChange: (e) => setDraft({ ...draft, part: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "year" }, "Year"), /* @__PURE__ */ React.createElement("option", { value: "monthname" }, "Month name"), /* @__PURE__ */ React.createElement("option", { value: "month" }, "Month number"), /* @__PURE__ */ React.createElement("option", { value: "day" }, "Day"))), draft.kind && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Name ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, ready ? "Row " + (recordNo + 1) + " gives: " + (sample === "" ? "(nothing)" : "“" + sample + "”") : "Choose the column."), /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", disabled: !ready || !usableName(draft.name, headers), onClick: add }, "Add column"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => setDraft(null) }, "Cancel"))), !draft.kind && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => setDraft(null) }, "Cancel")));
+    } }, /* @__PURE__ */ React.createElement("option", { value: "" }, i === 0 ? "Choose…" : "(none)"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Between them", " ", /* @__PURE__ */ React.createElement("select", { value: draft.separator, onChange: (e) => setDraft({ ...draft, separator: e.target.value }) }, SEPARATORS.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: l, value: v }, l))))), ["initials", "word", "case", "text", "math", "age", "dateparts"].includes(draft.kind) && columnSelect("column", "Column"), draft.kind === "initials" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Letters", " ", /* @__PURE__ */ React.createElement("select", { value: draft.max, onChange: (e) => setDraft({ ...draft, max: Number(e.target.value) }) }, /* @__PURE__ */ React.createElement("option", { value: 1 }, "1"), /* @__PURE__ */ React.createElement("option", { value: 2 }, "2"), /* @__PURE__ */ React.createElement("option", { value: 3 }, "3"))), draft.kind === "word" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Which", " ", /* @__PURE__ */ React.createElement("select", { value: draft.which, onChange: (e) => setDraft({ ...draft, which: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "first" }, "First word"), /* @__PURE__ */ React.createElement("option", { value: "last" }, "Last word"), /* @__PURE__ */ React.createElement("option", { value: "allbutlast" }, "All but the last word"))), draft.kind === "case" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Style", " ", /* @__PURE__ */ React.createElement("select", { value: draft.mode, onChange: (e) => setDraft({ ...draft, mode: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "upper" }, "UPPER CASE"), /* @__PURE__ */ React.createElement("option", { value: "lower" }, "lower case"), /* @__PURE__ */ React.createElement("option", { value: "title" }, "Title Case"))), draft.kind === "text" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Before ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.before, onChange: (e) => setDraft({ ...draft, before: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "After ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.after, onChange: (e) => setDraft({ ...draft, after: e.target.value }) }))), draft.kind === "math" && /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("select", { value: draft.op, onChange: (e) => setDraft({ ...draft, op: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "+" }, "add"), /* @__PURE__ */ React.createElement("option", { value: "-" }, "subtract"), /* @__PURE__ */ React.createElement("option", { value: "*" }, "multiply by"), /* @__PURE__ */ React.createElement("option", { value: "/" }, "divide by")), /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", value: draft.value, onChange: (e) => setDraft({ ...draft, value: Number(e.target.value) }) })), draft.kind === "dateparts" && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Part", " ", /* @__PURE__ */ React.createElement("select", { value: draft.part, onChange: (e) => setDraft({ ...draft, part: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "year" }, "Year"), /* @__PURE__ */ React.createElement("option", { value: "monthname" }, "Month name"), /* @__PURE__ */ React.createElement("option", { value: "month" }, "Month number"), /* @__PURE__ */ React.createElement("option", { value: "day" }, "Day"))), draft.kind && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Name ", /* @__PURE__ */ React.createElement("input", { type: "text", value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, ready2 ? "Row " + (recordNo + 1) + " gives: " + (sample === "" ? "(nothing)" : "“" + sample + "”") : "Choose the column."), /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", disabled: !ready2 || !usableName(draft.name, headers), onClick: add }, "Add column"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => setDraft(null) }, "Cancel"))), !draft.kind && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => setDraft(null) }, "Cancel")));
   }
 
   // apps/ZEditor/src/model/dataMerge/sampleData.js
@@ -26724,7 +26805,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "545cc83"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "6766371"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

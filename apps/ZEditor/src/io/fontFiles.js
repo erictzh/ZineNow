@@ -9,6 +9,7 @@
 
 import { base64ToArrayBuffer } from "./base64.js";
 import { customFontStore } from "./customFonts.js";
+import { isOnDemandFont, onDemandBytes } from "./onDemandFonts.js";
 
 // A face's style name ("Bold Italic", "Regular", "Oblique"...) as { italic, weight }.
 function parseStyle(style) {
@@ -22,6 +23,7 @@ function parseStyle(style) {
 // Fonts that ship with the app (SIL OFL), so their text can be real text without the user uploading anything.
 const BUILT_IN = { "abril fatface": "AbrilFatface", "amatic sc": "AmaticSC", "anton": "Anton", "bangers": "Bangers", "bebas neue": "BebasNeue", "caveat": "Caveat", "comic neue": "ComicNeue", "cormorant garamond": "CormorantGaramond", "cousine": "Cousine", "dm serif display": "DMSerifDisplay", "dancing script": "DancingScript", "gelasio": "Gelasio", "ibm plex mono": "IBMPlexMono", "inter": "Inter", "jetbrains mono": "JetBrainsMono", "lobster": "Lobster", "lora": "Lora", "merriweather": "Merriweather", "montserrat": "Montserrat", "nunito": "Nunito", "open sans": "OpenSans", "oswald": "Oswald", "pacifico": "Pacifico", "permanent marker": "PermanentMarker", "playfair display": "PlayfairDisplay", "poppins": "Poppins", "press start 2p": "PressStart2P", "raleway": "Raleway", "roboto": "Roboto", "shadows into light": "ShadowsIntoLight", "space mono": "SpaceMono", "special elite": "SpecialElite" };
 async function builtInBytes(family, bold, italic) {
+  if (isOnDemandFont(family)) return onDemandBytes(family, bold, italic);
   const name = BUILT_IN[(family || "").toLowerCase()];
   if (!name) return null;
   try {
@@ -66,7 +68,7 @@ export function createFontResolver() {
       found = { key, bytes: base64ToArrayBuffer(exact.data) };
     } else if (!keptUploaded) {
       const own = await builtInBytes(family, bold, italic);
-      if (own) found = { key, bytes: own };
+      if (own) found = { key, bytes: own, whole: isOnDemandFont(family) }; // the Chinese font files are already trimmed; pdf-lib's subsetter garbles their large glyph tables, so they go in whole
     }
     if (!found && !exact && !keptUploaded) {
       const wantWeight = bold ? "bold" : "regular";

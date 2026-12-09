@@ -4,6 +4,7 @@ import { legacyLayerOrder } from "../model/annotations.js";
 import { makeBlankThumb, renderPdfThumb } from "../render/pageRender.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "./base64.js";
 import { customFontStore, registerCustomFont } from "./customFonts.js";
+import { ensureFontsForPages } from "./onDemandFonts.js";
 import { usedFaces } from "./fontEmbed.js";
 
 // Saves everything needed to reopen and keep editing: every loaded
@@ -71,6 +72,7 @@ export async function readProjectFile(file, nextPageKey) {
       loadedFamilies.push(font.family);
     } catch (err) { /* a damaged font falls back to the default; the text is still there */ }
   }
+  try { await ensureFontsForPages(project.pages); } catch (err) { /* offline: the text shows in a system font until the font can be downloaded */ }
   const textStyles = Array.isArray(project.textStyles) ? project.textStyles.filter((s) => s && s.name && s.props) : [];
 
   const pages = await Promise.all(project.pages.map(async (p) => {

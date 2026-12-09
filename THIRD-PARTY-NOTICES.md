@@ -66,3 +66,7 @@ esbuild (MIT) builds the apps from `src/`. The test scripts use Playwright (Apac
 ## Where the source code is
 
 https://github.com/erictzh/ZineNow. A small "Source code" link is also in each app's gear pop-up and on Ai Tools (Local)'s Models page.
+
+## Chinese fonts downloaded on demand (ZEditor)
+
+`apps/ZEditor/fonts-cjk/` holds subsets (GB2312 characters, Latin, CJK punctuation) of **Noto Sans SC** and **Noto Serif SC** (Google / Adobe, SIL OFL 1.1), **LXGW WenKai** (LXGW, SIL OFL 1.1; its Reserved Font Names may be used for subsets delivered as web fonts, which these are) and **Ma Shan Zheng** (SIL OFL 1.1). They are fetched only when a user picks one.
