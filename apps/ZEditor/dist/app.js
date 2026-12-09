@@ -7811,23 +7811,23 @@
         lines.push("");
         continue;
       }
-      let current2 = "";
+      let current3 = "";
       para.split(" ").forEach((word, wordIndex) => {
         const atoms = word === "" ? [""] : wrapAtoms(word);
         atoms.forEach((atom, atomIndex) => {
           const joiner = atomIndex === 0 && wordIndex > 0 ? " " : "";
-          const test = current2 + joiner + atom;
-          if (current2 && measure(test) > maxWidth) {
-            lines.push(current2);
-            current2 = measure(atom) > maxWidth ? cutToFit(atom) : atom;
-          } else if (!current2 && measure(test) > maxWidth) {
-            current2 = cutToFit(test);
+          const test = current3 + joiner + atom;
+          if (current3 && measure(test) > maxWidth) {
+            lines.push(current3);
+            current3 = measure(atom) > maxWidth ? cutToFit(atom) : atom;
+          } else if (!current3 && measure(test) > maxWidth) {
+            current3 = cutToFit(test);
           } else {
-            current2 = test;
+            current3 = test;
           }
         });
       });
-      lines.push(current2);
+      lines.push(current3);
     }
     return lines;
   }
@@ -8630,11 +8630,11 @@
     }
     return { session: await ort.InferenceSession.create(modelBytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" }), backend: "cpu" };
   }
-  async function runModel(session, rgba, hole, sign = 1) {
+  async function runModel(session2, rgba, hole, sign = 1) {
     const ort = await loadOrt();
     const input = new ort.Tensor("float32", buildInput(rgba, hole, sign), [1, 4, MODEL_SIZE, MODEL_SIZE]);
-    const out = await session.run({ [session.inputNames[0]]: input });
-    return outputToRgba(out[session.outputNames[0]].data);
+    const out = await session2.run({ [session2.inputNames[0]]: input });
+    return outputToRgba(out[session2.outputNames[0]].data);
   }
 
   // shared/js/ai/segment.js
@@ -8729,7 +8729,7 @@
   }
   async function segmentCanvas(canvas, key, onStatus) {
     const prep = SEG_PREP[bgModel(key).key];
-    const session = await acquire(key, onStatus);
+    const session2 = await acquire(key, onStatus);
     const ort = await loadOrt();
     const small = document.createElement("canvas");
     small.width = small.height = prep.size;
@@ -8739,8 +8739,8 @@
     const input = new ort.Tensor("float32", segInput(sx.getImageData(0, 0, prep.size, prep.size).data, prep), [1, 3, prep.size, prep.size]);
     onStatus && onStatus("Finding the subject…");
     const t0 = performance.now();
-    const out = await session.run({ [session.inputNames[0]]: input });
-    const first = out[session.outputNames[0]];
+    const out = await session2.run({ [session2.inputNames[0]]: input });
+    const first = out[session2.outputNames[0]];
     const side = Math.round(Math.sqrt(first.data.length));
     touch();
     let rawMin = Infinity, rawMax = -Infinity;
@@ -8749,7 +8749,7 @@
       if (v < rawMin) rawMin = v;
       if (v > rawMax) rawMax = v;
     }
-    const info = { model: key, prep: prep.mask + ", size " + prep.size, inputName: session.inputNames[0], outputNames: session.outputNames.join(","), outputDims: first.dims.join("x"), outputType: first.type, rawMin, rawMax, runMs: Math.round(performance.now() - t0) };
+    const info = { model: key, prep: prep.mask + ", size " + prep.size, inputName: session2.inputNames[0], outputNames: session2.outputNames.join(","), outputDims: first.dims.join("x"), outputType: first.type, rawMin, rawMax, runMs: Math.round(performance.now() - t0) };
     return { mask: segMask(first.data, prep.mask), side, info };
   }
   function cutOutCanvas(canvas, mask, side, cutoff, soft) {
@@ -8782,13 +8782,13 @@
     const win = window.open(path, "_blank");
     if (!win) throw new Error("The browser blocked the new tab. Allow pop-ups for this page and try again.");
     const ready2 = new Promise((resolve, reject) => {
-      const timer3 = setTimeout(() => {
+      const timer6 = setTimeout(() => {
         window.removeEventListener("message", onMessage);
         reject(new Error("The other app didn't answer. It may still be loading: try again in a moment."));
       }, 2e4);
       function onMessage(e) {
         if (e.source !== win || e.origin !== location.origin || !e.data || e.data.type !== readyType) return;
-        clearTimeout(timer3);
+        clearTimeout(timer6);
         window.removeEventListener("message", onMessage);
         resolve();
       }
@@ -9055,9 +9055,9 @@
   function resolvedStyleProps(styles, name) {
     const chain = [];
     const seen = /* @__PURE__ */ new Set();
-    for (let current2 = styles.find((s) => s.name === name); current2 && !seen.has(current2.name); current2 = current2.basedOn ? styles.find((s) => s.name === current2.basedOn) : null) {
-      seen.add(current2.name);
-      chain.unshift(current2);
+    for (let current3 = styles.find((s) => s.name === name); current3 && !seen.has(current3.name); current3 = current3.basedOn ? styles.find((s) => s.name === current3.basedOn) : null) {
+      seen.add(current3.name);
+      chain.unshift(current3);
     }
     const merged = Object.assign({}, ...chain.map((s) => s.props));
     for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
@@ -9075,9 +9075,9 @@
     if (!ann || !ann.styleName || "styleName" in patch || "styleOverrides" in patch) return patch;
     const changed = Object.keys(patch).filter((key) => TEXT_STYLE_PROPS.includes(key));
     if (!changed.length) return patch;
-    const current2 = ann.styleOverrides || [];
-    const merged = Array.from(/* @__PURE__ */ new Set([...current2, ...changed]));
-    return merged.length === current2.length ? patch : { ...patch, styleOverrides: merged };
+    const current3 = ann.styleOverrides || [];
+    const merged = Array.from(/* @__PURE__ */ new Set([...current3, ...changed]));
+    return merged.length === current3.length ? patch : { ...patch, styleOverrides: merged };
   }
   function relinkPatch(ann, styles) {
     if (!ann || ann.type !== "text" || !ann.styleName || !styles.some((s) => s.name === ann.styleName)) return null;
@@ -9278,8 +9278,8 @@
       ...result2
     };
   }
-  function patchedTraceSettings(current2, patch, presetSettings2) {
-    const now = normalizeTraceSettings(current2);
+  function patchedTraceSettings(current3, patch, presetSettings2) {
+    const now = normalizeTraceSettings(current3);
     if (patch.preset && patch.preset !== now.preset) return normalizeTraceSettings({ ...presetSettings2(patch.preset), view: now.view });
     return normalizeTraceSettings({ ...now, ...patch });
   }
@@ -11426,15 +11426,37 @@
 
   // apps/ZEditor/src/io/onDemandFonts.js
   var ON_DEMAND_FONTS = [
-    { family: "Noto Sans SC", zh: "思源黑体", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
-    { family: "Noto Serif SC", zh: "思源宋体", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
-    { family: "LXGW WenKai", zh: "霞鹜文楷", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
-    { family: "Ma Shan Zheng", zh: "马善政", file: "MaShanZheng", weights: [400], note: "brush handwriting" }
+    { family: "Noto Sans SC", zh: "思源黑体", file: "NotoSansSC", weights: [400, 700], mb: 4.7, note: "clean sans-serif" },
+    { family: "Noto Serif SC", zh: "思源宋体", file: "NotoSerifSC", weights: [400, 700], mb: 6.5, note: "Song/Ming-style serif" },
+    { family: "LXGW WenKai", zh: "霞鹜文楷", file: "LXGWWenKai", weights: [400], mb: 3.5, note: "calligraphic Kai style" },
+    { family: "Ma Shan Zheng", zh: "马善政", file: "MaShanZheng", weights: [400], mb: 5.5, note: "brush handwriting" }
   ];
   var byName = new Map(ON_DEMAND_FONTS.map((f) => [f.family.toLowerCase(), f]));
   var bytes = /* @__PURE__ */ new Map();
   var loading = /* @__PURE__ */ new Map();
   var ready = /* @__PURE__ */ new Set();
+  var faces = /* @__PURE__ */ new Map();
+  var FONT_CACHE = "zinenow-zeditor-fonts";
+  var faceUrl = (def, w) => `fonts-cjk/${def.file}-${w}-normal.ttf`;
+  async function faceData(url) {
+    let cache4 = null;
+    try {
+      cache4 = await caches.open(FONT_CACHE);
+      const hit = await cache4.match(url);
+      if (hit) return await hit.arrayBuffer();
+    } catch (err) {
+      cache4 = null;
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("download failed");
+    if (cache4) {
+      try {
+        await cache4.put(url, res.clone());
+      } catch (err) {
+      }
+    }
+    return res.arrayBuffer();
+  }
   var isOnDemandFont = (family) => byName.has((family || "").toLowerCase());
   var isOnDemandReady = (family) => ready.has((family || "").toLowerCase());
   function weightFor(def, bold) {
@@ -11449,12 +11471,12 @@
       loading.set(key, (async () => {
         try {
           for (const w of def.weights) {
-            const res = await fetch(`fonts-cjk/${def.file}-${w}-normal.ttf`);
-            if (!res.ok) throw new Error("download failed");
-            const data = await res.arrayBuffer();
+            const data = await faceData(faceUrl(def, w));
             const face = new FontFace(def.family, data.slice(0), { weight: String(w), style: "normal" });
             await face.load();
             document.fonts.add(face);
+            if (!faces.has(key)) faces.set(key, []);
+            faces.get(key).push(face);
             bytes.set(`${key}|${w}`, data);
           }
           ready.add(key);
@@ -11484,6 +11506,39 @@
     const failed = [];
     for (const f of used) if (!await ensureOnDemandFont(f)) failed.push(f);
     return failed;
+  }
+  async function onDemandStatus() {
+    let cache4 = null;
+    try {
+      cache4 = await caches.open(FONT_CACHE);
+    } catch (err) {
+    }
+    const out = [];
+    for (const def of ON_DEMAND_FONTS) {
+      let saved = false;
+      if (cache4) {
+        saved = true;
+        for (const w of def.weights) if (!await cache4.match(faceUrl(def, w))) saved = false;
+      }
+      out.push({ family: def.family, zh: def.zh, mb: def.mb, note: def.note, saved: saved || ready.has(def.family.toLowerCase()) && !cache4 });
+    }
+    return out;
+  }
+  async function deleteOnDemandFont(family) {
+    const def = byName.get((family || "").toLowerCase());
+    if (!def) return;
+    const key = def.family.toLowerCase();
+    for (const face of faces.get(key) || []) document.fonts.delete(face);
+    faces.delete(key);
+    ready.delete(key);
+    for (const w of def.weights) bytes.delete(`${key}|${w}`);
+    try {
+      for (const name of await caches.keys()) {
+        const cache4 = await caches.open(name);
+        for (const req of await cache4.keys()) if (req.url.includes(`/fonts-cjk/${def.file}-`)) await cache4.delete(req);
+      }
+    } catch (err) {
+    }
   }
 
   // apps/ZEditor/src/io/fontFiles.js
@@ -11542,8 +11597,8 @@
       }
       if (!found && !exact && !keptUploaded) {
         const wantWeight = bold ? "bold" : "regular";
-        const faces = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
-        const face = faces.find((f) => {
+        const faces2 = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
+        const face = faces2.find((f) => {
           const s = parseStyle(f.style);
           return s.italic === Boolean(italic) && s.weight === wantWeight;
         });
@@ -11566,12 +11621,12 @@
   function createTextOutliner() {
     const fk = typeof window !== "undefined" ? window.fontkit : null;
     const resolver = createFontResolver();
-    const faces = /* @__PURE__ */ new Map();
+    const faces2 = /* @__PURE__ */ new Map();
     async function face(ann) {
       if (!fk) return null;
       const file = await resolver.find(ann.fontFamily, ann.bold, ann.italic);
       if (!file) return null;
-      if (!faces.has(file.key)) {
+      if (!faces2.has(file.key)) {
         let font = null;
         try {
           const f = fk.create(new Uint8Array(file.bytes));
@@ -11579,9 +11634,9 @@
         } catch (err) {
           font = null;
         }
-        faces.set(file.key, font);
+        faces2.set(file.key, font);
       }
-      return faces.get(file.key);
+      return faces2.get(file.key);
     }
     return { face };
   }
@@ -11774,28 +11829,28 @@
     return id;
   };
   async function layerParts(items, pageFilter, ctx) {
-    const parts = [];
+    const parts2 = [];
     const named = (ann, svg) => `<g id="${escapeXml(groupId(layerName(ann), ctx.ids))}" data-name="${escapeXml(layerName(ann))}">${svg}</g>`;
     for (const ann of items) {
       if (isClipped(ann)) ctx.counts.clipped++;
       const box = { x: ann.x, y: ann.y, width: ann.width, height: ann.height };
       const hasLookOnly = Boolean(imageShadowOffset(ann) || ann.texture || ann.bevel);
-      if (ann.type === "trace" && !hasLookOnly) parts.push(named(ann, wrapItem(ann, traceSvg(ann), box)));
-      else if (ann.type === "rect" && !hasLookOnly) parts.push(named(ann, wrapItem(ann, rectSvg(ann, ctx.defs, ctx.nextId), box)));
-      else if (ann.type === "stroke") parts.push(named(ann, wrapItem(ann, strokeSvg(ann), null)));
+      if (ann.type === "trace" && !hasLookOnly) parts2.push(named(ann, wrapItem(ann, traceSvg(ann), box)));
+      else if (ann.type === "rect" && !hasLookOnly) parts2.push(named(ann, wrapItem(ann, rectSvg(ann, ctx.defs, ctx.nextId), box)));
+      else if (ann.type === "stroke") parts2.push(named(ann, wrapItem(ann, strokeSvg(ann), null)));
       else if (ann.type === "text" && plainTextLook(ann)) {
         if (!ann.text || !ann.text.trim()) continue;
         const t = await textSvg(ann, ctx.fonts, ctx.outliner);
         if (t.outlined) ctx.counts.outlined++;
-        parts.push(named(ann, wrapItem(ann, t.svg, t.box)));
+        parts2.push(named(ann, wrapItem(ann, t.svg, t.box)));
       } else {
         const patch = ann.type === "image" ? await flattenedImagePatch(ann, pageFilter) : ann.type === "text" ? await rasterizedTextPatch(ann) : ann.type === "rect" ? await rasterizedRectPatch(ann) : null;
         if (!patch) continue;
         ctx.counts.pictures++;
-        parts.push(named(ann, wrapItem({ ...ann, angle: void 0 }, imageTag(patch), null)));
+        parts2.push(named(ann, wrapItem({ ...ann, angle: void 0 }, imageTag(patch), null)));
       }
     }
-    return parts;
+    return parts2;
   }
   var newContext = (options) => ({
     defs: [],
@@ -11812,8 +11867,8 @@
   async function layersToSvg(items, pageFilter, options) {
     if (!items.length) return null;
     const ctx = newContext(options);
-    const parts = await layerParts(items, pageFilter, ctx);
-    if (!parts.length) return null;
+    const parts2 = await layerParts(items, pageFilter, ctx);
+    if (!parts2.length) return null;
     const boundsOf = (ann) => {
       const b = ann.type === "trace" && traceContentBounds(ann) || annotationBounds(ann);
       if (ann.type !== "rect" || !ann.stroke) return b;
@@ -11831,7 +11886,7 @@
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${num2(vb.w / MAIN_SCALE)}pt" height="${num2(vb.h / MAIN_SCALE)}pt" viewBox="${num2(vb.x)} ${num2(vb.y)} ${num2(vb.w)} ${num2(vb.h)}">
 ` + (ctx.defs.length ? `<defs>${ctx.defs.join("")}</defs>
-` : "") + parts.join("\n") + "\n</svg>\n";
+` : "") + parts2.join("\n") + "\n</svg>\n";
     return result(svg, ctx);
   }
   async function pagesToSvg(pages, indices, pdfDocsRef, options) {
@@ -11852,10 +11907,10 @@
       } else if (!page.isCanvas) {
         background = `<g id="Page_background" data-name="Page background"><rect width="${num2(size.width)}" height="${num2(size.height)}" fill="#ffffff"/></g>`;
       }
-      const parts = await layerParts(items, filter, ctx);
+      const parts2 = await layerParts(items, filter, ctx);
       const name = `Page ${groups.length + 1}`;
       groups.push(`<g id="${name.replace(" ", "_")}" data-name="${name}" transform="translate(${num2(offset)} 0)">${background}
-${parts.join("\n")}</g>`);
+${parts2.join("\n")}</g>`);
       offset += size.width + GAP;
       maxH = Math.max(maxH, size.height);
     }
@@ -12326,6 +12381,7 @@ ${parts.join("\n")}</g>`);
     const [newDocFromProject, setNewDocFromProject] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [layoutOpen, setLayoutOpen] = useState(false);
+    const [downloadsOpen, setDownloadsOpen] = useState(false);
     const [embedFontsOpen, setEmbedFontsOpen] = useState(false);
     const [embedFontsAskFirst, setEmbedFontsAskFirst] = useState(false);
     function openEmbedFonts(askFirst = false) {
@@ -12377,6 +12433,9 @@ ${parts.join("\n")}</g>`);
       setShortcutsOpen,
       layoutOpen,
       setLayoutOpen,
+      downloadsOpen,
+      openDownloads: () => setDownloadsOpen(true),
+      closeDownloads: () => setDownloadsOpen(false),
       embedFontsOpen,
       embedFontsAskFirst,
       openEmbedFonts,
@@ -12400,8 +12459,8 @@ ${parts.join("\n")}</g>`);
     return String(name || "").replace(/\.[^./\\]+$/, "");
   }
   function titleToFileName(title2, extension) {
-    const safe = String(title2 || "").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim();
-    return (safe || "zine") + extension;
+    const safe2 = String(title2 || "").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim();
+    return (safe2 || "zine") + extension;
   }
   function pageImageFileName(title2, pageIndex, pageCount, extension) {
     const digits = String(pageCount).length;
@@ -12498,8 +12557,8 @@ ${parts.join("\n")}</g>`);
     }
     function zoomStep(direction) {
       leaveZoomBox();
-      const current2 = zoomRef.current;
-      const next = direction > 0 ? ZOOM_STEPS.find((s) => s > current2) : [...ZOOM_STEPS].reverse().find((s) => s < current2);
+      const current3 = zoomRef.current;
+      const next = direction > 0 ? ZOOM_STEPS.find((s) => s > current3) : [...ZOOM_STEPS].reverse().find((s) => s < current3);
       handleZoomChange(next != null ? next : direction > 0 ? ZOOM_PERCENT.max : ZOOM_PERCENT.min);
     }
     useLayoutEffect(() => {
@@ -12944,14 +13003,14 @@ ${parts.join("\n")}</g>`);
     const fk = typeof window !== "undefined" ? window.fontkit : null;
     if (fk) outDoc.registerFontkit(fk);
     const resolver = createFontResolver();
-    const faces = /* @__PURE__ */ new Map();
+    const faces2 = /* @__PURE__ */ new Map();
     const counts = { vector: 0, picture: 0, reasons: {} };
     let currentFaces = /* @__PURE__ */ new Map();
     async function faceFor(ann) {
       if (!fk) return { reason: "unavailable" };
       const file = await resolver.find(ann.fontFamily, ann.bold, ann.italic);
       if (!file) return { reason: "font" };
-      if (!faces.has(file.key)) {
+      if (!faces2.has(file.key)) {
         let face2 = null;
         try {
           const fkFont = fk.create(new Uint8Array(file.bytes));
@@ -12959,9 +13018,9 @@ ${parts.join("\n")}</g>`);
         } catch (err) {
           face2 = null;
         }
-        faces.set(file.key, face2);
+        faces2.set(file.key, face2);
       }
-      const face = faces.get(file.key);
+      const face = faces2.get(file.key);
       return face ? { face } : { reason: "unavailable" };
     }
     async function plan(annotations) {
@@ -13088,13 +13147,13 @@ ${parts.join("\n")}</g>`);
       const { vector, picture, reasons } = counts;
       if (!vector && !picture) return null;
       const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "es"}`;
-      const parts = [];
-      if (vector) parts.push(`${plural(vector, "text box")} exported as real text`);
+      const parts2 = [];
+      if (vector) parts2.push(`${plural(vector, "text box")} exported as real text`);
       if (picture) {
         const why = Object.entries(reasons).map(([reason, n]) => `${n} because of ${REASON_TEXT[reason] || reason}`);
-        parts.push(`${plural(picture, "text box")} stayed as a picture (${why.join("; ")})`);
+        parts2.push(`${plural(picture, "text box")} stayed as a picture (${why.join("; ")})`);
       }
-      let message = parts.join(". ") + ".";
+      let message = parts2.join(". ") + ".";
       if (reasons.font) message += " To keep those as text, upload their font (font menu → Upload Font File) or allow “Load Local System Fonts”.";
       return message;
     }
@@ -16317,8 +16376,8 @@ ${parts.join("\n")}</g>`);
         return v("number") ? "SMSTO:" + phoneChars(v("number")) + ":" + v("message") : "";
       case "email": {
         if (!v("to")) return "";
-        const parts = [v("subject") && "subject=" + encode(v("subject")), v("body") && "body=" + encode(v("body"))].filter(Boolean);
-        return "mailto:" + v("to") + (parts.length ? "?" + parts.join("&") : "");
+        const parts2 = [v("subject") && "subject=" + encode(v("subject")), v("body") && "body=" + encode(v("body"))].filter(Boolean);
+        return "mailto:" + v("to") + (parts2.length ? "?" + parts2.join("&") : "");
       }
       case "whatsapp":
         return v("number") ? "https://wa.me/" + digitsOnly(v("number")) + (v("message") ? "?text=" + encode(v("message")) : "") : "";
@@ -17956,12 +18015,12 @@ ${parts.join("\n")}</g>`);
         if (plan2) plans.set(p, plan2);
       }
       if (!plans.size) return;
-      const current2 = selectedIdx !== null ? pages[selectedIdx] : null;
-      const plan = current2 && plans.get(current2);
+      const current3 = selectedIdx !== null ? pages[selectedIdx] : null;
+      const plan = current3 && plans.get(current3);
       const board = document.querySelector(".ze-artboard-zoom");
       if (plan && board && (plan.sx || plan.sy)) {
         const r = board.getBoundingClientRect();
-        canvasGrowShift.pending = { key: current2.key, sx: plan.sx, sy: plan.sy, left: r.left, top: r.top, zoom };
+        canvasGrowShift.pending = { key: current3.key, sx: plan.sx, sy: plan.sy, left: r.left, top: r.top, zoom };
       }
       setPages((prev) => prev.map((p) => plans.has(p) ? grownPage(p, plans.get(p)) : p));
     }, [pages, selectedIdx, releaseTick]);
@@ -18236,8 +18295,8 @@ ${parts.join("\n")}</g>`);
     function addPageWithLayout(key) {
       const layout = layoutByKey(key);
       if (!layout) return;
-      const current2 = selectedIdx !== null ? pages[selectedIdx] : null;
-      insertPage(selectedIdx !== null ? selectedIdx + 1 : pages.length, current2, items(layout, sizeOf(current2)), guideLinesFor(layout, sizeOf(current2)));
+      const current3 = selectedIdx !== null ? pages[selectedIdx] : null;
+      insertPage(selectedIdx !== null ? selectedIdx + 1 : pages.length, current3, items(layout, sizeOf(current3)), guideLinesFor(layout, sizeOf(current3)));
       status.setNotice(`Added a new page with the "${layout.label}" layout.`);
     }
     function continueStory(pageIdx) {
@@ -20489,25 +20548,25 @@ ${parts.join("\n")}</g>`);
     e.preventDefault();
     const { size, softness, strength } = softEraser;
     const dabAlpha = 1 - Math.pow(1 - strength / 100, 1 / SOFT_ERASER_DABS_PER_RADIUS);
-    const session = { ann: null, canvas: null, ctx: null, img: null, last: null, pending: [], touched: false, done: false };
+    const session2 = { ann: null, canvas: null, ctx: null, img: null, last: null, pending: [], touched: false, done: false };
     function pickImage(p) {
       if (onlyId === null) return topImageAt(annotations, p);
       const a = annotations.find((x) => x.id === onlyId);
       return a && a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y).inside ? a : null;
     }
     function dab(p) {
-      const hit = imagePixelAt(session.ann, p.x, p.y);
-      stampSoftErase(session.ctx, hit.x, hit.y, size / 2 * hit.scaleX, size / 2 * hit.scaleY, softness, dabAlpha);
-      session.touched = true;
+      const hit = imagePixelAt(session2.ann, p.x, p.y);
+      stampSoftErase(session2.ctx, hit.x, hit.y, size / 2 * hit.scaleX, size / 2 * hit.scaleY, softness, dabAlpha);
+      session2.touched = true;
     }
     function eraseTo(p) {
-      if (!session.last) {
+      if (!session2.last) {
         dab(p);
-        session.last = p;
+        session2.last = p;
         return;
       }
       const step = Math.max(0.5, size / 2 / SOFT_ERASER_DABS_PER_RADIUS);
-      const from = session.last;
+      const from = session2.last;
       const dist = Math.hypot(p.x - from.x, p.y - from.y);
       if (dist < step) return;
       const n = Math.floor(dist / step);
@@ -20516,7 +20575,7 @@ ${parts.join("\n")}</g>`);
         dab({ x: from.x + (p.x - from.x) * t2, y: from.y + (p.y - from.y) * t2 });
       }
       const t = n * step / dist;
-      session.last = { x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t };
+      session2.last = { x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t };
     }
     async function begin(ann) {
       const source = await loadImageElement(ann.src);
@@ -20525,41 +20584,41 @@ ${parts.join("\n")}</g>`);
       canvas.height = ann.naturalHeight;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      session.canvas = canvas;
-      session.ctx = ctx;
+      session2.canvas = canvas;
+      session2.ctx = ctx;
       const img = layerEl && layerEl.querySelector(`[data-ann-id="${ann.id}"] .ze-ann-image-frame > img`);
       if (img) {
         canvas.style.cssText = img.style.cssText;
         canvas.style.pointerEvents = "none";
         img.parentNode.insertBefore(canvas, img.nextSibling);
         img.style.visibility = "hidden";
-        session.img = img;
+        session2.img = img;
       }
-      session.pending.forEach(eraseTo);
-      session.pending = [];
-      if (session.done) finish();
+      session2.pending.forEach(eraseTo);
+      session2.pending = [];
+      if (session2.done) finish();
     }
     function handlePoint(p) {
-      if (!session.ann) {
+      if (!session2.ann) {
         const ann = pickImage(p);
         if (!ann) return;
-        session.ann = ann;
-        session.pending.push(p);
+        session2.ann = ann;
+        session2.pending.push(p);
         begin(ann).catch(() => {
-          session.ann = null;
+          session2.ann = null;
         });
         return;
       }
-      if (!session.ctx) {
-        session.pending.push(p);
+      if (!session2.ctx) {
+        session2.pending.push(p);
         return;
       }
       eraseTo(p);
     }
     function finish() {
-      const { canvas, img, ann } = session;
+      const { canvas, img, ann } = session2;
       if (!canvas) return;
-      if (session.touched) onEraseImagePixels(ann.id, canvas.toDataURL("image/png"));
+      if (session2.touched) onEraseImagePixels(ann.id, canvas.toDataURL("image/png"));
       if (!img) return;
       let cleaned = false;
       const cleanup = () => {
@@ -20568,7 +20627,7 @@ ${parts.join("\n")}</g>`);
         canvas.remove();
         img.style.visibility = "";
       };
-      if (!session.touched) {
+      if (!session2.touched) {
         cleanup();
         return;
       }
@@ -20577,8 +20636,8 @@ ${parts.join("\n")}</g>`);
     }
     handlePoint(toPagePoint(e));
     trackPointerDrag((ev) => handlePoint(toPagePoint(ev)), () => {
-      session.done = true;
-      if (session.ctx) finish();
+      session2.done = true;
+      if (session2.ctx) finish();
     });
   }
 
@@ -21019,14 +21078,14 @@ ${parts.join("\n")}</g>`);
         }
       }
       if (editingAnnId !== null && editingAnnId !== ann.id) onFinishTextEdit();
-      const current2 = [selectedAnnId, ...selectedAnnIds].filter((id) => id !== null);
-      const wasSelected = current2.includes(ann.id);
+      const current3 = [selectedAnnId, ...selectedAnnIds].filter((id) => id !== null);
+      const wasSelected = current3.includes(ann.id);
       const single = e.altKey && !e.shiftKey && Boolean(ann.groupId);
       if (single) onSelectAnnotation(ann.id, false, true);
       else if (!wasSelected) onSelectAnnotation(ann.id, e.shiftKey);
       const shiftDeselect = e.shiftKey && wasSelected && !single;
       const mates = withGroupMates(annotations, [ann.id]);
-      const movingIds = single ? [ann.id] : wasSelected ? current2 : e.shiftKey ? [...current2, ...mates] : mates;
+      const movingIds = single ? [ann.id] : wasSelected ? current3 : e.shiftKey ? [...current3, ...mates] : mates;
       const originals = annotations.filter((a) => movingIds.includes(a.id));
       const dragDelta = dragDeltaFrom(e, zoom);
       const snapLines = snapLinesFor(movingIds);
@@ -21049,7 +21108,7 @@ ${parts.join("\n")}</g>`);
           onSelectAnnotation(ann.id, true);
           return;
         }
-        if (wasSelected && !e.shiftKey && !single && current2.length > 1) onSelectAnnotation(ann.id, false);
+        if (wasSelected && !e.shiftKey && !single && current3.length > 1) onSelectAnnotation(ann.id, false);
         if (onPlainClick) onPlainClick();
       });
     }
@@ -21371,6 +21430,338 @@ ${parts.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement("svg", { width: "0", height: "0", style: { position: "absolute" }, "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-grayscale", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES })), /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-duotone", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES }), /* @__PURE__ */ React.createElement("feComponentTransfer", null, /* @__PURE__ */ React.createElement("feFuncR", { type: "linear", slope: (light.r - dark.r) / 255, intercept: dark.r / 255 }), /* @__PURE__ */ React.createElement("feFuncG", { type: "linear", slope: (light.g - dark.g) / 255, intercept: dark.g / 255 }), /* @__PURE__ */ React.createElement("feFuncB", { type: "linear", slope: (light.b - dark.b) / 255, intercept: dark.b / 255 })))));
   }
 
+  // shared/js/ai/faceModel.js
+  var FACE_CACHE = "zinenow-ai-face-model";
+  var FACE_MODEL = {
+    key: "yunet",
+    name: "YuNet",
+    kind: "Face detection",
+    label: "YuNet (Face detection)",
+    mb: 0.23,
+    licence: "MIT",
+    host: "huggingface.co",
+    repo: "huggingface.co/opencv/face_detection_yunet",
+    author: "Shiqi Yu et al. (YuNet, OpenCV Zoo)",
+    homepage: "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet",
+    openness: "weights",
+    url: "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx",
+    about: "Finds where faces are (boxes only). It does not recognise or identify anyone."
+  };
+
+  // shared/js/ai/faceSession.js
+  var session = null;
+  var starting2 = null;
+  var timer3 = 0;
+  function releaseFaceSession() {
+    clearTimeout(timer3);
+    const s = session;
+    session = null;
+    starting2 = null;
+    if (s && s.release) {
+      try {
+        s.release();
+      } catch (e) {
+      }
+    }
+  }
+
+  // shared/js/ai/samModel.js
+  var SAM_CACHE = "zinenow-ai-sam-model";
+  var SAM_MODEL = {
+    key: "mobilesam",
+    name: "MobileSAM",
+    kind: "Click-to-select",
+    label: "MobileSAM (Click-to-select)",
+    mb: 44.7,
+    licence: "Apache-2.0",
+    host: "huggingface.co",
+    repo: "huggingface.co/Acly/MobileSAM",
+    author: "Chaoning Zhang et al. (MobileSAM)",
+    homepage: "https://github.com/ChaoningZhang/MobileSAM",
+    openness: "weights",
+    encoderUrl: "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx",
+    encoderMb: 28.2,
+    decoderUrl: "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx",
+    decoderMb: 16.5,
+    about: "Click on a thing and it outlines it. Two files: an image reader (about 28 MB) and a mask maker (about 16.5 MB)."
+  };
+
+  // shared/js/ai/samSession.js
+  var parts = null;
+  var starting3 = null;
+  var timer4 = 0;
+  function releaseSamSession() {
+    clearTimeout(timer4);
+    const p = parts;
+    parts = null;
+    starting3 = null;
+    if (p) for (const s of [p.enc, p.dec]) {
+      try {
+        s.release && s.release();
+      } catch (e) {
+      }
+    }
+  }
+
+  // shared/js/ai/upscaleModel.js
+  var UPSCALE_CACHE = "zinenow-ai-upscale-model";
+  var UPSCALE_MODEL = {
+    key: "realesr-x4v3",
+    name: "Real-ESRGAN general x4v3",
+    kind: "Upscale",
+    label: "Real-ESRGAN x4v3 (Upscale)",
+    mb: 4.9,
+    licence: "BSD-3-Clause",
+    host: "huggingface.co",
+    repo: "huggingface.co/OwlMaster/AllFilesRope",
+    author: "Xintao Wang et al. (Real-ESRGAN)",
+    homepage: "https://github.com/xinntao/Real-ESRGAN",
+    openness: "weights",
+    url: "https://huggingface.co/OwlMaster/AllFilesRope/resolve/main/realesr-general-x4v3.onnx",
+    about: "Enlarges a picture 2 or 4 times and adds believable detail. It works piece by piece, so big pictures are slow."
+  };
+
+  // shared/js/ai/upscaleSession.js
+  var current2 = null;
+  var starting4 = null;
+  var timer5 = 0;
+  function releaseUpscaleSession() {
+    clearTimeout(timer5);
+    const c = current2;
+    current2 = null;
+    starting4 = null;
+    if (c && c.session && c.session.release) {
+      try {
+        c.session.release();
+      } catch (e) {
+      }
+    }
+  }
+
+  // shared/js/ai/manager.js
+  var CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@" + ORT_VERSION + "/dist/";
+  var SIZES = { model: 28.2, runtimeGpu: 30.4, runtimeCpu: 15.7 };
+  function runtimeUrls(gpu) {
+    return (gpu ? ["ort.all.min.js", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"] : ["ort.all.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]).map((f) => CDN + f);
+  }
+  async function downloadPlan() {
+    const gpu = await gpuUsable();
+    const runtimeMb = gpu ? SIZES.runtimeGpu : SIZES.runtimeCpu;
+    return { gpu, modelMb: SIZES.model, runtimeMb, totalMb: Math.round(SIZES.model + runtimeMb) };
+  }
+  async function aiSaved() {
+    const plan = await downloadPlan();
+    const runtimeSaved = await Promise.all(runtimeUrls(plan.gpu).map(async (u) => {
+      try {
+        return Boolean(await caches.match(u));
+      } catch (e) {
+        return false;
+      }
+    }));
+    return { model: await isModelSaved(DEFAULT_MODEL_URL), runtime: runtimeSaved.every(Boolean) };
+  }
+  async function downloadAi({ onProgress, signal, which = "fill", model = "u2netp" } = {}) {
+    const bg = which === "background", face = which === "face", sam = which === "sam", up = which === "upscale";
+    const plan = await downloadPlan();
+    const saved = up ? await upscaleSaved() : sam ? await samSaved() : face ? await faceSaved() : bg ? await bgSaved(model) : await aiSaved();
+    const modelMb = up ? UPSCALE_MODEL.mb : sam ? SAM_MODEL.mb : face ? FACE_MODEL.mb : bg ? bgModel(model).mb : plan.modelMb;
+    const total = (saved.runtime ? 0 : plan.runtimeMb) + (saved.model ? 0 : modelMb);
+    let doneMb = 0;
+    const report = (extra) => onProgress && onProgress(Math.min(total, doneMb + extra), total);
+    if (!saved.runtime) {
+      for (const url of runtimeUrls(plan.gpu)) {
+        const res = await fetch(url, { signal });
+        if (!res.ok) throw new Error("Couldn't download the AI runtime (HTTP " + res.status + ").");
+        const copy = res.clone();
+        const reader = res.body.getReader();
+        let got = 0;
+        for (; ; ) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          got += value.length;
+          report(got / 1048576);
+        }
+        doneMb += got / 1048576;
+        try {
+          if (!await caches.match(url)) await (await caches.open("zinenow-ai-runtime")).put(url, copy);
+        } catch (e) {
+        }
+      }
+    }
+    if (!saved.model) {
+      if (up) await getModelBytes(UPSCALE_MODEL.url, (got) => report(got / 1048576), signal, UPSCALE_CACHE);
+      else if (sam) {
+        const first = await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) ? 0 : SAM_MODEL.encoderMb;
+        await getModelBytes(SAM_MODEL.encoderUrl, (got) => report(got / 1048576), signal, SAM_CACHE);
+        doneMb += first;
+        await getModelBytes(SAM_MODEL.decoderUrl, (got) => report(got / 1048576), signal, SAM_CACHE);
+      } else if (face) await getModelBytes(FACE_MODEL.url, (got) => report(got / 1048576), signal, FACE_CACHE);
+      else if (bg) await getModelBytes(bgModel(model).url, (got) => report(got / 1048576), signal, BG_CACHE);
+      else await getModelBytes(DEFAULT_MODEL_URL, (got) => report(got / 1048576), signal);
+    }
+    try {
+      if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+    } catch (e) {
+    }
+    onProgress && onProgress(total, total);
+  }
+  async function bgPlan(key) {
+    const plan = await downloadPlan();
+    const mb = bgModel(key).mb;
+    return { gpu: plan.gpu, modelMb: mb, runtimeMb: plan.runtimeMb, totalMb: Math.round(mb + plan.runtimeMb) };
+  }
+  async function bgSaved(key) {
+    const saved = await aiSaved();
+    return { model: await isModelSaved(bgModel(key).url, BG_CACHE), runtime: saved.runtime };
+  }
+  async function faceSaved() {
+    const saved = await aiSaved();
+    return { model: await isModelSaved(FACE_MODEL.url, FACE_CACHE), runtime: saved.runtime };
+  }
+  async function upscaleSaved() {
+    const saved = await aiSaved();
+    return { model: await isModelSaved(UPSCALE_MODEL.url, UPSCALE_CACHE), runtime: saved.runtime };
+  }
+  async function samSaved() {
+    const saved = await aiSaved();
+    return { model: await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) && await isModelSaved(SAM_MODEL.decoderUrl, SAM_CACHE), runtime: saved.runtime };
+  }
+  async function anyModelSaved(except) {
+    if (except !== "upscale" && await isModelSaved(UPSCALE_MODEL.url, UPSCALE_CACHE)) return true;
+    if (except !== "sam" && (await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) || await isModelSaved(SAM_MODEL.decoderUrl, SAM_CACHE))) return true;
+    if (except !== "face" && await isModelSaved(FACE_MODEL.url, FACE_CACHE)) return true;
+    if (except !== "fill" && await isModelSaved(DEFAULT_MODEL_URL)) return true;
+    for (const m of BG_MODELS) if (m.key !== except && await isModelSaved(m.url, BG_CACHE)) return true;
+    return false;
+  }
+  async function deleteRuntime() {
+    try {
+      for (const name of await caches.keys()) {
+        const cache4 = await caches.open(name);
+        for (const req of await cache4.keys()) if (/onnxruntime-web/.test(req.url)) await cache4.delete(req);
+      }
+    } catch (e) {
+    }
+  }
+  async function deleteUpscale() {
+    releaseUpscaleSession();
+    await forgetModelUrl(UPSCALE_MODEL.url, UPSCALE_CACHE);
+    if (!await anyModelSaved("upscale")) await deleteRuntime();
+  }
+  async function deleteSam() {
+    releaseSamSession();
+    await forgetModelUrl(SAM_MODEL.encoderUrl, SAM_CACHE);
+    await forgetModelUrl(SAM_MODEL.decoderUrl, SAM_CACHE);
+    if (!await anyModelSaved("sam")) await deleteRuntime();
+  }
+  async function deleteFace() {
+    releaseFaceSession();
+    await forgetModelUrl(FACE_MODEL.url, FACE_CACHE);
+    if (!await anyModelSaved("face")) await deleteRuntime();
+  }
+  async function deleteBg(key) {
+    releaseBgSession();
+    await forgetModelUrl(bgModel(key).url, BG_CACHE);
+    if (!await anyModelSaved(key)) await deleteRuntime();
+  }
+  async function deleteAi() {
+    releaseSession();
+    await forgetModel();
+    if (!await anyModelSaved("fill")) await deleteRuntime();
+  }
+  var deleteAiRuntime = deleteRuntime;
+
+  // apps/ZEditor/src/io/downloadedFiles.js
+  var GROUPS = ["AI models", "Chinese fonts", "Backups"];
+  async function safe(fn, fallback) {
+    try {
+      return await fn();
+    } catch (err) {
+      return fallback;
+    }
+  }
+  async function listDownloads() {
+    const rows = [];
+    const plan = await safe(downloadPlan, null);
+    const saved = await safe(aiSaved, { model: false, runtime: false });
+    const ai = (id, name, note, mb, remove) => rows.push({ id, group: "AI models", name, note, mb, remove });
+    if (saved.model) ai("fill", "MI-GAN (AI fill)", "Fills in or removes parts of a picture", 28.2, deleteAi);
+    for (const m of BG_MODELS) if (await safe(() => isModelSaved(m.url, BG_CACHE), false)) ai(m.key, m.label, "Removes a picture's background", m.mb, () => deleteBg(m.key));
+    if (await safe(() => isModelSaved(FACE_MODEL.url, FACE_CACHE), false)) ai("face", FACE_MODEL.label, FACE_MODEL.about, FACE_MODEL.mb, deleteFace);
+    if (await safe(() => isModelSaved(UPSCALE_MODEL.url, UPSCALE_CACHE), false)) ai("upscale", UPSCALE_MODEL.label, "Enlarges a picture", UPSCALE_MODEL.mb, deleteUpscale);
+    if (await safe(() => isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE), false) && await safe(() => isModelSaved(SAM_MODEL.decoderUrl, SAM_CACHE), false)) ai("sam", SAM_MODEL.label, "Select an object by clicking it", SAM_MODEL.mb, deleteSam);
+    if (saved.runtime) ai("runtime", "AI runtime (shared)", "The engine the AI models run on. Removed automatically with the last model.", plan ? plan.runtimeMb : 30, deleteAiRuntime);
+    for (const f of await safe(onDemandStatus, [])) if (f.saved) rows.push({ id: "font-" + f.family, group: "Chinese fonts", name: `${f.zh} ${f.family}`, note: f.note, mb: f.mb, remove: () => deleteOnDemandFont(f.family) });
+    const backups = await safe(listBackups, []);
+    if (backups.length) rows.push({ id: "backups", group: "Backups", name: `Automatic backups (${backups.length})`, note: "The last copies of your project kept in this browser. Delete only if you don't need them.", mb: backups.reduce((n, b) => n + (b.bytes || 0), 0) / 1048576, remove: clearBackups });
+    return rows;
+  }
+  async function deleteAllDownloads(rows) {
+    const order = rows.filter((r) => r.group !== "Backups" && r.id !== "runtime");
+    for (const r of order) await safe(r.remove);
+    const runtime = rows.find((r) => r.id === "runtime");
+    if (runtime) await safe(runtime.remove);
+  }
+  var mbText = (mb) => mb < 0.1 ? "<0.1 MB" : mb < 10 ? mb.toFixed(1) + " MB" : Math.round(mb) + " MB";
+
+  // apps/ZEditor/src/ui/dialogs/DownloadedFilesDialog.jsx
+  var { useState: useState24, useEffect: useEffect20 } = React;
+  function DownloadedFilesDialog({ open, onClose }) {
+    const [rows, setRows] = useState24(null);
+    const [busy, setBusy] = useState24(null);
+    const [sure, setSure] = useState24(false);
+    const reload = async () => setRows(await listDownloads());
+    useEffect20(() => {
+      if (open) {
+        setRows(null);
+        setSure(false);
+        reload();
+      }
+    }, [open]);
+    useEffect20(() => {
+      if (!open) return void 0;
+      const esc = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      };
+      window.addEventListener("keydown", esc, true);
+      return () => window.removeEventListener("keydown", esc, true);
+    }, [open]);
+    if (!open) return null;
+    async function remove(row) {
+      setBusy(row.id);
+      try {
+        await row.remove();
+      } finally {
+        setBusy(null);
+        await reload();
+      }
+    }
+    async function removeAll() {
+      if (!sure) {
+        setSure(true);
+        return;
+      }
+      setBusy("all");
+      setSure(false);
+      try {
+        await deleteAllDownloads(rows);
+      } finally {
+        setBusy(null);
+        await reload();
+      }
+    }
+    const total = (rows || []).reduce((n, r) => n + r.mb, 0);
+    const downloads = (rows || []).filter((r) => r.group !== "Backups");
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Downloaded files", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, "Downloaded files"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", null, "Files ZEditor downloaded and keeps on this device. Deleting one frees the space; it is simply downloaded again the next time it is needed."), rows === null ? /* @__PURE__ */ React.createElement("p", null, "Checking…") : rows.length === 0 ? /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "Nothing is downloaded."), " AI models and Chinese fonts appear here once you download them.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "About ", mbText(total), " in use.")), GROUPS.map((g) => {
+      const list = rows.filter((r) => r.group === g);
+      if (!list.length) return null;
+      return /* @__PURE__ */ React.createElement("div", { key: g }, /* @__PURE__ */ React.createElement("div", { className: "ze-dl-group" }, g), /* @__PURE__ */ React.createElement("ul", { className: "ze-backup-list" }, list.map((r) => /* @__PURE__ */ React.createElement("li", { key: r.id }, /* @__PURE__ */ React.createElement("div", { className: "ze-backup-text" }, /* @__PURE__ */ React.createElement("strong", null, r.name), /* @__PURE__ */ React.createElement("span", null, mbText(r.mb), " · ", r.note)), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy !== null, onClick: () => remove(r) }, busy === r.id ? "Deleting…" : "Delete")))));
+    })), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, downloads.length > 1 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy !== null, onClick: removeAll }, sure ? "Sure? Click again (backups stay)" : "Delete all downloads"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: onClose }, "Close")))));
+  }
+
   // apps/ZEditor/src/ui/dialogs/PdfTextWarningDialog.jsx
   function PdfTextWarningDialog({ warning, onCancel }) {
     if (!warning) return null;
@@ -21408,7 +21799,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/LayoutSettings.jsx
-  var { useState: useState24 } = React;
+  var { useState: useState25 } = React;
   var PREVIEW_W = 70;
   var PREVIEW_H = 99;
   function LayoutPreview({ layout, settings }) {
@@ -21428,7 +21819,7 @@ ${parts.join("\n")}</g>`);
     }));
   }
   function LayoutSettings({ settings, onChange, onApply, hasPage }) {
-    const [where, setWhere] = useState24("new");
+    const [where, setWhere] = useState25("new");
     const target = hasPage ? where : "new";
     return /* @__PURE__ */ React.createElement("div", { className: "ze-layout-menu" }, /* @__PURE__ */ React.createElement("div", { className: "ze-layout-where", role: "group", "aria-label": "Where to add the layout" }, /* @__PURE__ */ React.createElement(
       "button",
@@ -21466,9 +21857,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/LayoutDialog.jsx
-  var { useEffect: useEffect20 } = React;
+  var { useEffect: useEffect21 } = React;
   function LayoutDialog({ open, onClose, settings, onChange, hasPage, onApply }) {
-    useEffect20(() => {
+    useEffect21(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -21495,7 +21886,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/NewDocumentDialog.jsx
-  var { useState: useState25 } = React;
+  var { useState: useState26 } = React;
   var MM_PER_INCH = 25.4;
   var ptToMm2 = (pts) => pts / POINTS_PER_INCH * MM_PER_INCH;
   var mmToPt2 = (mm) => mm / MM_PER_INCH * POINTS_PER_INCH;
@@ -21508,12 +21899,12 @@ ${parts.join("\n")}</g>`);
     return Number.isFinite(v) && v > 0 ? Math.max(CUSTOM_MIN_MM, Math.min(CUSTOM_MAX_MM, v)) : fallback;
   };
   function NewDocumentDialog({ open, onCreate, onOpenPdf, onCancel }) {
-    const [presetKey, setPresetKey] = useState25("a5");
-    const [orientation, setOrientation] = useState25("portrait");
-    const [pageCountText, setPageCountText] = useState25("1");
-    const [bleedText, setBleedText] = useState25("0");
-    const [customWText, setCustomWText] = useState25("148");
-    const [customHText, setCustomHText] = useState25("210");
+    const [presetKey, setPresetKey] = useState26("a5");
+    const [orientation, setOrientation] = useState26("portrait");
+    const [pageCountText, setPageCountText] = useState26("1");
+    const [bleedText, setBleedText] = useState26("0");
+    const [customWText, setCustomWText] = useState26("148");
+    const [customHText, setCustomHText] = useState26("210");
     if (!open) return null;
     const noPaper = presetKey === "canvas";
     const custom = presetKey === "custom";
@@ -21582,9 +21973,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/DataTemplateDialog.jsx
-  var { useEffect: useEffect21 } = React;
+  var { useEffect: useEffect22 } = React;
   function DataTemplateDialog({ prompt, onChoose }) {
-    useEffect21(() => {
+    useEffect22(() => {
       if (!prompt) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -21600,9 +21991,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RestoreBackupDialog.jsx
-  var { useEffect: useEffect22 } = React;
+  var { useEffect: useEffect23 } = React;
   function RestoreBackupDialog({ open, backups, hasWork: hasWork2, onRestore, onDeleteAll, onClose }) {
-    useEffect22(() => {
+    useEffect23(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -21619,16 +22010,16 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/EmbedFontsDialog.jsx
-  var { useState: useState26, useEffect: useEffect23 } = React;
+  var { useState: useState27, useEffect: useEffect24 } = React;
   var STATUS = {
     uploaded: "Uploaded font: always inside the project",
     embedded: "Embedded in this project",
     generic: "Only a name (there is no font file)"
   };
   function EmbedFontsDialog({ open, startConfirm, onClose, pages, view }) {
-    const [rows, setRows] = useState26(null);
-    const [asking, setAsking] = useState26(false);
-    const [granted, setGranted] = useState26(true);
+    const [rows, setRows] = useState27(null);
+    const [asking, setAsking] = useState27(false);
+    const [granted, setGranted] = useState27(true);
     const supported = canReadSystemFonts();
     async function load2() {
       setRows(null);
@@ -21641,7 +22032,7 @@ ${parts.join("\n")}</g>`);
       }
       setRows(await describeFaces(pages));
     }
-    useEffect23(() => {
+    useEffect24(() => {
       if (open) {
         setAsking(Boolean(startConfirm));
         load2();
@@ -21756,9 +22147,9 @@ ${parts.join("\n")}</g>`);
   ];
 
   // apps/ZEditor/src/ui/dialogs/ShortcutsDialog.jsx
-  var { useEffect: useEffect24 } = React;
+  var { useEffect: useEffect25 } = React;
   function ShortcutsDialog({ open, onClose }) {
-    useEffect24(() => {
+    useEffect25(() => {
       if (!open) return;
       const closeOnEscape = (e) => {
         if (e.key === "Escape") onClose();
@@ -21771,14 +22162,14 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/WelcomeDialog.jsx
-  var { useEffect: useEffect25, useState: useState27 } = React;
+  var { useEffect: useEffect26, useState: useState28 } = React;
   var OPEN_KINDS = [
     { key: "project", label: "ZineNow project (.znow)", hint: "Keep editing a zine you saved." },
     { key: "pdf", label: "PDF file", hint: "Its pages become the zine's pages." }
   ];
   function WelcomeDialog({ open, onNewDocument, onOpenProject, onOpenPdf, onClose }) {
-    const [kind, setKind] = useState27("project");
-    useEffect25(() => {
+    const [kind, setKind] = useState28("project");
+    useEffect26(() => {
       if (!open) return void 0;
       const onKey = (e) => {
         if (e.key === "Escape") onClose();
@@ -21800,10 +22191,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/GuideFormat.jsx
-  var { useState: useState28 } = React;
+  var { useState: useState29 } = React;
   function GuideFormat({ guide, unit: unit2, guides }) {
     const shown = Math.round(ptToUnit(guide.pos, unit2) * 1e3) / 1e3;
-    const [text, setText] = useState28(String(shown));
+    const [text, setText] = useState29(String(shown));
     const commit = () => {
       const v = Number(text);
       if (Number.isFinite(v)) guides.update(guide.id, { pos: Math.round(unitToPt(v, unit2) * 100) / 100 });
@@ -21838,9 +22229,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/inputs.jsx
-  var { useState: useState29 } = React;
+  var { useState: useState30 } = React;
   function useDraftInputProps(value, commitText) {
-    const [draft, setDraft] = useState29(null);
+    const [draft, setDraft] = useState30(null);
     return {
       value: draft != null ? draft : value,
       onChange: (e) => {
@@ -21900,7 +22291,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/PanelSection.jsx
-  var { useState: useState30, useRef: useRef23, useEffect: useEffect26 } = React;
+  var { useState: useState31, useRef: useRef23, useEffect: useEffect27 } = React;
   var sectionOpenMemory = {};
   var ESSENTIAL_SECTIONS = /* @__PURE__ */ new Set([
     "text.basic",
@@ -21920,13 +22311,13 @@ ${parts.join("\n")}</g>`);
     const isEssential = essential != null ? essential : ESSENTIAL_SECTIONS.has(id);
     const hasToggle = typeof onToggle === "function";
     const expandable = children != null && children !== false;
-    const [open, setOpenState] = useState30(() => id in sectionOpenMemory ? sectionOpenMemory[id] : defaultOpen);
+    const [open, setOpenState] = useState31(() => id in sectionOpenMemory ? sectionOpenMemory[id] : defaultOpen);
     const setOpen = (value) => {
       sectionOpenMemory[id] = value;
       setOpenState(value);
     };
     const wasChecked = useRef23(checked);
-    useEffect26(() => {
+    useEffect27(() => {
       if (checked && !wasChecked.current && expandable) setOpen(true);
       wasChecked.current = checked;
     }, [checked]);
@@ -22019,12 +22410,12 @@ ${parts.join("\n")}</g>`);
   function PresetPicker({ effect, ann, onPatch }) {
     const values = controlValues(ann, effect.controls);
     const same = (preset) => Object.entries(preset.values).every(([prop, v]) => values[prop] === v);
-    const current2 = (effect.presets.find(same) || { key: "custom" }).key;
+    const current3 = (effect.presets.find(same) || { key: "custom" }).key;
     return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Preset"), /* @__PURE__ */ React.createElement(
       SelectInput,
       {
         options: [...effect.presets.map((p) => ({ key: p.key, label: p.label })), { key: "custom", label: "Custom" }],
-        value: current2,
+        value: current3,
         onChange: (key) => {
           const preset = effect.presets.find((p) => p.key === key);
           if (preset) onPatch(preset.values);
@@ -22084,7 +22475,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/QrStyleSection.jsx
-  var { useEffect: useEffect27, useRef: useRef24 } = React;
+  var { useEffect: useEffect28, useRef: useRef24 } = React;
   function readLogo(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -22110,7 +22501,7 @@ ${parts.join("\n")}</g>`);
     const text = ann.qrText || "";
     const fileRef = useRef24(null);
     const setStyle = (change) => patch(qrPatch(text, { ...style, ...change }));
-    useEffect27(() => {
+    useEffect28(() => {
       if (style.logo && !qrLogoReady(style.logo)) loadQrLogo(style.logo).then(() => patch(qrPatch(text, style)));
     }, []);
     const choosePreset = (preset) => patch(qrPatch(text, { ...CLASSIC, ec: style.ec, logo: style.logo, logoSize: style.logoSize, ...preset.style }));
@@ -22146,187 +22537,14 @@ ${parts.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onCancel }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": mode === "download" ? "Download the AI model" : "Delete the AI model", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head" }, mode === "download" ? "Download AI model?" : "Delete AI model?"), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, mode === "download" ? /* @__PURE__ */ React.createElement("ul", { className: "ze-ai-points" }, /* @__PURE__ */ React.createElement("li", null, bg ? /* @__PURE__ */ React.createElement(React.Fragment, null, "You are downloading an AI background-remover model (", /* @__PURE__ */ React.createElement("b", null, info ? info.label : "U²-Netp"), ", about ", info ? info.mb : plan.modelMb, " MB, ", info ? info.licence : "Apache-2.0", " licence) from ", /* @__PURE__ */ React.createElement("b", null, info ? info.host : "huggingface.co"), " (", info ? info.repo : "edgetools/u2netp", "),") : /* @__PURE__ */ React.createElement(React.Fragment, null, "You are downloading an AI object-remover model (MI-GAN, ", mb(plan.modelMb), " MB) from ", /* @__PURE__ */ React.createElement("b", null, "huggingface.co"), ","), " plus its runtime (about ", mb(plan.runtimeMb), " MB, skipped if you already have it) from ", /* @__PURE__ */ React.createElement("b", null, "cdn.jsdelivr.net"), ". About ", plan.totalMb, " MB in total."), /* @__PURE__ */ React.createElement("li", null, "The AI model will not connect to the internet. It runs on your device and no file or picture leaves your device."), /* @__PURE__ */ React.createElement("li", null, /* @__PURE__ */ React.createElement("b", null, "Warning:"), " it may freeze or cause lag on certain lower-end devices. You can delete it later (Delete model button).")) : /* @__PURE__ */ React.createElement("ul", { className: "ze-ai-points" }, /* @__PURE__ */ React.createElement("li", null, "This removes ", bg && info ? info.label : "the AI fill model", " from this device", bg ? "" : " (and the runtime, if the other AI model is not saved)", ". The runtime is only removed when no AI model needs it."), /* @__PURE__ */ React.createElement("li", null, "Ai Tools (Local) uses the same runtime files, so it may need to download them again."), /* @__PURE__ */ React.createElement("li", null, "You can download it again any time."))), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onCancel }, "Cancel"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "btn-solid", onClick: onConfirm }, mode === "download" ? "Confirm Download" : "Delete"))));
   }
 
-  // shared/js/ai/faceModel.js
-  var FACE_CACHE = "zinenow-ai-face-model";
-  var FACE_MODEL = {
-    key: "yunet",
-    name: "YuNet",
-    kind: "Face detection",
-    label: "YuNet (Face detection)",
-    mb: 0.23,
-    licence: "MIT",
-    host: "huggingface.co",
-    repo: "huggingface.co/opencv/face_detection_yunet",
-    author: "Shiqi Yu et al. (YuNet, OpenCV Zoo)",
-    homepage: "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet",
-    openness: "weights",
-    url: "https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx",
-    about: "Finds where faces are (boxes only). It does not recognise or identify anyone."
-  };
-
-  // shared/js/ai/samModel.js
-  var SAM_CACHE = "zinenow-ai-sam-model";
-  var SAM_MODEL = {
-    key: "mobilesam",
-    name: "MobileSAM",
-    kind: "Click-to-select",
-    label: "MobileSAM (Click-to-select)",
-    mb: 44.7,
-    licence: "Apache-2.0",
-    host: "huggingface.co",
-    repo: "huggingface.co/Acly/MobileSAM",
-    author: "Chaoning Zhang et al. (MobileSAM)",
-    homepage: "https://github.com/ChaoningZhang/MobileSAM",
-    openness: "weights",
-    encoderUrl: "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx",
-    encoderMb: 28.2,
-    decoderUrl: "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx",
-    decoderMb: 16.5,
-    about: "Click on a thing and it outlines it. Two files: an image reader (about 28 MB) and a mask maker (about 16.5 MB)."
-  };
-
-  // shared/js/ai/upscaleModel.js
-  var UPSCALE_CACHE = "zinenow-ai-upscale-model";
-  var UPSCALE_MODEL = {
-    key: "realesr-x4v3",
-    name: "Real-ESRGAN general x4v3",
-    kind: "Upscale",
-    label: "Real-ESRGAN x4v3 (Upscale)",
-    mb: 4.9,
-    licence: "BSD-3-Clause",
-    host: "huggingface.co",
-    repo: "huggingface.co/OwlMaster/AllFilesRope",
-    author: "Xintao Wang et al. (Real-ESRGAN)",
-    homepage: "https://github.com/xinntao/Real-ESRGAN",
-    openness: "weights",
-    url: "https://huggingface.co/OwlMaster/AllFilesRope/resolve/main/realesr-general-x4v3.onnx",
-    about: "Enlarges a picture 2 or 4 times and adds believable detail. It works piece by piece, so big pictures are slow."
-  };
-
-  // shared/js/ai/manager.js
-  var CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@" + ORT_VERSION + "/dist/";
-  var SIZES = { model: 28.2, runtimeGpu: 30.4, runtimeCpu: 15.7 };
-  function runtimeUrls(gpu) {
-    return (gpu ? ["ort.all.min.js", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"] : ["ort.all.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]).map((f) => CDN + f);
-  }
-  async function downloadPlan() {
-    const gpu = await gpuUsable();
-    const runtimeMb = gpu ? SIZES.runtimeGpu : SIZES.runtimeCpu;
-    return { gpu, modelMb: SIZES.model, runtimeMb, totalMb: Math.round(SIZES.model + runtimeMb) };
-  }
-  async function aiSaved() {
-    const plan = await downloadPlan();
-    const runtimeSaved = await Promise.all(runtimeUrls(plan.gpu).map(async (u) => {
-      try {
-        return Boolean(await caches.match(u));
-      } catch (e) {
-        return false;
-      }
-    }));
-    return { model: await isModelSaved(DEFAULT_MODEL_URL), runtime: runtimeSaved.every(Boolean) };
-  }
-  async function downloadAi({ onProgress, signal, which = "fill", model = "u2netp" } = {}) {
-    const bg = which === "background", face = which === "face", sam = which === "sam", up = which === "upscale";
-    const plan = await downloadPlan();
-    const saved = up ? await upscaleSaved() : sam ? await samSaved() : face ? await faceSaved() : bg ? await bgSaved(model) : await aiSaved();
-    const modelMb = up ? UPSCALE_MODEL.mb : sam ? SAM_MODEL.mb : face ? FACE_MODEL.mb : bg ? bgModel(model).mb : plan.modelMb;
-    const total = (saved.runtime ? 0 : plan.runtimeMb) + (saved.model ? 0 : modelMb);
-    let doneMb = 0;
-    const report = (extra) => onProgress && onProgress(Math.min(total, doneMb + extra), total);
-    if (!saved.runtime) {
-      for (const url of runtimeUrls(plan.gpu)) {
-        const res = await fetch(url, { signal });
-        if (!res.ok) throw new Error("Couldn't download the AI runtime (HTTP " + res.status + ").");
-        const copy = res.clone();
-        const reader = res.body.getReader();
-        let got = 0;
-        for (; ; ) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          got += value.length;
-          report(got / 1048576);
-        }
-        doneMb += got / 1048576;
-        try {
-          if (!await caches.match(url)) await (await caches.open("zinenow-ai-runtime")).put(url, copy);
-        } catch (e) {
-        }
-      }
-    }
-    if (!saved.model) {
-      if (up) await getModelBytes(UPSCALE_MODEL.url, (got) => report(got / 1048576), signal, UPSCALE_CACHE);
-      else if (sam) {
-        const first = await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) ? 0 : SAM_MODEL.encoderMb;
-        await getModelBytes(SAM_MODEL.encoderUrl, (got) => report(got / 1048576), signal, SAM_CACHE);
-        doneMb += first;
-        await getModelBytes(SAM_MODEL.decoderUrl, (got) => report(got / 1048576), signal, SAM_CACHE);
-      } else if (face) await getModelBytes(FACE_MODEL.url, (got) => report(got / 1048576), signal, FACE_CACHE);
-      else if (bg) await getModelBytes(bgModel(model).url, (got) => report(got / 1048576), signal, BG_CACHE);
-      else await getModelBytes(DEFAULT_MODEL_URL, (got) => report(got / 1048576), signal);
-    }
-    try {
-      if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
-    } catch (e) {
-    }
-    onProgress && onProgress(total, total);
-  }
-  async function bgPlan(key) {
-    const plan = await downloadPlan();
-    const mb = bgModel(key).mb;
-    return { gpu: plan.gpu, modelMb: mb, runtimeMb: plan.runtimeMb, totalMb: Math.round(mb + plan.runtimeMb) };
-  }
-  async function bgSaved(key) {
-    const saved = await aiSaved();
-    return { model: await isModelSaved(bgModel(key).url, BG_CACHE), runtime: saved.runtime };
-  }
-  async function faceSaved() {
-    const saved = await aiSaved();
-    return { model: await isModelSaved(FACE_MODEL.url, FACE_CACHE), runtime: saved.runtime };
-  }
-  async function upscaleSaved() {
-    const saved = await aiSaved();
-    return { model: await isModelSaved(UPSCALE_MODEL.url, UPSCALE_CACHE), runtime: saved.runtime };
-  }
-  async function samSaved() {
-    const saved = await aiSaved();
-    return { model: await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) && await isModelSaved(SAM_MODEL.decoderUrl, SAM_CACHE), runtime: saved.runtime };
-  }
-  async function anyModelSaved(except) {
-    if (except !== "upscale" && await isModelSaved(UPSCALE_MODEL.url, UPSCALE_CACHE)) return true;
-    if (except !== "sam" && (await isModelSaved(SAM_MODEL.encoderUrl, SAM_CACHE) || await isModelSaved(SAM_MODEL.decoderUrl, SAM_CACHE))) return true;
-    if (except !== "face" && await isModelSaved(FACE_MODEL.url, FACE_CACHE)) return true;
-    if (except !== "fill" && await isModelSaved(DEFAULT_MODEL_URL)) return true;
-    for (const m of BG_MODELS) if (m.key !== except && await isModelSaved(m.url, BG_CACHE)) return true;
-    return false;
-  }
-  async function deleteRuntime() {
-    try {
-      for (const name of await caches.keys()) {
-        const cache4 = await caches.open(name);
-        for (const req of await cache4.keys()) if (/onnxruntime-web/.test(req.url)) await cache4.delete(req);
-      }
-    } catch (e) {
-    }
-  }
-  async function deleteBg(key) {
-    releaseBgSession();
-    await forgetModelUrl(bgModel(key).url, BG_CACHE);
-    if (!await anyModelSaved(key)) await deleteRuntime();
-  }
-  async function deleteAi() {
-    releaseSession();
-    await forgetModel();
-    if (!await anyModelSaved("fill")) await deleteRuntime();
-  }
-
   // apps/ZEditor/src/state/useAiModel.js
-  var { useState: useState31, useEffect: useEffect28, useRef: useRef25, useCallback } = React;
+  var { useState: useState32, useEffect: useEffect29, useRef: useRef25, useCallback } = React;
   function useAiModel(which = "fill", modelKey = "u2netp") {
     const bg = which === "background";
-    const [state, setState] = useState31({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
+    const [state, setState] = useState32({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
     const abortRef = useRef25(null);
     const alive = useRef25(true);
-    useEffect28(() => () => {
+    useEffect29(() => () => {
       alive.current = false;
     }, []);
     const set = (patch) => {
@@ -22340,7 +22558,7 @@ ${parts.join("\n")}</g>`);
         set({ phase: "none", error: e && e.message ? e.message : String(e) });
       }
     }, [modelKey]);
-    useEffect28(() => {
+    useEffect29(() => {
       set({ phase: "checking", error: null });
       refresh();
     }, [refresh]);
@@ -22369,10 +22587,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/RemoveBackgroundSection.jsx
-  var { useState: useState32 } = React;
+  var { useState: useState33 } = React;
   var DEFAULT_CUTOFF = 0.1;
   function DecimalBox({ value, onChange, min, max, step, label, disabled }) {
-    const [draft, setDraft] = useState32(null);
+    const [draft, setDraft] = useState33(null);
     return /* @__PURE__ */ React.createElement(
       NumberBox,
       {
@@ -22393,14 +22611,14 @@ ${parts.join("\n")}</g>`);
     );
   }
   function RemoveBackgroundSection({ ann, onRemoveBackground, disabled }) {
-    const [modelKey, setModelKey] = useState32(BG_MODELS[0].key);
+    const [modelKey, setModelKey] = useState33(BG_MODELS[0].key);
     const info = bgModel(modelKey);
     const ai = useAiModel("background", modelKey);
-    const [dialog, setDialog] = useState32(null);
-    const [cutoff, setCutoff] = useState32(DEFAULT_CUTOFF);
-    const [soft, setSoft] = useState32(10);
-    const [busy, setBusy] = useState32("");
-    const [error, setError] = useState32("");
+    const [dialog, setDialog] = useState33(null);
+    const [cutoff, setCutoff] = useState33(DEFAULT_CUTOFF);
+    const [soft, setSoft] = useState33(10);
+    const [busy, setBusy] = useState33("");
+    const [error, setError] = useState33("");
     const ready2 = ai.phase === "ready";
     const run3 = async () => {
       setError("");
@@ -22449,10 +22667,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiFeatures.js
-  var { useState: useState33, useEffect: useEffect29 } = React;
+  var { useState: useState34, useEffect: useEffect30 } = React;
   function useAiFeatures() {
-    const [on, setOn] = useState33(aiFeaturesOn());
-    useEffect29(() => {
+    const [on, setOn] = useState34(aiFeaturesOn());
+    useEffect30(() => {
       const h = (e) => setOn(Boolean(e.detail && e.detail.aiFeatures));
       window.addEventListener("zn-display-prefs", h);
       setOn(aiFeaturesOn());
@@ -22462,7 +22680,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/ImageFormat.jsx
-  var { useState: useState34 } = React;
+  var { useState: useState35 } = React;
   var SHOW_AI_TOOLS_SECTION = false;
   function ImageFormat({ ann, onUpdate, croppingAnnId, onToggleCrop, onFlattenImage, onRemoveBackground, onOpenInAiTools, imageTrace }) {
     const aiOn = useAiFeatures();
@@ -22536,7 +22754,7 @@ ${parts.join("\n")}</g>`);
     ));
   }
   function ImageTraceSection({ ann, imageTrace, disabled }) {
-    const [preset, setPreset] = useState34(DEFAULT_TRACE_PRESET);
+    const [preset, setPreset] = useState35(DEFAULT_TRACE_PRESET);
     const busy = imageTrace.busyId === ann.id;
     return /* @__PURE__ */ React.createElement(
       PanelSection,
@@ -22573,9 +22791,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/ShapeFormat.jsx
-  var { useState: useState35 } = React;
+  var { useState: useState36 } = React;
   function SizeFields({ ann, patch }) {
-    const [keepRatio, setKeepRatio] = useState35(false);
+    const [keepRatio, setKeepRatio] = useState36(false);
     const set = (change) => patch(resizedShape(ann, change, keepRatio));
     return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (px)"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-size-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "W"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.width), onChange: (v) => set({ width: v }), label: "Width (px)" })), /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "H"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.height), onChange: (v) => set({ height: v }), label: "Height (px)" }))), /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: keepRatio, onChange: (e) => setKeepRatio(e.target.checked) }), " Keep proportions"));
   }
@@ -22658,7 +22876,7 @@ ${parts.join("\n")}</g>`);
   function LineFields({ value, onChange }) {
     const s = lineSettings(value);
     const options = LINE_STYLE_OPTIONS[s.lineStyle];
-    const slider = (field, label, min, max, step, current2, suffix) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: field }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", unit(current2), suffix, ")"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "ze-format-slider", min, max, step, value: current2, "aria-label": label, onChange: (e) => onChange({ [field]: Number(e.target.value) }) }));
+    const slider = (field, label, min, max, step, current3, suffix) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: field }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", unit(current3), suffix, ")"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "ze-format-slider", min, max, step, value: current3, "aria-label": label, onChange: (e) => onChange({ [field]: Number(e.target.value) }) }));
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Color"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-format-swatches" }, LINE_COLOR_SWATCHES.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "ze-format-swatch" + (s.color === c ? " active" : ""), style: { backgroundColor: c }, title: c, onClick: () => onChange({ color: c }) })), /* @__PURE__ */ React.createElement(CustomColorInput, { value: s.color, onChange: (c) => onChange({ color: c }) }))), slider("width", "Thickness", LINE_WIDTH_MIN, LINE_WIDTH_MAX, 0.5, s.width, "px"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line style"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line style" }, LINE_STYLES.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineStyle === key ? " active" : ""), "aria-pressed": s.lineStyle === key, onClick: () => onChange({ lineStyle: key }) }, label)))), options.map(([field, label, min, max, step]) => slider(field, label, min, max, step, s[field], "×")), STYLE_HAS_CAP[s.lineStyle] && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Ends"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line ends" }, LINE_CAPS.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineCap === key ? " active" : ""), "aria-pressed": s.lineCap === key, onClick: () => onChange({ lineCap: key }) }, label)))), s.lineStyle !== "solid" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'The "×" settings are in multiples of the thickness, so the pattern keeps its shape when the line is thicker or thinner.'));
   }
 
@@ -22676,26 +22894,26 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState36, useRef: useRef26, useEffect: useEffect30, useMemo: useMemo4 } = React;
+  var { useState: useState37, useRef: useRef26, useEffect: useEffect31, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
-    const [query, setQuery] = useState36(value || "");
-    const [typed, setTyped] = useState36(false);
-    const [open, setOpen] = useState36(false);
-    const [highlight, setHighlight] = useState36(-1);
+    const [query, setQuery] = useState37(value || "");
+    const [typed, setTyped] = useState37(false);
+    const [open, setOpen] = useState37(false);
+    const [highlight, setHighlight] = useState37(-1);
     const previewFromRef = useRef26(null);
     const listRef = useRef26(null);
-    const [status, setStatus] = useState36(null);
-    const [loadingFonts, setLoadingFonts] = useState36(false);
+    const [status, setStatus] = useState37(null);
+    const [loadingFonts, setLoadingFonts] = useState37(false);
     const containerRef = useRef26(null);
     const uploadInputRef = useRef26(null);
-    const [localFamilies, setLocalFamilies] = useState36(() => /* @__PURE__ */ new Set());
-    useEffect30(() => {
+    const [localFamilies, setLocalFamilies] = useState37(() => /* @__PURE__ */ new Set());
+    useEffect31(() => {
       if (previewFromRef.current === null) {
         setQuery(value || "");
         setTyped(false);
       }
     }, [value]);
-    useEffect30(() => {
+    useEffect31(() => {
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) {
           cancelPreview();
@@ -22709,7 +22927,7 @@ ${parts.join("\n")}</g>`);
       if (!q) return fontOptions;
       return fontOptions.filter((f) => f.toLowerCase().includes(q) || isOnDemandFont(f) && ON_DEMAND_FONTS.find((d) => d.family === f).zh.includes(q));
     }, [fontOptions, query, typed]);
-    useEffect30(() => {
+    useEffect31(() => {
       if (!open || highlight < 0 || !listRef.current) return;
       const item = listRef.current.children[highlight];
       if (item) item.scrollIntoView({ block: "nearest" });
@@ -22876,10 +23094,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPhotoFill.jsx
-  var { useState: useState37, useRef: useRef27 } = React;
+  var { useState: useState38, useRef: useRef27 } = React;
   function TextPhotoFill({ ann, patch }) {
     const inputRef = useRef27(null);
-    const [error, setError] = useState37(null);
+    const [error, setError] = useState38(null);
     const hasPhoto = Boolean(ann.fillSrc);
     async function handleChosen(e) {
       const file = e.target.files && e.target.files[0];
@@ -22910,10 +23128,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPlaceholder.jsx
-  var { useState: useState38 } = React;
+  var { useState: useState39 } = React;
   function TextPlaceholder({ ann, patch }) {
-    const [kind, setKind] = useState38("latin");
-    const [count, setCount] = useState38(3);
+    const [kind, setKind] = useState39("latin");
+    const [count, setCount] = useState39(3);
     const text = ann.text || "";
     const replace = () => patch({ text: placeholderText(kind, count), colorRuns: void 0 });
     const append = () => patch({ text: (text && !text.endsWith("\n") ? text + "\n" : text) + placeholderText(kind, count) });
@@ -22944,7 +23162,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextSpans.jsx
-  var { useState: useState39 } = React;
+  var { useState: useState40 } = React;
   var ALIGNS = [
     { key: "left", label: "Align left", path: "M4 6h16M4 12h10M4 18h13" },
     { key: "center", label: "Align center", path: "M4 6h16M7 12h10M5.5 18h13" },
@@ -22952,7 +23170,7 @@ ${parts.join("\n")}</g>`);
     { key: "justify", label: "Justify", path: "M4 6h16M4 12h16M4 18h16" }
   ];
   function TextSpans({ ann, patch, fontOptions, setFontOptions }) {
-    const [message, setMessage] = useState39(null);
+    const [message, setMessage] = useState40(null);
     const keepFocus = (e) => e.preventDefault();
     const text = ann.text || "";
     const runs = ann.colorRuns;
@@ -22970,12 +23188,12 @@ ${parts.join("\n")}</g>`);
       const sel = selection(false);
       if (sel) patch({ colorRuns: setRunProps(runs, sel.start, sel.end, props) });
     };
-    const current2 = (key) => {
+    const current3 = (key) => {
       const { annId, start } = textSelectionStore;
       const run3 = annId === ann.id ? runAt(runs, start) : null;
       return run3 && run3[key] != null ? run3[key] : ann[key];
     };
-    const toggle = (key) => setProps({ [key]: !current2(key) });
+    const toggle = (key) => setProps({ [key]: !current3(key) });
     const strikeNow = () => {
       const { annId, start } = textSelectionStore;
       const run3 = annId === ann.id ? runAt(runs, start) : null;
@@ -22989,7 +23207,7 @@ ${parts.join("\n")}</g>`);
       if (to < 0) to = text.length;
       patch({ colorRuns: setRunProps(runs, from, Math.max(to, from + 1), { align }) });
     }
-    const [sizeDraft, setSizeDraft] = useState39(null);
+    const [sizeDraft, setSizeDraft] = useState40(null);
     function applySize() {
       if (sizeDraft == null) return;
       const pt = Number(sizeDraft);
@@ -22997,7 +23215,7 @@ ${parts.join("\n")}</g>`);
       if (pt > 0) setProps({ fontSize: Math.round(ptToPx(pt) * 1e3) / 1e3 });
     }
     const count = (runs || []).reduce((total, run3) => total + run3.end - run3.start, 0);
-    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Font"), /* @__PURE__ */ React.createElement(FontCombobox, { fontOptions, setFontOptions, value: current2("fontFamily"), onChange: (v) => setProps({ fontFamily: v }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-inline" }, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Font"), /* @__PURE__ */ React.createElement(FontCombobox, { fontOptions, setFontOptions, value: current3("fontFamily"), onChange: (v) => setProps({ fontFamily: v }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-inline" }, /* @__PURE__ */ React.createElement(
       NumberBox,
       {
         className: "ze-format-number",
@@ -23006,7 +23224,7 @@ ${parts.join("\n")}</g>`);
         step: "0.5",
         "aria-label": "Size of the selected letters (pt)",
         title: "Size of the selected letters (pt). Press Enter or leave the box to apply.",
-        value: sizeDraft != null ? sizeDraft : Math.round(pxToPt(current2("fontSize") || 16) * 10) / 10,
+        value: sizeDraft != null ? sizeDraft : Math.round(pxToPt(current3("fontSize") || 16) * 10) / 10,
         onChange: (e) => setSizeDraft(e.target.value),
         onKeyDown: (e) => {
           if (e.key === "Enter") applySize();
@@ -23023,11 +23241,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextStyles.jsx
-  var { useState: useState40 } = React;
+  var { useState: useState41 } = React;
   function TextStyles({ ann, patch, textStyles, onSaveStyle, onDeleteStyle, styleActions }) {
-    const [name, setName] = useState40("");
-    const [basedOn, setBasedOn] = useState40("");
-    const [message, setMessage] = useState40(null);
+    const [name, setName] = useState41("");
+    const [basedOn, setBasedOn] = useState41("");
+    const [message, setMessage] = useState41(null);
     const linkedName = ann.styleName || null;
     const linkedStyle = linkedName ? textStyles.find((s) => s.name === linkedName) : null;
     const overrideCount = (ann.styleOverrides || []).length;
@@ -23229,7 +23447,7 @@ ${parts.join("\n")}</g>`);
     const cutNeedsAi = settings.action === "cut" && leaves === "surround" && (!chosen || useAi && ai.phase !== "ready");
     const needsLayer = fromLayer && !targetLayer;
     const fillMode = settings.mode === "fill";
-    const radio = (name, value, label, current2, onPick, hint, disabled) => /* @__PURE__ */ React.createElement("label", { className: "ze-format-radio", key: value }, /* @__PURE__ */ React.createElement("input", { type: "radio", name, checked: current2 === value, disabled, onChange: () => onPick(value) }), /* @__PURE__ */ React.createElement("span", null, label), hint && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, hint));
+    const radio = (name, value, label, current3, onPick, hint, disabled) => /* @__PURE__ */ React.createElement("label", { className: "ze-format-radio", key: value }, /* @__PURE__ */ React.createElement("input", { type: "radio", name, checked: current3 === value, disabled, onChange: () => onPick(value) }), /* @__PURE__ */ React.createElement("span", null, label), hint && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, hint));
     const layerName2 = targetLayer ? targetLayer.name || (targetLayer.type === "text" ? "Text" : targetLayer.type === "rect" ? "Shape" : targetLayer.type === "stroke" ? "Drawing" : targetLayer.type === "trace" ? "Vectorized" : "Image") : null;
     const ready2 = Boolean(marquee && isUsableMarquee(marquee.region));
     const polygon = settings.shape === "polygon";
@@ -23418,11 +23636,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState41, useRef: useRef28, useEffect: useEffect31, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState42, useRef: useRef28, useEffect: useEffect32, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
-    const [open, setOpen] = useState41(false);
+    const [open, setOpen] = useState42(false);
     const containerRef = useRef28(null);
-    useEffect31(() => {
+    useEffect32(() => {
       if (!open) return;
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
@@ -23493,16 +23711,16 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState42, useEffect: useEffect32, useRef: useRef29 } = React;
+  var { useState: useState43, useEffect: useEffect33, useRef: useRef29 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
   var More = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "13", height: "13", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "5", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "19", r: "1.9" }));
   function GuideGroups({ guides, unit: unit2 }) {
-    const [menu, setMenu] = useState42(null);
-    const [folded, setFolded] = useState42({});
+    const [menu, setMenu] = useState43(null);
+    const [folded, setFolded] = useState43({});
     const menuRef = useRef29(null);
-    useEffect32(() => {
+    useEffect33(() => {
       if (!menu) return void 0;
       const close = (e) => {
         if (!menuRef.current || !menuRef.current.contains(e.target)) setMenu(null);
@@ -23609,7 +23827,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState43, useRef: useRef30, useEffect: useEffect33 } = React;
+  var { useState: useState44, useRef: useRef30, useEffect: useEffect34 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -23631,19 +23849,19 @@ ${parts.join("\n")}</g>`);
     return blocks;
   }
   var collapsedGroups = /* @__PURE__ */ new Set();
-  function RenameInput({ current: current2, onDone }) {
+  function RenameInput({ current: current3, onDone }) {
     return /* @__PURE__ */ React.createElement(
       "input",
       {
         className: "ze-layer-name-input",
-        defaultValue: current2,
+        defaultValue: current3,
         autoFocus: true,
         spellCheck: "false",
         onFocus: (e) => e.target.select(),
         onClick: (e) => e.stopPropagation(),
         onBlur: (e) => onDone(e.target.value),
         onKeyDown: (e) => {
-          if (e.key === "Escape") e.target.value = current2;
+          if (e.key === "Escape") e.target.value = current3;
           if (e.key === "Enter" || e.key === "Escape") e.target.blur();
         }
       }
@@ -23675,17 +23893,17 @@ ${parts.join("\n")}</g>`);
     } })), /* @__PURE__ */ React.createElement("div", { className: "ze-layers-look-row" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Opacity"), /* @__PURE__ */ React.createElement(SliderNumberInput, { min: OPACITY_CONTROL.min, max: OPACITY_CONTROL.max, value: opacity, onChange: (v) => onSetLook({ opacity: v }) })));
   }
   function LayersPanel({ position, onMove, size, onResize, onSetLook, onMinimize, onClose, annotations, selectedIds, onSelect, onGroup, onUngroup, onDelete, onToggleFlag, onRename, onReorder, onRenameGroup, onSetGroupFlag, onToggleClip, onClip, onRelease, onExportGroup, onImportGroup, dataAvailable, onSetDataBlock, onSelectRange, onUpdateLayer, guides, rulerUnit }) {
-    const [renamingId, setRenamingId] = useState43(null);
-    const [menuOpen, setMenuOpen] = useState43(false);
+    const [renamingId, setRenamingId] = useState44(null);
+    const [menuOpen, setMenuOpen] = useState44(false);
     const menuRef = useRef30(null);
-    const [dropInfo, setDropInfo] = useState43(null);
-    const [, setCollapseTick] = useState43(0);
+    const [dropInfo, setDropInfo] = useState44(null);
+    const [, setCollapseTick] = useState44(0);
     const dragIdRef = useRef30(null);
     const listRef = useRef30(null);
     const panelRef = useRef30(null);
     const headRef = useRef30(null);
     const topFirst = annotations.slice().reverse();
-    const [colorEdit, setColorEdit] = useState43(null);
+    const [colorEdit, setColorEdit] = useState44(null);
     const colorProp = (a) => a.type === "rect" ? (a.fillType || "solid") === "solid" ? "fillColor" : null : a.type === "text" || a.type === "stroke" ? "color" : null;
     const colorOf = (a) => a && colorProp(a) ? a[colorProp(a)] || (a.type === "rect" ? "#d9d9d9" : "#1a1a1a") : null;
     const colorEditAnn = colorEdit ? annotations.find((a) => a.id === colorEdit.id) : null;
@@ -23705,9 +23923,9 @@ ${parts.join("\n")}</g>`);
     const canUngroup = annotations.some((a) => a.groupId && selectedIds.includes(a.id));
     const canClip = clipTargets(annotations, selectedIds).length > 0;
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
-    const [rowMenu, setRowMenu] = useState43(null);
+    const [rowMenu, setRowMenu] = useState44(null);
     const rowMenuRef = useRef30(null);
-    useEffect33(() => {
+    useEffect34(() => {
       if (!menuOpen && !rowMenu) return;
       const close = () => {
         setMenuOpen(false);
@@ -23757,7 +23975,7 @@ ${parts.join("\n")}</g>`);
         y: Math.max(0, Math.min(y, window.innerHeight - headRef.current.offsetHeight))
       };
     }
-    useEffect33(() => {
+    useEffect34(() => {
       if (!position) return;
       const keepInView = () => {
         const next = inView(position.x, position.y);
@@ -23802,7 +24020,7 @@ ${parts.join("\n")}</g>`);
       handle.addEventListener("pointerup", up);
       handle.addEventListener("pointercancel", up);
     }
-    useEffect33(() => {
+    useEffect34(() => {
       const row = listRef.current && listRef.current.querySelector(".ze-layer-row.is-selected");
       if (row) row.scrollIntoView({ block: "nearest" });
     }, [selectedIds[0]]);
@@ -24193,7 +24411,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState44, useEffect: useEffect34, useRef: useRef32 } = React;
+  var { useState: useState45, useEffect: useEffect35, useRef: useRef32 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -24201,21 +24419,21 @@ ${parts.join("\n")}</g>`);
   var needsLive = (p) => p.annotations && p.annotations.length > 0 || filterOn(p.filter);
   var revokeLater = (url) => setTimeout(() => URL.revokeObjectURL(url), 1500);
   function useLiveThumbs(pages, selectedKey) {
-    const [urls, setUrls] = useState44({});
+    const [urls, setUrls] = useState45({});
     const urlsRef = useRef32({});
     const madeFrom = useRef32(/* @__PURE__ */ new Map());
     const baseCache = useRef32(null);
     const latest = useRef32({ pages, selectedKey });
-    const timer3 = useRef32(0);
+    const timer6 = useRef32(0);
     const running = useRef32(false);
     const lastEnd = useRef32(0);
     const lastMs = useRef32(0);
     const alive = useRef32(true);
-    const [on, setOn] = useState44(() => !document.documentElement.classList.contains("ze-static-thumbs"));
+    const [on, setOn] = useState45(() => !document.documentElement.classList.contains("ze-static-thumbs"));
     const onRef = useRef32(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
-    useEffect34(() => {
+    useEffect35(() => {
       const listener = (e) => setOn(!(e.detail && e.detail.staticThumbs));
       window.addEventListener("zn-display-prefs", listener);
       return () => window.removeEventListener("zn-display-prefs", listener);
@@ -24248,15 +24466,15 @@ ${parts.join("\n")}</g>`);
       return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
     function schedule() {
-      if (running.current || timer3.current || !alive.current) return;
+      if (running.current || timer6.current || !alive.current) return;
       const p = nextStale();
       if (!p) return;
       const edited = p.key === latest.current.selectedKey;
       const gap = edited ? Math.max(SELECTED_GAP_MS, lastMs.current * SLOW_FACTOR) : Math.max(OTHER_GAP_MS, lastMs.current);
-      timer3.current = setTimeout(run3, Math.max(0, lastEnd.current + gap - performance.now()));
+      timer6.current = setTimeout(run3, Math.max(0, lastEnd.current + gap - performance.now()));
     }
     async function run3() {
-      timer3.current = 0;
+      timer6.current = 0;
       const p = nextStale();
       if (!p || !alive.current) return;
       running.current = true;
@@ -24280,7 +24498,7 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }
-    useEffect34(() => {
+    useEffect35(() => {
       const wanted = new Set(on ? pages.filter(needsLive).map((p) => p.key) : []);
       let next = null;
       for (const k of Object.keys(urlsRef.current)) {
@@ -24296,11 +24514,11 @@ ${parts.join("\n")}</g>`);
       }
       schedule();
     }, [pages, selectedKey, on]);
-    useEffect34(() => {
+    useEffect35(() => {
       alive.current = true;
       return () => {
         alive.current = false;
-        clearTimeout(timer3.current);
+        clearTimeout(timer6.current);
         for (const url of Object.values(urlsRef.current)) URL.revokeObjectURL(url);
       };
     }, []);
@@ -24331,13 +24549,13 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/ThumbMenu.jsx
-  var { useState: useState45, useRef: useRef33, useEffect: useEffect35 } = React;
+  var { useState: useState46, useRef: useRef33, useEffect: useEffect36 } = React;
   function ThumbMenu({ idx, onDuplicate, onDownloadImage }) {
-    const [at, setAt] = useState45(null);
+    const [at, setAt] = useState46(null);
     const buttonRef = useRef33(null);
     const menuRef = useRef33(null);
     const close = () => setAt(null);
-    useEffect35(() => {
+    useEffect36(() => {
       if (!at) return;
       const away = (e) => {
         if (!(menuRef.current && menuRef.current.contains(e.target)) && !(buttonRef.current && buttonRef.current.contains(e.target))) close();
@@ -24460,7 +24678,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState46, useRef: useRef34, useEffect: useEffect36 } = React;
+  var { useState: useState47, useRef: useRef34, useEffect: useEffect37 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -24473,7 +24691,7 @@ ${parts.join("\n")}</g>`);
     const bodyRef = useRef34(null);
     const scrollDirRef = useRef34(0);
     const rafRef = useRef34(null);
-    const [dragOverInfo, setDragOverInfo] = useState46(null);
+    const [dragOverInfo, setDragOverInfo] = useState47(null);
     function startAutoScroll() {
       if (rafRef.current) return;
       const step = () => {
@@ -24492,7 +24710,7 @@ ${parts.join("\n")}</g>`);
       }
       scrollDirRef.current = 0;
     }
-    useEffect36(() => stopAutoScroll, []);
+    useEffect37(() => stopAutoScroll, []);
     function handleContainerDragOver(e) {
       const el = bodyRef.current;
       if (!el) return;
@@ -24628,25 +24846,25 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/TouchBar.jsx
-  var { useState: useState47, useEffect: useEffect37 } = React;
+  var { useState: useState48, useEffect: useEffect38 } = React;
   function pressKey(key, mods) {
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
   var Icon = ({ children }) => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, children);
   function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen }) {
-    const [shift, setShift] = useState47(false);
-    const [alt, setAlt] = useState47(false);
-    const [ctrl, setCtrl] = useState47(false);
-    useEffect37(() => {
+    const [shift, setShift] = useState48(false);
+    const [alt, setAlt] = useState48(false);
+    const [ctrl, setCtrl] = useState48(false);
+    useEffect38(() => {
       setTouchModifier("shift", shift);
     }, [shift]);
-    useEffect37(() => {
+    useEffect38(() => {
       setTouchModifier("alt", alt);
     }, [alt]);
-    useEffect37(() => {
+    useEffect38(() => {
       setTouchModifier("ctrl", ctrl);
     }, [ctrl]);
-    useEffect37(() => () => {
+    useEffect38(() => () => {
       setTouchModifier("shift", false);
       setTouchModifier("alt", false);
       setTouchModifier("ctrl", false);
@@ -24739,8 +24957,8 @@ ${parts.join("\n")}</g>`);
     return [...groups.values()];
   }
   function safeFileName(text, fallback) {
-    const safe = String(text || "").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 120).trim();
-    return safe || fallback;
+    const safe2 = String(text || "").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 120).trim();
+    return safe2 || fallback;
   }
   function recordFileNames(groups, pattern, lang) {
     const used = /* @__PURE__ */ new Set();
@@ -24772,7 +24990,7 @@ ${parts.join("\n")}</g>`);
     const enc = new TextEncoder();
     const dosTime = date.getHours() << 11 | date.getMinutes() << 5 | date.getSeconds() >> 1;
     const dosDate = Math.max(0, date.getFullYear() - 1980) << 9 | date.getMonth() + 1 << 5 | date.getDate();
-    const parts = [], central = [];
+    const parts2 = [], central = [];
     let offset = 0;
     for (const file of files) {
       const name = enc.encode(file.name), crc = crc32(file.data), size = file.data.length;
@@ -24788,7 +25006,7 @@ ${parts.join("\n")}</g>`);
       local.setUint32(22, size, true);
       local.setUint16(26, name.length, true);
       local.setUint16(28, 0, true);
-      parts.push(new Uint8Array(local.buffer), name, file.data);
+      parts2.push(new Uint8Array(local.buffer), name, file.data);
       const entry = new DataView(new ArrayBuffer(46));
       entry.setUint32(0, 33639248, true);
       entry.setUint16(4, 20, true);
@@ -24812,7 +25030,7 @@ ${parts.join("\n")}</g>`);
     end.setUint16(10, files.length, true);
     end.setUint32(12, centralSize, true);
     end.setUint32(16, offset, true);
-    const all = [...parts, ...central, new Uint8Array(end.buffer)];
+    const all = [...parts2, ...central, new Uint8Array(end.buffer)];
     const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
     let at = 0;
     for (const p of all) {
@@ -25463,32 +25681,32 @@ ${parts.join("\n")}</g>`);
   var isFlowBox = (a) => a.type === "text" && a.flowText;
   var flowBoxOf = (annotations) => (annotations || []).find(isFlowBox) || null;
   function splitFlowText(text, fits, maxPages = MAX_FLOW_PAGES) {
-    const parts = [];
+    const parts2 = [];
     let rest = text, cut = false;
-    while (parts.length < maxPages) {
-      const n = fits(parts.length, rest);
+    while (parts2.length < maxPages) {
+      const n = fits(parts2.length, rest);
       if (n >= rest.length) {
-        parts.push(rest);
-        return { parts, cut };
+        parts2.push(rest);
+        return { parts: parts2, cut };
       }
       if (n <= 0) {
-        parts.push(rest);
-        return { parts, cut: true };
+        parts2.push(rest);
+        return { parts: parts2, cut: true };
       }
-      parts.push(rest.slice(0, n).replace(/\s+$/, ""));
+      parts2.push(rest.slice(0, n).replace(/\s+$/, ""));
       rest = rest.slice(n).replace(/^[ \t]*\n?/, "").replace(/^\s+/, "");
-      if (!rest) return { parts, cut };
+      if (!rest) return { parts: parts2, cut };
     }
-    parts[parts.length - 1] += rest;
-    return { parts, cut: true };
+    parts2[parts2.length - 1] += rest;
+    return { parts: parts2, cut: true };
   }
   function planFlowPages(records, first, next, fit, lang) {
     const firstBox = flowBoxOf(first), nextBox = next && flowBoxOf(next) || firstBox;
     const plans = [];
     records.forEach((record, i) => {
       const full = firstBox ? fillTemplate(firstBox.text || "", record, { lang }).text : "";
-      const { parts } = splitFlowText(full, (k, rest) => fit(k === 0 ? firstBox : nextBox, rest));
-      parts.forEach((part, k) => plans.push({ record, recordNo: i + 1, pageInGroup: k + 1, pagesInGroup: parts.length, design: k === 0 ? "first" : "continuation", flowText: part }));
+      const { parts: parts2 } = splitFlowText(full, (k, rest) => fit(k === 0 ? firstBox : nextBox, rest));
+      parts2.forEach((part, k) => plans.push({ record, recordNo: i + 1, pageInGroup: k + 1, pagesInGroup: parts2.length, design: k === 0 ? "first" : "continuation", flowText: part }));
     });
     return plans;
   }
@@ -25644,11 +25862,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect38, useMemo: useMemo5, useRef: useRef35, useState: useState48 } = React;
+  var { useDeferredValue, useEffect: useEffect39, useMemo: useMemo5, useRef: useRef35, useState: useState49 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
-    const [recordNo, setRecordNo] = useState48(0);
-    const [message, setMessage] = useState48("");
+    const [recordNo, setRecordNo] = useState49(0);
+    const [message, setMessage] = useState49("");
     const parsed = useMemo5(() => view.dataSource ? parseCsv(view.dataSource.text) : null, [view.dataSource]);
     const fileHeaders = parsed ? parsed.headers : [];
     const idColumn = fileHeaders.find((h) => h.trim().toLowerCase() === "id") || null;
@@ -25661,8 +25879,8 @@ ${parts.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
-    const [logoTick, setLogoTick] = useState48(0);
-    useEffect38(() => {
+    const [logoTick, setLogoTick] = useState49(0);
+    useEffect39(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
       if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
@@ -25894,7 +26112,7 @@ ${parts.join("\n")}</g>`);
     const exportGroups = useMemo5(() => templatePage ? recordGroups(pages, templatePage.key) : [], [pages, templatePage && templatePage.key]);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
-    const [exporting, setExporting] = useState48(false);
+    const [exporting, setExporting] = useState49(false);
     async function exportRecords(target) {
       if (!exportGroups.length || exporting) return;
       setExporting(true);
@@ -26408,9 +26626,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect39 } = React;
+  var { useEffect: useEffect40 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect39(() => {
+    useEffect40(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -26428,10 +26646,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
-  var { useState: useState49 } = React;
+  var { useState: useState50 } = React;
   var SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
   function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onAdd, onRemove }) {
-    const [draft, setDraft] = useState49(null);
+    const [draft, setDraft] = useState50(null);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
@@ -26488,7 +26706,7 @@ ${parts.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef36, useState: useState50 } = React;
+  var { useRef: useRef36, useState: useState51 } = React;
   var SHOW_GRID_HELPER = false;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
@@ -26525,23 +26743,23 @@ ${parts.join("\n")}</g>`);
       }
       if (v === "sheet") merge.chooseSheet("name-card");
     }
-    const [fileOpen, setFileOpen] = useState50(false);
-    const [tab, setTab] = useState50(view.dataAdvanced ? "advanced" : "basic");
+    const [fileOpen, setFileOpen] = useState51(false);
+    const [tab, setTab] = useState51(view.dataAdvanced ? "advanced" : "basic");
     const chooseTab = (t) => {
       setTab(t);
       view.setDataAdvanced(t === "advanced");
     };
-    const [pasting, setPasting] = useState50(false);
-    const [pasted, setPasted] = useState50("");
-    const [range, setRange] = useState50({ from: "", to: "" });
-    const [hideTemplate, setHideTemplate] = useState50(true);
-    const [confirming, setConfirming] = useState50(false);
-    const [exportOpen, setExportOpen] = useState50(false);
-    const [workbook, setWorkbook] = useState50(null);
-    const [grid, setGrid] = useState50({ cols: 2, rows: 5, gap: 0, preset: "" });
+    const [pasting, setPasting] = useState51(false);
+    const [pasted, setPasted] = useState51("");
+    const [range, setRange] = useState51({ from: "", to: "" });
+    const [hideTemplate, setHideTemplate] = useState51(true);
+    const [confirming, setConfirming] = useState51(false);
+    const [exportOpen, setExportOpen] = useState51(false);
+    const [workbook, setWorkbook] = useState51(null);
+    const [grid, setGrid] = useState51({ cols: 2, rows: 5, gap: 0, preset: "" });
     const panelRef = useRef36(null), headRef = useRef36(null);
-    const [position, setPositionState] = useState50(rememberedPlace.position);
-    const [size, setSizeState] = useState50(rememberedPlace.size);
+    const [position, setPositionState] = useState51(rememberedPlace.position);
+    const [size, setSizeState] = useState51(rememberedPlace.size);
     const setPosition = (v) => {
       rememberedPlace.position = v;
       setPositionState(v);
@@ -26690,15 +26908,15 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState51 } = React;
+  var { useState: useState52 } = React;
   function PageSizeSettings({ page, onApply }) {
-    const current2 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState51("custom");
-    const [landscape, setLandscape] = useState51(current2.width > current2.height);
-    const [wText, setWText] = useState51(String(current2.width));
-    const [hText, setHText] = useState51(String(current2.height));
+    const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
+    const [presetKey, setPresetKey] = useState52("custom");
+    const [landscape, setLandscape] = useState52(current3.width > current3.height);
+    const [wText, setWText] = useState52(String(current3.width));
+    const [hText, setHText] = useState52(String(current3.height));
     const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
-    const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current2.width), height: cleanSizeMm(hText, current2.height) };
+    const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
     const choose = (key) => {
       setPresetKey(key);
       const chosen = PAGE_SIZE_PRESETS.find((p) => p.key === key);
@@ -26713,9 +26931,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState52 } = React;
+  var { useState: useState53 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState52(String(currentMm || 0));
+    const [text, setText] = useState53(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -26792,9 +27010,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState53 } = React;
+  var { useState: useState54 } = React;
   function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState53(null);
+    const [customizing, setCustomizing] = useState54(null);
     const active = rows.find((r) => r.key === customizing);
     if (active) {
       return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
@@ -26814,7 +27032,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "ed96860"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "04238f4"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -26907,13 +27125,13 @@ ${parts.join("\n")}</g>`);
             key: "pageNumbers",
             label: "Page Numbers",
             checked: view.pageNumbers.on,
-            onToggle: (on) => view.setPageNumbers((current2) => ({ ...current2, on })),
+            onToggle: (on) => view.setPageNumbers((current3) => ({ ...current3, on })),
             settings: /* @__PURE__ */ React.createElement(
               PageNumbersSettings,
               {
                 settings: view.pageNumbers,
                 pageCount: pages.length,
-                onChange: (patch) => view.setPageNumbers((current2) => ({ ...current2, ...patch }))
+                onChange: (patch) => view.setPageNumbers((current3) => ({ ...current3, ...patch }))
               }
             )
           },
@@ -26995,6 +27213,14 @@ ${parts.join("\n")}</g>`);
         label: "Restore backup…",
         onClick: project.openBackups,
         hint: "A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"
+      }
+    ), /* @__PURE__ */ React.createElement(
+      MenuItem,
+      {
+        close,
+        label: "Downloaded files…",
+        onClick: dialogs.openDownloads,
+        hint: "See the AI models and Chinese fonts downloaded to this device, how much space they use, and delete them"
       }
     ), /* @__PURE__ */ React.createElement(
       MenuItem,
@@ -27199,7 +27425,7 @@ ${parts.join("\n")}</g>`);
       },
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
-    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || exporter.textWarning);
+    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || exporter.textWarning);
     useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
@@ -27454,7 +27680,7 @@ ${parts.join("\n")}</g>`);
         onOpenPdf: files.handleLoadClick,
         onClose: () => setWelcomeDismissed(true)
       }
-    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(DownloadedFilesDialog, { open: dialogs.downloadsOpen, onClose: dialogs.closeDownloads }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
         step: dialogs.confirmAction ? dialogs.confirmStep : 0,
