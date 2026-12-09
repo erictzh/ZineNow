@@ -20,7 +20,7 @@ function parseStyle(style) {
 }
 
 // Fonts that ship with the app (SIL OFL), so their text can be real text without the user uploading anything.
-const BUILT_IN = { inter: "Inter" };
+const BUILT_IN = { inter: "Inter", gelasio: "Gelasio", cousine: "Cousine", "comic neue": "ComicNeue", anton: "Anton" };
 async function builtInBytes(family, bold, italic) {
   const name = BUILT_IN[(family || "").toLowerCase()];
   if (!name) return null;
