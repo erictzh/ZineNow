@@ -67,3 +67,10 @@
 .ze-data-file-btn span { flex: 0 0 auto; white-space: nowrap; color: var(--ui-fg-muted); }
 .ze-data-rowtick { padding: 12px 12px 0; }
 .ze-data-rowtick + .ze-data-rowtable { padding-top: 8px; }
+
+/* Project > Restore backup…: one row per kept copy, its name and when, and an Open button. */
+.ze-backup-list { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ze-backup-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.ze-backup-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ze-backup-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ze-backup-text span { font-size: 11px; color: var(--ui-fg-muted); }
