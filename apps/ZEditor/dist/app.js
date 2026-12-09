@@ -24971,6 +24971,33 @@ ${parts2.join("\n")}</g>`);
     });
   }
 
+  // apps/ZEditor/src/model/dataMerge/exportPlan.js
+  function partRanges(count, perPart) {
+    const size = Math.max(1, Math.floor(perPart) || 1);
+    const parts2 = [];
+    for (let from = 0; from < count; from += size) parts2.push({ from, to: Math.min(count, from + size) });
+    return parts2;
+  }
+  function partFileName(title2, kind, part, total, ext) {
+    const pad2 = String(total).length;
+    return `${title2} - ${kind} ${String(part).padStart(pad2, "0")} of ${total}${ext}`;
+  }
+  function pictureNames(pdfName, pageCount, ext) {
+    const stem = pdfName.replace(/\.pdf$/i, "");
+    if (pageCount <= 1) return [stem + ext];
+    return Array.from({ length: pageCount }, (_, i) => `${stem} p${i + 1}${ext}`);
+  }
+  function startPartOf(value, total) {
+    const n = Math.floor(Number(value));
+    return Number.isFinite(n) && n >= 1 && n <= total ? n : 1;
+  }
+  function timeLeftText(done, total, elapsedMs) {
+    if (done < 2 || elapsedMs <= 0 || done >= total) return null;
+    const sec = Math.round(elapsedMs / done * (total - done) / 1e3);
+    if (sec < 90) return "about " + Math.max(10, Math.round(sec / 10) * 10) + " s left";
+    return "about " + Math.round(sec / 60) + " min left";
+  }
+
   // apps/ZEditor/src/io/zipWriter.js
   var crcTable = null;
   function crc32(bytes2) {
@@ -25038,6 +25065,59 @@ ${parts2.join("\n")}</g>`);
       at += p.length;
     }
     return out;
+  }
+
+  // apps/ZEditor/src/io/recordExport.js
+  var pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function exportRecordFiles({ groups, names, format, target, folder, perZip, startPart, title: title2, io }) {
+    const ext = format === "pdf" ? ".pdf" : format === "png" ? ".png" : ".jpg";
+    const parts2 = target === "zip" ? partRanges(groups.length, perZip) : [{ from: 0, to: groups.length }];
+    const first = target === "zip" ? startPartOf(startPart, parts2.length) : 1;
+    const started = Date.now();
+    let made = 0;
+    for (let p = first - 1; p < parts2.length; p++) {
+      const files = [];
+      for (let i = parts2[p].from; i < parts2[p].to; i++) {
+        if (io.cancelled()) return { made, stoppedAtPart: target === "zip" ? p + 1 : null, total: parts2.length };
+        const left = timeLeftText(made, groups.length - parts2[first - 1].from, Date.now() - started);
+        io.say(`Record ${i + 1} of ${groups.length}` + (parts2.length > 1 ? ` (part ${p + 1} of ${parts2.length})` : "") + (left ? " · " + left : "") + "…");
+        const out = [];
+        if (format === "pdf") out.push({ name: names[i], data: new Uint8Array(await io.pdfFor(groups[i])) });
+        else {
+          const pics = pictureNames(names[i], groups[i].pageIndices.length, ext);
+          for (let k = 0; k < pics.length; k++) out.push({ name: pics[k], data: new Uint8Array(await (await io.imageFor(groups[i].pageIndices[k], format)).arrayBuffer()) });
+        }
+        for (const f of out) {
+          if (target === "folder") await io.writeToFolder(folder, f.name, new Blob([f.data]));
+          else files.push(f);
+        }
+        made++;
+      }
+      if (target === "zip") {
+        io.say(`Saving part ${p + 1} of ${parts2.length}…`);
+        const saved = await io.saveZip(makeZip(files), partFileName(title2, "records", p + 1, parts2.length, ".zip"));
+        if (saved === "cancelled") return { made, stoppedAtPart: p + 1, total: parts2.length };
+        files.length = 0;
+        await pause(300);
+      }
+    }
+    return { made, stoppedAtPart: null, total: parts2.length };
+  }
+  async function exportPrintPdfs({ groups, perFile, startPart, title: title2, folder, io }) {
+    const parts2 = partRanges(groups.length, perFile);
+    const first = startPartOf(startPart, parts2.length);
+    let made = 0;
+    for (let p = first - 1; p < parts2.length; p++) {
+      if (io.cancelled()) return { made, stoppedAtPart: p + 1, total: parts2.length };
+      io.say(`Building print PDF ${p + 1} of ${parts2.length} (records ${parts2[p].from + 1}–${parts2[p].to})…`);
+      const pageIndices = groups.slice(parts2[p].from, parts2[p].to).flatMap((g) => g.pageIndices);
+      const bytes2 = await io.pdfForPages(pageIndices);
+      const saved = await io.saveFile(bytes2, partFileName(title2, "print", p + 1, parts2.length, ".pdf"), folder);
+      if (saved === "cancelled") return { made, stoppedAtPart: p + 1, total: parts2.length };
+      made++;
+      await pause(300);
+    }
+    return { made, stoppedAtPart: null, total: parts2.length };
   }
 
   // apps/ZEditor/src/io/dataPhotos.js
@@ -26113,9 +26193,23 @@ ${parts2.join("\n")}</g>`);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
     const [exporting, setExporting] = useState49(false);
+    const [exportFormat, setExportFormat] = useState49("pdf");
+    const [perZip, setPerZip] = useState49(250);
+    const [perPrint, setPerPrint] = useState49(100);
+    const [startPart, setStartPart] = useState49("");
+    const cancelRef = useRef35(false);
+    const cancelExport = () => {
+      cancelRef.current = true;
+      setMessage("Stopping after the current record…");
+    };
+    const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks };
+    const buildPdf = (pageIdxs) => buildExportPdfBytes(pageIdxs.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {
+    }, pdfOptions);
+    const finishText = (r, what) => r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`;
     async function exportRecords(target) {
       if (!exportGroups.length || exporting) return;
       setExporting(true);
+      cancelRef.current = false;
       try {
         let folder = null;
         if (target === "folder") {
@@ -26126,23 +26220,59 @@ ${parts2.join("\n")}</g>`);
             throw err;
           }
         }
-        const files = [];
-        for (let i = 0; i < exportGroups.length; i++) {
-          setMessage("Making PDF " + (i + 1) + " of " + exportGroups.length + "…");
-          const bytes2 = await buildExportPdfBytes(exportGroups[i].pageIndices.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {
-          }, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
-          const data = new Uint8Array(bytes2);
-          if (folder) await writeFileHandle(await folder.getFileHandle(exportNames[i], { create: true }), new Blob([data], { type: "application/pdf" }));
-          else files.push({ name: exportNames[i], data });
-        }
-        if (!folder) {
-          const saved = await saveFile(new Blob([makeZip(files)], { type: "application/zip" }), titleToFileName(project.docTitle + " - records", ".zip"), "application/zip", "Zip file", [".zip"]);
-          if (saved === "cancelled") {
-            setMessage("");
-            return;
+        const result2 = await exportRecordFiles({
+          groups: exportGroups,
+          names: exportNames,
+          format: exportFormat,
+          target,
+          folder,
+          perZip,
+          startPart,
+          title: titleToFileName(project.docTitle, ""),
+          io: {
+            pdfFor: (g) => buildPdf(g.pageIndices),
+            imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt),
+            saveZip: (bytes2, name) => saveFile(new Blob([bytes2], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
+            writeToFolder: async (dir, name, blob) => writeFileHandle(await dir.getFileHandle(name, { create: true }), blob),
+            say: setMessage,
+            cancelled: () => cancelRef.current
+          }
+        });
+        setMessage(finishText(result2, result2.made === 1 ? "record" : "records") + (folder ? ` In "${folder.name}".` : ""));
+      } catch (err) {
+        setMessage("Couldn't export — " + (err && err.message ? err.message : "unknown error"));
+      } finally {
+        setExporting(false);
+      }
+    }
+    async function exportPrint(target) {
+      if (!exportGroups.length || exporting) return;
+      setExporting(true);
+      cancelRef.current = false;
+      try {
+        let folder = null;
+        if (target === "folder") {
+          try {
+            folder = await window.showDirectoryPicker({ mode: "readwrite" });
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+            throw err;
           }
         }
-        setMessage(exportGroups.length + (exportGroups.length === 1 ? " PDF" : " PDFs") + " saved" + (folder ? ' to "' + folder.name + '"' : " in a zip") + ".");
+        const result2 = await exportPrintPdfs({
+          groups: exportGroups,
+          perFile: perPrint,
+          startPart,
+          title: titleToFileName(project.docTitle, ""),
+          folder,
+          io: {
+            pdfForPages: buildPdf,
+            saveFile: async (bytes2, name, dir) => dir ? writeFileHandle(await dir.getFileHandle(name, { create: true }), new Blob([bytes2], { type: "application/pdf" })) : saveFile(bytes2, name, "application/pdf", "PDF file", [".pdf"]),
+            say: setMessage,
+            cancelled: () => cancelRef.current
+          }
+        });
+        setMessage(finishText(result2, result2.made === 1 ? "print PDF" : "print PDFs") + (folder ? ` In "${folder.name}".` : ""));
       } catch (err) {
         setMessage("Couldn't export — " + (err && err.message ? err.message : "unknown error"));
       } finally {
@@ -26382,6 +26512,16 @@ ${parts2.join("\n")}</g>`);
       exportPattern,
       exporting,
       exportRecords,
+      exportPrint,
+      cancelExport,
+      exportFormat,
+      setExportFormat,
+      perZip,
+      setPerZip,
+      perPrint,
+      setPerPrint,
+      startPart,
+      setStartPart,
       addPhotos,
       setPicField,
       setQrText,
@@ -26642,7 +26782,7 @@ ${parts2.join("\n")}</g>`);
     if (!open) return null;
     const pages = merge.exportGroups.reduce((n, g) => n + g.pageIndices.length, 0);
     const canFolder = typeof window.showDirectoryPicker === "function";
-    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Export each record", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, "Export each record as a PDF"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", null, merge.exportGroups.length, " record", merge.exportGroups.length === 1 ? "" : "s", ", ", pages, " page", pages === 1 ? "" : "s", ": one PDF for each record, with all of its pages."), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "File name", " ", /* @__PURE__ */ React.createElement("input", { type: "text", value: view.dataExportPattern, placeholder: merge.exportPattern, onChange: (e) => view.setDataExportPattern(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Put ", "{{column}}", " where a value goes, for example ", "{{id}} {{last name}}", ". Names that come out the same get a number. The first files would be called:"), /* @__PURE__ */ React.createElement("ul", { className: "ze-data-help" }, merge.exportNames.slice(0, 3).map((n, i) => /* @__PURE__ */ React.createElement("li", { key: i }, n)), merge.exportNames.length > 3 && /* @__PURE__ */ React.createElement("li", null, "…")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", disabled: merge.exporting, onClick: () => merge.exportRecords("zip") }, "Save as a zip"), canFolder && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: merge.exporting, onClick: () => merge.exportRecords("folder") }, "Save to a folder…")), !canFolder && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Saving into a folder needs Chrome or Edge on a computer; here, the zip is the way."), merge.message && /* @__PURE__ */ React.createElement("p", { className: "ze-data-note", role: "status" }, merge.message))));
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Export each record", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, "Export each record"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, /* @__PURE__ */ React.createElement("p", null, merge.exportGroups.length, " record", merge.exportGroups.length === 1 ? "" : "s", ", ", pages, " page", pages === 1 ? "" : "s", ". Big jobs are made and saved a part at a time, so they stay light on memory."), /* @__PURE__ */ React.createElement("div", { className: "ze-dl-group" }, "One file for each record"), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Type", " ", /* @__PURE__ */ React.createElement("select", { value: merge.exportFormat, disabled: merge.exporting, onChange: (e) => merge.setExportFormat(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "pdf" }, "PDF"), /* @__PURE__ */ React.createElement("option", { value: "png" }, "PNG picture (transparent paper)"), /* @__PURE__ */ React.createElement("option", { value: "jpg" }, "JPG picture"))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "File name", " ", /* @__PURE__ */ React.createElement("input", { type: "text", value: view.dataExportPattern, placeholder: merge.exportPattern, disabled: merge.exporting, onChange: (e) => view.setDataExportPattern(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Put ", "{{column}}", " where a value goes, for example ", "{{id}} {{last name}}", ". Change it any time; names that come out the same get a number. A record with several pages gets p1, p2… in picture types. The first files would be called:"), /* @__PURE__ */ React.createElement("ul", { className: "ze-data-help" }, merge.exportNames.slice(0, 3).map((n, i) => /* @__PURE__ */ React.createElement("li", { key: i }, n.replace(/\.pdf$/i, merge.exportFormat === "pdf" ? ".pdf" : merge.exportFormat === "png" ? ".png" : ".jpg"))), merge.exportNames.length > 3 && /* @__PURE__ */ React.createElement("li", null, "…")), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Records per zip", " ", /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", value: merge.perZip, disabled: merge.exporting, onChange: (e) => merge.setPerZip(Math.max(1, Number(e.target.value) || 1)) })), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", disabled: merge.exporting, onClick: () => merge.exportRecords("zip") }, "Save as zips"), canFolder && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: merge.exporting, onClick: () => merge.exportRecords("folder") }, "Save to a folder…")), /* @__PURE__ */ React.createElement("div", { className: "ze-dl-group" }, "Print PDFs"), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Records per PDF", " ", /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", value: merge.perPrint, disabled: merge.exporting, onChange: (e) => merge.setPerPrint(Math.max(1, Number(e.target.value) || 1)) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, merge.exportGroups.length, " records make ", Math.ceil(merge.exportGroups.length / Math.max(1, merge.perPrint)), " print PDF", Math.ceil(merge.exportGroups.length / Math.max(1, merge.perPrint)) === 1 ? "" : "s", ", saved one after another (the browser may ask to allow several downloads)."), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", disabled: merge.exporting, onClick: () => merge.exportPrint("download") }, "Make print PDFs"), canFolder && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: merge.exporting, onClick: () => merge.exportPrint("folder") }, "Save to a folder…")), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Start at part", " ", /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", value: merge.startPart, placeholder: "1", disabled: merge.exporting, onChange: (e) => merge.setStartPart(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "To carry on after a stop, or a crash, put the part number you stopped at (it applies to the zips or the print PDFs, whichever you run). Leave empty to start from the first."), merge.exporting && /* @__PURE__ */ React.createElement("div", { className: "ze-modal-actions" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: merge.cancelExport }, "Stop")), !canFolder && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Saving into a folder needs Chrome or Edge on a computer; here, the zips and downloads are the way."), merge.message && /* @__PURE__ */ React.createElement("p", { className: "ze-data-note", role: "status" }, merge.message))));
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
@@ -26902,7 +27042,7 @@ ${parts2.join("\n")}</g>`);
         e.target.value = "";
         if (files.length) merge.addPhotos(files);
       } }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => photoRef.current && photoRef.current.click() }, "Choose photo folder…"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => photoFilesRef.current && photoFilesRef.current.click() }, "Or choose photo files"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, view.dataPhotos.length === 0 ? "No photos chosen yet." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px).", view.dataPhotos.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => view.setDataPhotos([]) }, "Remove all"))), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Selected picture shows the photo named in", " ", /* @__PURE__ */ React.createElement("select", { value: merge.selected.picField, onChange: (e) => merge.setPicField(e.target.value) }, merge.selected.picField === "\0" && /* @__PURE__ */ React.createElement("option", { value: "\0" }, "Mixed"), /* @__PURE__ */ React.createElement("option", { value: "" }, "Nothing (an ordinary picture)"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("div", { className: "ze-data-title", style: { marginTop: 14 } }, "QR codes"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "A QR code can show a different value on each page, such as a link or a ticket number. Add one, then choose the column it should show."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", disabled: !hasPage, onClick: merge.addQr }, "Add QR code"), merge.selected.isPicture && merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "This QR code shows", " ", /* @__PURE__ */ React.createElement("select", { value: qrColumn, onChange: (e) => e.target.value && merge.setQrText("{{" + e.target.value + "}}") }, /* @__PURE__ */ React.createElement("option", { value: "" }, merge.selected.qrText ? "Custom text (below)" : "Choose a column…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Or text", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Mix words and columns, for example https://example.com/", "{{id}}", ". Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).")), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Make the selected picture a QR code of", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })))))), merge.message && /* @__PURE__ */ React.createElement("p", { className: "ze-data-note", role: "status" }, merge.message)),
-      parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-foot" }, /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, "Make pages for rows", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: "1", "aria-label": "From row", value: range.from, onChange: (e) => setRange({ ...range, from: e.target.value }) }), " ", "to", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: String(count), "aria-label": "To row", value: range.to, onChange: (e) => setRange({ ...range, to: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: hideTemplate, onChange: (e) => setHideTemplate(e.target.checked) }), " Hide the page you designed (skipped when exporting)"), warnNodes.length > 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link ze-data-warn", onClick: () => chooseTab("preview") }, warnNodes.length, " thing", warnNodes.length === 1 ? "" : "s", " to check: see Preview"), merge.earlierCount > 0 && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, merge.earlierCount, " page", merge.earlierCount === 1 ? "" : "s", " made from this page earlier will be replaced."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary ze-data-wide", disabled: !hasPage || chosenCount < 1 || check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0, onClick: make }, confirming ? "Replace " + merge.earlierCount + " and make " + chosenCount + " — click to confirm" : "Make " + chosenCount + " page" + (chosenCount === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", disabled: merge.exportGroups.length === 0, title: merge.exportGroups.length === 0 ? "Make pages first (data blocks put several records on a page, so they cannot be split by record)" : "One PDF for each record, with all of its pages", onClick: () => setExportOpen(true) }, "Export each record as a PDF…"), merge.onGeneratedPage && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "This page was made by a merge. Edit the page you designed, then make the pages again.")),
+      parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-foot" }, /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, "Make pages for rows", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: "1", "aria-label": "From row", value: range.from, onChange: (e) => setRange({ ...range, from: e.target.value }) }), " ", "to", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: String(count), "aria-label": "To row", value: range.to, onChange: (e) => setRange({ ...range, to: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: hideTemplate, onChange: (e) => setHideTemplate(e.target.checked) }), " Hide the page you designed (skipped when exporting)"), warnNodes.length > 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link ze-data-warn", onClick: () => chooseTab("preview") }, warnNodes.length, " thing", warnNodes.length === 1 ? "" : "s", " to check: see Preview"), merge.earlierCount > 0 && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, merge.earlierCount, " page", merge.earlierCount === 1 ? "" : "s", " made from this page earlier will be replaced."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary ze-data-wide", disabled: !hasPage || chosenCount < 1 || check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0, onClick: make }, confirming ? "Replace " + merge.earlierCount + " and make " + chosenCount + " — click to confirm" : "Make " + chosenCount + " page" + (chosenCount === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", disabled: merge.exportGroups.length === 0, title: merge.exportGroups.length === 0 ? "Make pages first (data blocks put several records on a page, so they cannot be split by record)" : "One PDF for each record, with all of its pages", onClick: () => setExportOpen(true) }, "Export records (files, zips, print PDFs)…"), merge.onGeneratedPage && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "This page was made by a merge. Edit the page you designed, then make the pages again.")),
       EDGES.map((edge) => /* @__PURE__ */ React.createElement("div", { key: edge.key, className: "ze-layers-resize ze-layers-resize--" + edge.key, "aria-hidden": "true", onPointerDown: (e) => startResize(e, edge) }))
     ), /* @__PURE__ */ React.createElement(RecordExportDialog, { open: exportOpen, onClose: () => setExportOpen(false), merge, view }));
   }
@@ -27032,7 +27172,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "3ede31f"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "a5cfc77"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
