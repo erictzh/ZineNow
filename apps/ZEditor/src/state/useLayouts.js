@@ -19,7 +19,7 @@ export function useLayouts({ doc, history, edits, view, toolDefaults, status, gu
   const { recordUndoCheckpoint } = history;
 
   // The Page Guide's margin, when the guide is on (so a layout stays inside it).
-  const guide = () => ({ on: view.guidesOn, format: view.guideFormat, marginIn: view.guideMarginIn, pxPerInch: POINTS_PER_INCH * MAIN_SCALE });
+  const guide = () => ({ on: view.guidesOn, format: view.guideFormat, marginXIn: view.guideMarginXIn, marginYIn: view.guideMarginYIn, pxPerInch: POINTS_PER_INCH * MAIN_SCALE });
   const items = (layout, size) => buildLayoutItems({ layout, page: size, settings: view.layoutSettings, defaults: toolDefaults, guide: guide(), nextId: () => nextAnnIdRef.current++ });
 
   // The guides a layout adds: its boxes' edges (not the page's own), as ruler guides in points.

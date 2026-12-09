@@ -38,7 +38,7 @@ const SNAP_PX = 6; // screen px: how close an edge must come to a ruler guide to
 const { useState, useRef, useEffect, useLayoutEffect } = React;
 
 export function ComposeCanvas({
-  pdfDocsRef, page, guidesOn, guideFormat, guideMarginIn, guideBleedIn, centerGuideOn, tool,
+  pdfDocsRef, page, guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn, tool,
   pageFilter, onionGhostSrc, onionSkinOpacity, pageNumberSpec: numberSpec,
   penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper, lineDefaults,
   annotations, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId, priorityAnnId,
@@ -550,7 +550,8 @@ export function ComposeCanvas({
         numberSpec={page.isCanvas ? null : numberSpec}
         guidesOn={guidesOn && !page.isCanvas}
         guideFormat={guideFormat}
-        guideMarginIn={guideMarginIn}
+        guideMarginXIn={guideMarginXIn}
+        guideMarginYIn={guideMarginYIn}
         guideBleedIn={guideBleedIn}
         centerGuideOn={centerGuideOn && !page.isCanvas}
       />

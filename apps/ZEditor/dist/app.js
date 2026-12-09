@@ -17344,6 +17344,8 @@ ${parts.join("\n")}</g>`);
   ];
   var DEFAULT_GUIDE_MARGIN_IN = 0.25;
   var DEFAULT_GUIDE_BLEED_IN = 0.125;
+  var inchesToMm = (inches) => Math.round(inches * 254) / 10;
+  var mmToInches = (mm) => mm / 25.4;
 
   // apps/ZEditor/src/model/pageLayouts.js
   var DEFAULT_LAYOUT_SETTINGS = {
@@ -17401,13 +17403,13 @@ ${parts.join("\n")}</g>`);
   ];
   var layoutByKey = (key) => LAYOUTS.find((l) => l.key === key) || null;
   function innerBox(pageW, pageH, settings, guide) {
-    if (guide && guide.on && guide.marginIn > 0) {
+    if (guide && guide.on && (guide.marginXIn > 0 || guide.marginYIn > 0)) {
       const preset = GUIDE_FORMAT_PRESETS.find((p) => p.key === guide.format) || GUIDE_FORMAT_PRESETS[0];
       const toPx = (inches) => inches * guide.pxPerInch;
       const trimW = preset.widthIn ? Math.min(pageW, toPx(preset.widthIn)) : pageW;
       const trimH = preset.heightIn ? Math.min(pageH, toPx(preset.heightIn)) : pageH;
-      const m2 = toPx(guide.marginIn);
-      if (trimW - 2 * m2 > 0 && trimH - 2 * m2 > 0) return { x: (pageW - trimW) / 2 + m2, y: (pageH - trimH) / 2 + m2, w: trimW - 2 * m2, h: trimH - 2 * m2 };
+      const mx = toPx(guide.marginXIn || 0), my = toPx(guide.marginYIn || 0);
+      if (trimW - 2 * mx > 0 && trimH - 2 * my > 0) return { x: (pageW - trimW) / 2 + mx, y: (pageH - trimH) / 2 + my, w: trimW - 2 * mx, h: trimH - 2 * my };
     }
     const m = pageW * settings.marginPct / 100;
     return { x: m, y: m, w: Math.max(1, pageW - 2 * m), h: Math.max(1, pageH - 2 * m) };
@@ -17546,7 +17548,8 @@ ${parts.join("\n")}</g>`);
     const [guidesOn, setGuidesOn] = useState15(false);
     const [centerGuideOn, setCenterGuideOn] = useState15(false);
     const [guideFormat, setGuideFormat] = useState15("match");
-    const [guideMarginIn, setGuideMarginIn] = useState15(DEFAULT_GUIDE_MARGIN_IN);
+    const [guideMarginXIn, setGuideMarginXIn] = useState15(DEFAULT_GUIDE_MARGIN_IN);
+    const [guideMarginYIn, setGuideMarginYIn] = useState15(DEFAULT_GUIDE_MARGIN_IN);
     const [guideBleedIn, setGuideBleedIn] = useState15(DEFAULT_GUIDE_BLEED_IN);
     const [pageNumbers, setPageNumbers] = useState15(DEFAULT_PAGE_NUMBERS);
     const [onionSkinOn, setOnionSkinOn] = useState15(false);
@@ -17603,7 +17606,8 @@ ${parts.join("\n")}</g>`);
       return {
         guidesOn,
         guideFormat,
-        guideMarginIn,
+        guideMarginXIn,
+        guideMarginYIn,
         guideBleedIn,
         centerGuideOn,
         onionSkinOn,
@@ -17642,7 +17646,10 @@ ${parts.join("\n")}</g>`);
       if (s.guidesOn !== void 0) setGuidesOn(s.guidesOn);
       if (s.centerGuideOn !== void 0) setCenterGuideOn(s.centerGuideOn);
       if (s.guideFormat !== void 0) setGuideFormat(s.guideFormat);
-      if (s.guideMarginIn !== void 0) setGuideMarginIn(s.guideMarginIn);
+      if (s.guideMarginXIn !== void 0) setGuideMarginXIn(s.guideMarginXIn);
+      else if (s.guideMarginIn !== void 0) setGuideMarginXIn(s.guideMarginIn);
+      if (s.guideMarginYIn !== void 0) setGuideMarginYIn(s.guideMarginYIn);
+      else if (s.guideMarginIn !== void 0) setGuideMarginYIn(s.guideMarginIn);
       if (s.guideBleedIn !== void 0) setGuideBleedIn(s.guideBleedIn);
       if (s.onionSkinOn !== void 0) setOnionSkinOn(s.onionSkinOn);
       if (s.onionSkinOpacity !== void 0) setOnionSkinOpacity(s.onionSkinOpacity);
@@ -17682,8 +17689,10 @@ ${parts.join("\n")}</g>`);
       setCenterGuideOn,
       guideFormat,
       setGuideFormat,
-      guideMarginIn,
-      setGuideMarginIn,
+      guideMarginXIn,
+      setGuideMarginXIn,
+      guideMarginYIn,
+      setGuideMarginYIn,
       guideBleedIn,
       setGuideBleedIn,
       exportBleed,
@@ -18054,7 +18063,7 @@ ${parts.join("\n")}</g>`);
   function useLayouts({ doc, history, edits, view, toolDefaults, status, guides }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, pdfDocsRef, nextKeyRef, nextAnnIdRef, pageSizeRef } = doc;
     const { recordUndoCheckpoint } = history;
-    const guide = () => ({ on: view.guidesOn, format: view.guideFormat, marginIn: view.guideMarginIn, pxPerInch: POINTS_PER_INCH * MAIN_SCALE });
+    const guide = () => ({ on: view.guidesOn, format: view.guideFormat, marginXIn: view.guideMarginXIn, marginYIn: view.guideMarginYIn, pxPerInch: POINTS_PER_INCH * MAIN_SCALE });
     const items = (layout, size) => buildLayoutItems({ layout, page: size, settings: view.layoutSettings, defaults: toolDefaults, guide: guide(), nextId: () => nextAnnIdRef.current++ });
     const guideLinesFor = (layout, size) => layoutGuideLines(layoutBoxes({ layout, page: size, settings: view.layoutSettings, defaults: toolDefaults, guide: guide() }).filter((b) => b.role !== "rule"), MAIN_SCALE, size.width, size.height);
     function insertPage(at, like, annotations, guideLines) {
@@ -20022,7 +20031,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/canvas/GuidesOverlay.jsx
-  function GuidesOverlay({ width, height, format, marginIn, bleedIn }) {
+  function GuidesOverlay({ width, height, format, marginXIn, marginYIn, bleedIn }) {
     const preset = GUIDE_FORMAT_PRESETS.find((p) => p.key === format) || GUIDE_FORMAT_PRESETS[0];
     const toPx = (inches) => inches * POINTS_PER_INCH * MAIN_SCALE;
     const trimW = preset.widthIn ? Math.min(width, toPx(preset.widthIn)) : width;
@@ -20030,9 +20039,9 @@ ${parts.join("\n")}</g>`);
     const trimX = (width - trimW) / 2;
     const trimY = (height - trimH) / 2;
     const showTrim = preset.key !== "match";
-    const marginPx = toPx(marginIn || 0);
-    const marginW = trimW - marginPx * 2, marginH = trimH - marginPx * 2;
-    const showMargin = marginPx > 0 && marginW > 0 && marginH > 0;
+    const marginXPx = toPx(marginXIn || 0), marginYPx = toPx(marginYIn || 0);
+    const marginW = trimW - marginXPx * 2, marginH = trimH - marginYPx * 2;
+    const showMargin = (marginXPx > 0 || marginYPx > 0) && marginW > 0 && marginH > 0;
     const bleedPx = toPx(bleedIn || 0);
     const showBleed = bleedPx > 0;
     return /* @__PURE__ */ React.createElement("svg", { className: "ze-guides-overlay", width, height, "aria-hidden": "true" }, showBleed && /* @__PURE__ */ React.createElement(
@@ -20051,8 +20060,8 @@ ${parts.join("\n")}</g>`);
     ), showTrim && /* @__PURE__ */ React.createElement("rect", { x: trimX, y: trimY, width: trimW, height: trimH, fill: "none", stroke: "#ffffff", strokeDasharray: "5 3", strokeWidth: "1.25", opacity: "0.85" }), showMargin && /* @__PURE__ */ React.createElement(
       "rect",
       {
-        x: trimX + marginPx,
-        y: trimY + marginPx,
+        x: trimX + marginXPx,
+        y: trimY + marginYPx,
         width: marginW,
         height: marginH,
         fill: "none",
@@ -20100,7 +20109,7 @@ ${parts.join("\n")}</g>`);
   function BrushCursor({ pos, softEraser }) {
     return /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor", style: { left: pos.x, top: pos.y, width: softEraser.size, height: softEraser.size } }, softEraser.softness > 0 && softEraser.softness < 100 && /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor-core", style: { width: `${100 - softEraser.softness}%`, height: `${100 - softEraser.softness}%` } }));
   }
-  function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFormat, guideMarginIn, guideBleedIn, centerGuideOn }) {
+  function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn }) {
     if (pageSize.width <= 0) return null;
     return /* @__PURE__ */ React.createElement(React.Fragment, null, numberSpec && /* @__PURE__ */ React.createElement(
       "div",
@@ -20121,7 +20130,8 @@ ${parts.join("\n")}</g>`);
         width: pageSize.width,
         height: pageSize.height,
         format: guideFormat,
-        marginIn: guideMarginIn,
+        marginXIn: guideMarginXIn,
+        marginYIn: guideMarginYIn,
         bleedIn: guideBleedIn
       }
     ), centerGuideOn && // The page's vertical middle — where a two-page spread folds.
@@ -20506,7 +20516,8 @@ ${parts.join("\n")}</g>`);
     page,
     guidesOn,
     guideFormat,
-    guideMarginIn,
+    guideMarginXIn,
+    guideMarginYIn,
     guideBleedIn,
     centerGuideOn,
     tool,
@@ -20984,7 +20995,8 @@ ${parts.join("\n")}</g>`);
         numberSpec: page.isCanvas ? null : numberSpec,
         guidesOn: guidesOn && !page.isCanvas,
         guideFormat,
-        guideMarginIn,
+        guideMarginXIn,
+        guideMarginYIn,
         guideBleedIn,
         centerGuideOn: centerGuideOn && !page.isCanvas
       }
@@ -26591,28 +26603,20 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/GuidesSettings.jsx
-  function GuidesSettings({ format, onFormatChange, marginIn, onMarginChange, bleedIn, onBleedChange }) {
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Format"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: format, onChange: (e) => onFormatChange(e.target.value) }, GUIDE_FORMAT_PRESETS.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.key, value: p.key }, p.label)))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Margin (in)"), /* @__PURE__ */ React.createElement(
+  function GuidesSettings({ format, onFormatChange, marginXIn, onMarginXChange, marginYIn, onMarginYChange, bleedIn, onBleedChange }) {
+    const mmField = (label, hint, inches, onChange, max) => /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", title: hint }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label), /* @__PURE__ */ React.createElement(
       NumberBox,
       {
         className: "ze-format-number",
         min: "0",
-        max: "3",
-        step: "0.0625",
-        value: marginIn,
-        onChange: (e) => onMarginChange(Math.max(0, Number(e.target.value) || 0))
+        max,
+        step: "1",
+        "aria-label": label,
+        value: inchesToMm(inches),
+        onChange: (e) => onChange(mmToInches(Math.min(max, Math.max(0, Number(e.target.value) || 0))))
       }
-    )), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (in)"), /* @__PURE__ */ React.createElement(
-      NumberBox,
-      {
-        className: "ze-format-number",
-        min: "0",
-        max: "1",
-        step: "0.0625",
-        value: bleedIn,
-        onChange: (e) => onBleedChange(Math.max(0, Number(e.target.value) || 0))
-      }
-    )), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'Trim is centered on the page; margin sits inside it, bleed extends outside. Pick "Match Page Size" if the page is already trimmed to its final size.'));
+    ));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Format"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: format, onChange: (e) => onFormatChange(e.target.value) }, GUIDE_FORMAT_PRESETS.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.key, value: p.key }, p.label)))), mmField("Horizontal padding (mm)", "The space inside the trim, at the left and right", marginXIn, onMarginXChange, 100), mmField("Vertical padding (mm)", "The space inside the trim, at the top and bottom", marginYIn, onMarginYChange, 100), mmField("Bleed (mm)", "How far outside the trim the bleed line sits", bleedIn, onBleedChange, 25), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'Horizontal padding is the space at the left and right, vertical padding the space at the top and bottom. The trim is centered on the page; the padding sits inside it, the bleed outside. Pick "Match Page Size" if the page is already trimmed to its final size.'));
   }
 
   // apps/ZEditor/src/ui/settings/OnionSkinSettings.jsx
@@ -26666,7 +26670,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "66844ee"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "4965bef"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -26799,8 +26803,10 @@ ${parts.join("\n")}</g>`);
               {
                 format: view.guideFormat,
                 onFormatChange: view.setGuideFormat,
-                marginIn: view.guideMarginIn,
-                onMarginChange: view.setGuideMarginIn,
+                marginXIn: view.guideMarginXIn,
+                onMarginXChange: view.setGuideMarginXIn,
+                marginYIn: view.guideMarginYIn,
+                onMarginYChange: view.setGuideMarginYIn,
                 bleedIn: view.guideBleedIn,
                 onBleedChange: view.setGuideBleedIn
               }
@@ -27120,7 +27126,7 @@ ${parts.join("\n")}</g>`);
         selectedId: guides.selected ? guides.selected.id : null,
         onSelect: pickGuide,
         newColor: guides.color,
-        snapTargets: view.snapToGuidesOn ? (axis, id, w, h) => guideSnapTargets(axis, { width: w, height: h }, bleedPt(selectedPage), view.guidesOn && view.guideMarginIn > 0 ? view.guideMarginIn * 72 : 0, guides.visible.filter((g) => g.id !== id && !g.hidden)) : null,
+        snapTargets: view.snapToGuidesOn ? (axis, id, w, h) => guideSnapTargets(axis, { width: w, height: h }, bleedPt(selectedPage), view.guidesOn && (axis === "x" ? view.guideMarginXIn : view.guideMarginYIn) > 0 ? (axis === "x" ? view.guideMarginXIn : view.guideMarginYIn) * 72 : 0, guides.visible.filter((g) => g.id !== id && !g.hidden)) : null,
         locked: view.guidesLocked,
         pageKey: selectedPage.key
       }
@@ -27136,7 +27142,8 @@ ${parts.join("\n")}</g>`);
         guidesOn: view.guidesOn,
         centerGuideOn: view.centerGuideOn,
         guideFormat: view.guideFormat,
-        guideMarginIn: view.guideMarginIn,
+        guideMarginXIn: view.guideMarginXIn,
+        guideMarginYIn: view.guideMarginYIn,
         guideBleedIn: view.guideBleedIn,
         pageFilter,
         onionGhostSrc: view.onionSkinOn ? onionGhostSrc : null,

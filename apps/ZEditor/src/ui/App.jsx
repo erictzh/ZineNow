@@ -186,7 +186,7 @@ export function App() {
               paneRef={zoom.previewPaneRef} zoom={zoom.zoomPercent / 100} unit={view.rulerUnit}
               guides={guides.visible} onAdd={guides.add} onUpdate={guides.update} onRemove={guides.remove}
               selectedId={guides.selected ? guides.selected.id : null} onSelect={pickGuide} newColor={guides.color}
-              snapTargets={view.snapToGuidesOn ? (axis, id, w, h) => guideSnapTargets(axis, { width: w, height: h }, bleedPt(selectedPage), view.guidesOn && view.guideMarginIn > 0 ? view.guideMarginIn * 72 : 0, guides.visible.filter((g) => g.id !== id && !g.hidden)) : null}
+              snapTargets={view.snapToGuidesOn ? (axis, id, w, h) => guideSnapTargets(axis, { width: w, height: h }, bleedPt(selectedPage), view.guidesOn && (axis === "x" ? view.guideMarginXIn : view.guideMarginYIn) > 0 ? (axis === "x" ? view.guideMarginXIn : view.guideMarginYIn) * 72 : 0, guides.visible.filter((g) => g.id !== id && !g.hidden)) : null}
               locked={view.guidesLocked} pageKey={selectedPage.key}
             />
           )}
@@ -202,7 +202,8 @@ export function App() {
                 guidesOn={view.guidesOn}
                 centerGuideOn={view.centerGuideOn}
                 guideFormat={view.guideFormat}
-                guideMarginIn={view.guideMarginIn}
+                guideMarginXIn={view.guideMarginXIn}
+                guideMarginYIn={view.guideMarginYIn}
                 guideBleedIn={view.guideBleedIn}
                 pageFilter={pageFilter}
                 onionGhostSrc={view.onionSkinOn ? onionGhostSrc : null}

@@ -40,7 +40,7 @@ const split = place(layoutByKey("picture-top"), W, H, { ...S, splitPct: 70 }, 14
 ok(near(split[0].h / (split[0].h + split[1].h), 0.7), "the split setting moves the divide");
 
 // The Page Guide margin wins when the guide is on.
-const guide = { on: true, format: "match", marginIn: 0.5, pxPerInch: 72 };
+const guide = { on: true, format: "match", marginXIn: 0.5, marginYIn: 0.5, pxPerInch: 72 };
 const g = innerBox(W, H, S, guide);
 ok(near(g.x, 36) && near(g.w, W - 72) && near(g.h, H - 72), "with the Page Guide on, its margin rectangle is the room");
 const g2 = innerBox(W, H, S, { ...guide, format: "a6" });
