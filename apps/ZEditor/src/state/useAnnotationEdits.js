@@ -222,6 +222,7 @@ export function useAnnotationEdits({ doc, history, selection, toolDefaults }) {
     updateAnnotationsFor(selectedIdx, (anns) => [...anns, {
       id, type: "stroke", tool: stroke.tool, points: stroke.points,
       color: stroke.color, strokeWidth: stroke.strokeWidth, taper: stroke.taper || 0,
+      ...(stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}), // the Line tool's style fields
     }]);
   }
 

@@ -464,3 +464,9 @@ button.ze-format-color-input { display: inline-block; }
 .ze-qr-colour-row .ze-format-label { flex: 1 1 auto; margin: 0; }
 .ze-qr-colour-row input[type="color"] { width: 36px; height: 24px; padding: 0; border: 1px solid var(--ui-border); border-radius: 4px; background: none; cursor: pointer; }
 .ze-qr-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ui-fg-muted); }
+
+/* Width and height boxes (the rectangle's Transform section): W and H side by side, each a number box with its arrows. */
+.ze-size-row { display: flex; gap: 8px; }
+.ze-size-box { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
+.ze-size-box > span { font-size: 11px; font-weight: 600; color: var(--ui-fg-muted); }
+.ze-size-box .ze-format-number { width: 100%; min-width: 0; }

@@ -39,6 +39,11 @@ export function ToolBar({ selection, edits, view, zoom, dialogs }) {
             <ellipse cx="12" cy="12" rx="8.5" ry="6" />
           </svg>
         </button>
+        <button type="button" className={"ze-tool-icon-btn" + (tool === "line" ? " active" : "")} title="Line (L): drag to draw; hold Shift for 45° steps" onClick={() => selectTool("line")}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 19L19 5" />
+          </svg>
+        </button>
         <button type="button" className={"ze-tool-icon-btn" + (tool === "pen" ? " active" : "")} title="Draw (D)" onClick={() => selectTool("pen")}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 20l1-4L16 5l3 3L8 19z" />

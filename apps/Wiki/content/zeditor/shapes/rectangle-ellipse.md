@@ -5,7 +5,7 @@ The **Rectangle** (**R**) and **Ellipse** (**E**) tools draw filled shapes. They
 ## How to use
 
 - Press **R** or **E**, then **drag** on the page. **Click** (no drag) for a default 160 × 110 shape centred on the click. **Hold Shift** while dragging for a perfect **square** or **circle** (you can press or release Shift mid-drag).
-- The new shape is selected and the tool returns to Move, so you can adjust it at once with the handles (**Shift** keeps its proportions) and the Format panel: **Fill**, **Transform** (rotation, size readout), **Effects**, **Text wrap**.
+- The new shape is selected and the tool returns to Move, so you can adjust it at once with the handles (**Shift** keeps its proportions) and the Format panel: **Fill**, **Transform** (rotation, and **W** and **H** number boxes: type a width or height, or use the arrows; the top-left corner stays put, and **Keep proportions** moves the other side with it), **Effects**, **Text wrap**.
 - **Rasterize to Image** turns the shape into a picture of how it looks now, so image-only tools (filters, crop) can be used on it.
 - A shape can be as thin as 2 px, so a rectangle works as a **rule** (a line).
 - For an outline, use the **Stroke** effect; for rounded corners, **Rounded** (not on ellipses).

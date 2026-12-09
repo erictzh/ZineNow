@@ -1,6 +1,7 @@
 // Settings for the next item each tool makes (pen, highlighter, eraser, marquee, text, shapes), the font list and saved text styles.
 
 import { controlValues } from "../model/controls.js";
+import { LINE_DEFAULTS } from "../model/lineStyles.js";
 import { RECT_CONTROLS } from "../model/rect.js";
 import { MAGIC_ERASER_DEFAULTS } from "../model/magicEraser.js";
 import { MARQUEE_DEFAULTS } from "../model/marquee.js";
@@ -46,6 +47,7 @@ export function useToolDefaults() {
   const [penColor, setPenColor] = useState(PEN_DEFAULTS.color);
   const [penWidth, setPenWidth] = useState(PEN_DEFAULTS.width);
   const [penTaper, setPenTaper] = useState(0);
+  const [lineDefaults, setLineDefaults] = useState(LINE_DEFAULTS); // the Line tool: colour, thickness, style and the style's own settings
   // Eraser: "soft" fades image pixels (the default); "stroke" removes whole
   // pen strokes; "magic" erases the clicked colour (within a tolerance).
   const [eraserMode, setEraserMode] = useState("soft");
@@ -72,6 +74,7 @@ export function useToolDefaults() {
   return {
     fontOptions, setFontOptions, addFontFamilies,
     textStyles, setTextStyles, handleSaveTextStyle, handleDeleteTextStyle, mergeTextStyles,
+    lineDefaults, setLineDefaults,
     penColor, setPenColor, penWidth, setPenWidth, penTaper, setPenTaper,
     eraserMode, setEraserMode, softEraser, setSoftEraser, magicEraser, setMagicEraser, marquee, setMarquee,
     highlighterColor, setHighlighterColor, highlighterWidth, setHighlighterWidth, highlighterTaper, setHighlighterTaper,
