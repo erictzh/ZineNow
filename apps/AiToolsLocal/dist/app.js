@@ -9,7 +9,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+    setTimeout(() => URL.revokeObjectURL(url), 6e4);
   }
 
   // shared/js/imageHandoff.js
@@ -341,7 +341,7 @@
     };
     async function header() {
       const info = {
-        app: "Ai Tools (Local) build " + (true ? "8b9df64" : "?"),
+        app: "Ai Tools (Local) build " + (true ? "4f0ab21" : "?"),
         time: (/* @__PURE__ */ new Date()).toISOString(),
         browser: navigator.userAgent,
         screen: screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) + ", window " + innerWidth + "x" + innerHeight,
