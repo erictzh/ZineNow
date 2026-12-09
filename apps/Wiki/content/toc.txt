@@ -82,6 +82,7 @@ zeditor | ZEditor
     rectangle-ellipse | Rectangle (R), Ellipse (E)
     stroke-fill | Stroke, fill and gradients
     draw-highlight | Draw (D), Highlight (H)
+    line | Line (L)
   eraser-marquee | Eraser and Marquee
     eraser | Eraser | strokes, soft eraser, magic eraser
     marquee | Marquee (M) | rectangle, polygon, brush
