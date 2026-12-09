@@ -6,7 +6,8 @@ import { titleToFileName } from "../model/documentTitle.js";
 import { recordFileNames, recordGroups } from "../model/dataMerge/export.js";
 import { saveFile, writeFileHandle } from "../io/fileSave.js";
 import { buildExportPdfBytes } from "../io/pdfExport.js";
-import { makeZip } from "../io/zipWriter.js";
+import { exportPrintPdfs, exportRecordFiles } from "../io/recordExport.js";
+import { renderPageImageBlob } from "../io/imageExport.js";
 import { loadQrLogo, qrDataUrl, qrLogoReady, qrPatch } from "../io/qrImage.js";
 import { readPhotos } from "../io/dataPhotos.js";
 import { applyCalculated } from "../model/dataMerge/calc.js";
@@ -289,27 +290,64 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
   const exportNames = useMemo(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
   const [exporting, setExporting] = useState(false);
+  // How the export is split and what it makes (not saved with the project; the file name pattern is).
+  const [exportFormat, setExportFormat] = useState("pdf");   // "pdf" | "png" | "jpg": the file for each record
+  const [perZip, setPerZip] = useState(250);                  // records in one zip
+  const [perPrint, setPerPrint] = useState(100);              // records in one print PDF
+  const [startPart, setStartPart] = useState("");             // resume from this part ("" = the first)
+  const cancelRef = useRef(false);
+  const cancelExport = () => { cancelRef.current = true; setMessage("Stopping after the current record…"); };
+  const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks };
+  const buildPdf = (pageIdxs) => buildExportPdfBytes(pageIdxs.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {}, pdfOptions);
+  const finishText = (r, what) => (r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`);
+
+  // One file per record (a PDF, PNG or JPG each): in zips of `perZip` records, or straight into a folder.
   async function exportRecords(target) {
     if (!exportGroups.length || exporting) return;
     setExporting(true);
+    cancelRef.current = false;
     try {
       let folder = null;
       if (target === "folder") {
         try { folder = await window.showDirectoryPicker({ mode: "readwrite" }); } catch (err) { if (err && err.name === "AbortError") return; throw err; }
       }
-      const files = [];
-      for (let i = 0; i < exportGroups.length; i++) {
-        setMessage("Making PDF " + (i + 1) + " of " + exportGroups.length + "…");
-        const bytes = await buildExportPdfBytes(exportGroups[i].pageIndices.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {}, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
-        const data = new Uint8Array(bytes);
-        if (folder) await writeFileHandle(await folder.getFileHandle(exportNames[i], { create: true }), new Blob([data], { type: "application/pdf" }));
-        else files.push({ name: exportNames[i], data });
+      const result = await exportRecordFiles({
+        groups: exportGroups, names: exportNames, format: exportFormat, target, folder, perZip, startPart, title: titleToFileName(project.docTitle, ""),
+        io: {
+          pdfFor: (g) => buildPdf(g.pageIndices),
+          imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt),
+          saveZip: (bytes, name) => saveFile(new Blob([bytes], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
+          writeToFolder: async (dir, name, blob) => writeFileHandle(await dir.getFileHandle(name, { create: true }), blob),
+          say: setMessage, cancelled: () => cancelRef.current,
+        },
+      });
+      setMessage(finishText(result, result.made === 1 ? "record" : "records") + (folder ? ` In "${folder.name}".` : ""));
+    } catch (err) {
+      setMessage("Couldn't export — " + (err && err.message ? err.message : "unknown error"));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  // Print PDFs: `perPrint` records (all their pages) in each PDF, saved one after another.
+  async function exportPrint(target) {
+    if (!exportGroups.length || exporting) return;
+    setExporting(true);
+    cancelRef.current = false;
+    try {
+      let folder = null;
+      if (target === "folder") {
+        try { folder = await window.showDirectoryPicker({ mode: "readwrite" }); } catch (err) { if (err && err.name === "AbortError") return; throw err; }
       }
-      if (!folder) {
-        const saved = await saveFile(new Blob([makeZip(files)], { type: "application/zip" }), titleToFileName(project.docTitle + " - records", ".zip"), "application/zip", "Zip file", [".zip"]);
-        if (saved === "cancelled") { setMessage(""); return; }
-      }
-      setMessage(exportGroups.length + (exportGroups.length === 1 ? " PDF" : " PDFs") + " saved" + (folder ? ' to "' + folder.name + '"' : " in a zip") + ".");
+      const result = await exportPrintPdfs({
+        groups: exportGroups, perFile: perPrint, startPart, title: titleToFileName(project.docTitle, ""), folder,
+        io: {
+          pdfForPages: buildPdf,
+          saveFile: async (bytes, name, dir) => (dir ? writeFileHandle(await dir.getFileHandle(name, { create: true }), new Blob([bytes], { type: "application/pdf" })) : saveFile(bytes, name, "application/pdf", "PDF file", [".pdf"])),
+          say: setMessage, cancelled: () => cancelRef.current,
+        },
+      });
+      setMessage(finishText(result, result.made === 1 ? "print PDF" : "print PDFs") + (folder ? ` In "${folder.name}".` : ""));
     } catch (err) {
       setMessage("Couldn't export — " + (err && err.message ? err.message : "unknown error"));
     } finally {
@@ -509,7 +547,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, addPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };
