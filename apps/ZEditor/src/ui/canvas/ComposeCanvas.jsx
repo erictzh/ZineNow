@@ -10,7 +10,9 @@ import { constrainTo45, snapToGuides } from "../../model/rulers.js";
 import { bleedPt } from "../../model/bleed.js";
 import { snapBox } from "../../model/snapTargets.js";
 import { snapStore } from "./snapStore.js";
+import { lineFields, snapLineEnd } from "../../model/lineStyles.js";
 import { strokeHitTest } from "../../model/strokes.js";
+import { withTouchModifier } from "../touchInput.js";
 import { hitsItem } from "../../render/itemGeometry.js";
 import { resolvePageText } from "../../render/pageText.js";
 import { onWrapShapesChange } from "../../render/wrapShapes.js";
@@ -38,7 +40,7 @@ const { useState, useRef, useEffect, useLayoutEffect } = React;
 export function ComposeCanvas({
   pdfDocsRef, page, guidesOn, guideFormat, guideMarginIn, guideBleedIn, centerGuideOn, tool,
   pageFilter, onionGhostSrc, onionSkinOpacity, pageNumberSpec: numberSpec,
-  penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper,
+  penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper, lineDefaults,
   annotations, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId, priorityAnnId,
   onSelectAnnotation, onSelectAnnotations, onMoveAnnotations, onRotateAnnotations, onAddText, onAddRect, onAddStroke, onUpdateAnnotation, onEraseStroke, onToggleCrop,
   onStartTextEdit, onFinishTextEdit, onLinkNextFrame, onUnlinkNextFrame, snapGuides, snapItems,
@@ -213,6 +215,10 @@ export function ComposeCanvas({
       startDrawing(e);
       return;
     }
+    if (tool === "line") {
+      startLine(e);
+      return;
+    }
     if (softErasing && e.shiftKey) { // choose (or let go of) the image the brush is aimed at; no erasing
       e.preventDefault();
       const hit = topImageAt(annotations, overlayPoint(e));
@@ -326,6 +332,25 @@ export function ComposeCanvas({
           taper: drawingRef.current.taper,
         });
       }
+      drawingRef.current = null;
+      setDrawTick((t) => t + 1);
+    });
+  }
+
+  // The Line tool: press where the line starts, drag to where it ends. Holding Shift locks it to 0, 45 or 90 degrees (and so on).
+  function startLine(e) {
+    const start = overlayPoint(e);
+    const fields = lineFields(lineDefaults);
+    const startPt = [start.x, start.y];
+    const endFor = (ev) => { const p = overlayPoint(ev); const raw = [p.x, p.y]; return ev.shiftKey || withTouchModifier("shift", ev) ? snapLineEnd(startPt, raw, 45) : raw; };
+    drawingRef.current = { tool: "line", color: fields.color, width: fields.strokeWidth, line: fields, points: [startPt, startPt] };
+    setDrawTick((t) => t + 1);
+    trackPointerDrag((ev) => {
+      drawingRef.current.points = [startPt, endFor(ev)];
+      setDrawTick((t) => t + 1);
+    }, (ev) => {
+      const end = ev && ev.clientX !== undefined ? endFor(ev) : drawingRef.current.points[1];
+      if (Math.hypot(end[0] - startPt[0], end[1] - startPt[1]) >= 3) onAddStroke({ tool: "line", points: [startPt, end], ...fields });
       drawingRef.current = null;
       setDrawTick((t) => t + 1);
     });

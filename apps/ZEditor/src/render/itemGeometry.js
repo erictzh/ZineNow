@@ -3,6 +3,7 @@
 import { bboxOf } from "../model/annotations.js";
 import { angleOf } from "../model/controls.js";
 import { rotatePoint } from "../model/geometry.js";
+import { lineExtent } from "../model/lineStyles.js";
 import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, strokeHitTest } from "../model/strokes.js";
 import { measureTextBox } from "./textLayout.js";
 
@@ -11,7 +12,7 @@ import { measureTextBox } from "./textLayout.js";
 export function annotationBounds(ann) {
   if (ann.type === "stroke") {
     const box = bboxOf(ann);
-    const pad = (ann.strokeWidth || (ann.tool === "highlighter" ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width)) / 2;
+    const pad = (ann.tool === "line" ? lineExtent(ann) : (ann.strokeWidth || (ann.tool === "highlighter" ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width))) / 2;
     return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
   }
   const size = ann.type === "text" ? measureTextBox(ann) : ann;

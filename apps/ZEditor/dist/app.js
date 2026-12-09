@@ -8978,6 +8978,24 @@
   var RECT_FILL_CONTROLS = RECT_CONTROLS.filter((c) => RECT_FILL_PROPS.includes(c.prop));
   var MIN_RECT_SIZE = 2;
   var DEFAULT_RECT_SIZE = { width: 160, height: 110 };
+  var RECT_MAX_SIZE = 5e3;
+  function resizedShape(ann, change, keepRatio) {
+    const clamp6 = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v)));
+    let width = ann.width, height = ann.height;
+    if (change.width !== void 0) {
+      width = clamp6(change.width);
+      if (keepRatio && ann.width > 0) height = clamp6(ann.height * width / ann.width);
+    } else if (change.height !== void 0) {
+      height = clamp6(change.height);
+      if (keepRatio && ann.height > 0) width = clamp6(ann.width * height / ann.height);
+    }
+    const radians = (ann.angle || 0) * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+    const corner = (w, h, cx2, cy2) => [cx2 + -w / 2 * cos - -h / 2 * sin, cy2 + -w / 2 * sin + -h / 2 * cos];
+    const [px, py] = corner(ann.width, ann.height, ann.x + ann.width / 2, ann.y + ann.height / 2);
+    const [ox, oy] = corner(width, height, 0, 0);
+    const cx = px - ox, cy = py - oy;
+    return { x: cx - width / 2, y: cy - height / 2, width, height };
+  }
 
   // apps/ZEditor/src/model/text/textStyles.js
   var TEXT_STYLE_BASICS = ["fontFamily", "fontSize", "bold", "italic", "underline", "color", "align"];
@@ -9199,20 +9217,20 @@
   function normalizeTraceSettings(s = {}) {
     const base = presetSettings(s.preset || DEFAULT_TRACE_PRESET);
     const v = { ...base, ...s };
-    const clamp5 = (x, lo, hi, fb) => Number.isFinite(Number(x)) ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : fb;
+    const clamp6 = (x, lo, hi, fb) => Number.isFinite(Number(x)) ? Math.min(hi, Math.max(lo, Math.round(Number(x)))) : fb;
     return {
       preset: v.preset,
       mode: ["bw", "gray", "color"].includes(v.mode) ? v.mode : "bw",
-      threshold: clamp5(v.threshold, 0, 255, 128),
-      colors: clamp5(v.colors, 2, 16, 6),
-      detail: clamp5(v.detail, 0, 100, 50),
-      corners: clamp5(v.corners, 0, 100, 50),
-      noise: clamp5(v.noise, 0, 100, 8),
+      threshold: clamp6(v.threshold, 0, 255, 128),
+      colors: clamp6(v.colors, 2, 16, 6),
+      detail: clamp6(v.detail, 0, 100, 50),
+      corners: clamp6(v.corners, 0, 100, 50),
+      noise: clamp6(v.noise, 0, 100, 8),
       ignoreWhite: v.ignoreWhite === "drop" ? "drop" : "keep",
       method: v.method === "abut" ? "abut" : "overlap",
       fills: v.fills === "off" ? "off" : "on",
       strokes: v.strokes === "on" ? "on" : "off",
-      strokeWidth: clamp5(v.strokeWidth, 1, 20, 2),
+      strokeWidth: clamp6(v.strokeWidth, 1, 20, 2),
       view: TRACE_VIEW_OPTIONS.some((o) => o.key === v.view) ? v.view : "result"
     };
   }
@@ -10246,7 +10264,9 @@
     return Math.hypot(p[0] - cx, p[1] - cy);
   }
   function strokeHitTest(point, ann) {
-    const threshold = (ann.strokeWidth || 8) / 2 + 6;
+    const width = ann.strokeWidth || 8;
+    const extent = ann.tool === "line" && ann.lineStyle === "double" ? width * (2 + (ann.doubleGap === void 0 ? 1 : ann.doubleGap)) : width;
+    const threshold = extent / 2 + 6;
     for (let i = 0; i < ann.points.length - 1; i++) {
       if (distToSegment(point, ann.points[i], ann.points[i + 1]) <= threshold) return true;
     }
@@ -10289,8 +10309,96 @@
     return d;
   }
 
+  // apps/ZEditor/src/model/lineStyles.js
+  var LINE_STYLES = [["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["double", "Double"]];
+  var LINE_CAPS = [["round", "Round"], ["flat", "Flat"], ["square", "Square"]];
+  var LINE_COLOR_SWATCHES = PEN_COLOR_SWATCHES;
+  var LINE_WIDTH_MIN = 1;
+  var LINE_WIDTH_MAX = 40;
+  var LINE_STYLE_OPTIONS = {
+    solid: [],
+    dashed: [["dash", "Dash length", 1, 12, 0.5, 3], ["gap", "Gap", 0.5, 12, 0.5, 2]],
+    dotted: [["dotSpacing", "Dot spacing", 1.5, 8, 0.5, 2.5]],
+    double: [["doubleGap", "Space between the lines", 0.3, 4, 0.1, 1]]
+  };
+  var STYLE_HAS_CAP = { solid: true, dashed: true, dotted: false, double: true };
+  var LINE_DEFAULTS = { color: "#1a1a1a", width: 3, lineStyle: "solid", lineCap: "round", dash: 3, gap: 2, dotSpacing: 2.5, doubleGap: 1 };
+  var clamp = (v, lo, hi, fallback) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+  };
+  var pick = (v, list, fallback) => list.some(([k]) => k === v) ? v : fallback;
+  function lineSettings(src) {
+    const s = src || {};
+    const out = {
+      color: /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : LINE_DEFAULTS.color,
+      width: clamp(s.strokeWidth !== void 0 ? s.strokeWidth : s.width, LINE_WIDTH_MIN, LINE_WIDTH_MAX, LINE_DEFAULTS.width),
+      lineStyle: pick(s.lineStyle, LINE_STYLES, LINE_DEFAULTS.lineStyle),
+      lineCap: pick(s.lineCap, LINE_CAPS, LINE_DEFAULTS.lineCap)
+    };
+    for (const list of Object.values(LINE_STYLE_OPTIONS)) for (const [field, , min, max, , def] of list) out[field] = clamp(s[field], min, max, def);
+    return out;
+  }
+  function lineFields(defaults) {
+    const s = lineSettings(defaults);
+    return { color: s.color, strokeWidth: s.width, lineStyle: s.lineStyle, lineCap: s.lineCap, dash: s.dash, gap: s.gap, dotSpacing: s.dotSpacing, doubleGap: s.doubleGap };
+  }
+  function snapLineEnd(start, end, step = 45) {
+    const dx = end[0] - start[0], dy = end[1] - start[1];
+    const length = Math.hypot(dx, dy);
+    if (length === 0) return [end[0], end[1]];
+    const unit2 = step * Math.PI / 180;
+    const angle = Math.round(Math.atan2(dy, dx) / unit2) * unit2;
+    return [start[0] + Math.cos(angle) * length, start[1] + Math.sin(angle) * length];
+  }
+  function linePieces(ann) {
+    const s = lineSettings(ann);
+    const [a, b] = ann.points;
+    const w = s.width;
+    const cap = s.lineStyle === "dotted" ? "round" : s.lineCap === "flat" ? "butt" : s.lineCap;
+    const base = { width: w, cap };
+    if (s.lineStyle === "dashed") {
+      const grow = cap === "butt" ? 0 : w;
+      return [{ ...base, points: [a, b], dasharray: [Math.max(0.01, s.dash * w - grow), s.gap * w + grow] }];
+    }
+    if (s.lineStyle === "dotted") return [{ ...base, points: [a, b], dasharray: [0.01, s.dotSpacing * w] }];
+    if (s.lineStyle === "double") {
+      const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1;
+      const nx = -dy / length, ny = dx / length, off = w * (1 + s.doubleGap) / 2;
+      return [1, -1].map((side) => ({ ...base, points: [[a[0] + nx * off * side, a[1] + ny * off * side], [b[0] + nx * off * side, b[1] + ny * off * side]], dasharray: null }));
+    }
+    return [{ ...base, points: [a, b], dasharray: null }];
+  }
+  function lineExtent(ann) {
+    const s = lineSettings(ann);
+    return s.lineStyle === "double" ? s.width * (2 + s.doubleGap) : s.width;
+  }
+  var isLine = (ann) => Boolean(ann) && ann.type === "stroke" && ann.tool === "line";
+  var pieceD = (piece) => `M ${piece.points[0][0]},${piece.points[0][1]} L ${piece.points[1][0]},${piece.points[1][1]}`;
+
   // apps/ZEditor/src/render/drawShapes.js
+  function drawLineOnCanvas(ctx, ann, scaleFactor) {
+    const color = ann.color || "#1a1a1a";
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineJoin = "round";
+    for (const piece of linePieces(ann)) {
+      const [a, b] = piece.points;
+      ctx.lineWidth = piece.width * scaleFactor;
+      ctx.lineCap = piece.cap;
+      ctx.setLineDash(piece.dasharray ? piece.dasharray.map((v) => v * scaleFactor) : []);
+      ctx.beginPath();
+      ctx.moveTo(a[0] * scaleFactor, a[1] * scaleFactor);
+      ctx.lineTo(b[0] * scaleFactor, b[1] * scaleFactor);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawStrokeOnCanvas(ctx, ann, scaleFactor) {
+    if (isLine(ann)) {
+      drawLineOnCanvas(ctx, ann, scaleFactor);
+      return;
+    }
     const isHi = ann.tool === "highlighter";
     const color = ann.color || (isHi ? HIGHLIGHTER_DEFAULTS.color : PEN_DEFAULTS.color);
     const width = (ann.strokeWidth || (isHi ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width)) * scaleFactor;
@@ -10838,7 +10946,7 @@
   function annotationBounds(ann) {
     if (ann.type === "stroke") {
       const box = bboxOf(ann);
-      const pad2 = (ann.strokeWidth || (ann.tool === "highlighter" ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width)) / 2;
+      const pad2 = (ann.tool === "line" ? lineExtent(ann) : ann.strokeWidth || (ann.tool === "highlighter" ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width)) / 2;
       return { x: box.x - pad2, y: box.y - pad2, width: box.width + pad2 * 2, height: box.height + pad2 * 2 };
     }
     const size = ann.type === "text" ? measureTextBox(ann) : ann;
@@ -10889,16 +10997,16 @@
     { key: "soft", label: "Soft", style: { shape: "rounded", finderOuter: "rounded", finderInner: "dot", fg: "#1f2a44", finderColor: "#b3400f" } }
   ];
   var HEX = /^#[0-9a-f]{6}$/i;
-  var pick = (value, list, fallback) => list.some(([key]) => key === value) ? value : fallback;
+  var pick2 = (value, list, fallback) => list.some(([key]) => key === value) ? value : fallback;
   function normalizeStyle(style) {
     const s = style || {};
     return {
-      shape: pick(s.shape, MODULE_SHAPES, CLASSIC.shape),
+      shape: pick2(s.shape, MODULE_SHAPES, CLASSIC.shape),
       fg: HEX.test(s.fg || "") ? s.fg.toLowerCase() : CLASSIC.fg,
       bg: s.bg === "transparent" ? "transparent" : HEX.test(s.bg || "") ? s.bg.toLowerCase() : CLASSIC.bg,
       ec: EC_LEVELS.some((l) => l.key === s.ec) ? s.ec : CLASSIC.ec,
-      finderOuter: pick(s.finderOuter, FINDER_OUTER, CLASSIC.finderOuter),
-      finderInner: pick(s.finderInner, FINDER_INNER, CLASSIC.finderInner),
+      finderOuter: pick2(s.finderOuter, FINDER_OUTER, CLASSIC.finderOuter),
+      finderInner: pick2(s.finderInner, FINDER_INNER, CLASSIC.finderInner),
       finderColor: HEX.test(s.finderColor || "") ? s.finderColor.toLowerCase() : "",
       logo: typeof s.logo === "string" && s.logo.startsWith("data:image/") ? s.logo : "",
       logoSize: Math.max(10, Math.min(25, Number(s.logoSize) || CLASSIC.logoSize))
@@ -11248,7 +11356,7 @@
   function layerName(ann) {
     if (ann.name) return ann.name;
     if (ann.type === "text") return ann.text.trim().split("\n")[0] || "Text";
-    if (ann.type === "stroke") return ann.tool === "highlighter" ? "Highlight" : "Drawing";
+    if (ann.type === "stroke") return ann.tool === "highlighter" ? "Highlight" : ann.tool === "line" ? "Line" : "Drawing";
     if (ann.type === "trace") return "Vectorized";
     if (ann.type === "rect") return isEllipse(ann) ? "Ellipse" : "Rectangle";
     return "Image";
@@ -11514,6 +11622,10 @@
     return `<g transform="translate(${num2(ann.x)} ${num2(ann.y)})">${shape}${stroke}</g>`;
   }
   function strokeSvg(ann) {
+    if (isLine(ann)) {
+      const cap = (p) => p.cap === "butt" ? "butt" : p.cap;
+      return linePieces(ann).map((p) => `<path d="${pieceD(p)}" fill="none" stroke="${ann.color || "#1a1a1a"}" stroke-width="${num2(p.width)}" stroke-linecap="${cap(p)}"${p.dasharray ? ` stroke-dasharray="${p.dasharray.map(num2).join(" ")}"` : ""}/>`).join("");
+    }
     const isHi = ann.tool === "highlighter";
     const color = ann.color || (isHi ? HIGHLIGHTER_DEFAULTS.color : PEN_DEFAULTS.color);
     const width = ann.strokeWidth || (isHi ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width);
@@ -11904,7 +12016,9 @@ ${parts.join("\n")}</g>`);
         points: stroke.points,
         color: stroke.color,
         strokeWidth: stroke.strokeWidth,
-        taper: stroke.taper || 0
+        taper: stroke.taper || 0,
+        ...stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}
+        // the Line tool's style fields
       }]);
     }
     function handleToggleLayerFlag(ann, flag) {
@@ -13335,6 +13449,10 @@ ${parts.join("\n")}</g>`);
         }
         if (key === "h") {
           selectTool("highlighter");
+          return;
+        }
+        if (key === "l") {
+          selectTool("line");
           return;
         }
         if (key === "m") {
@@ -16908,6 +17026,7 @@ ${parts.join("\n")}</g>`);
     const [penColor, setPenColor] = useState14(PEN_DEFAULTS.color);
     const [penWidth, setPenWidth] = useState14(PEN_DEFAULTS.width);
     const [penTaper, setPenTaper] = useState14(0);
+    const [lineDefaults, setLineDefaults] = useState14(LINE_DEFAULTS);
     const [eraserMode, setEraserMode] = useState14("soft");
     const [softEraser, setSoftEraser] = useState14(SOFT_ERASER_DEFAULTS);
     const [magicEraser, setMagicEraser] = useState14(MAGIC_ERASER_DEFAULTS);
@@ -16932,6 +17051,8 @@ ${parts.join("\n")}</g>`);
       handleSaveTextStyle,
       handleDeleteTextStyle,
       mergeTextStyles,
+      lineDefaults,
+      setLineDefaults,
       penColor,
       setPenColor,
       penWidth,
@@ -17185,12 +17306,12 @@ ${parts.join("\n")}</g>`);
   ];
   var DEFAULT_RULER_UNIT = "mm";
   var unitInfo = (key) => RULER_UNITS.find((u) => u.key === key) || RULER_UNITS[0];
-  var ptToUnit = (pt, unit) => pt * unitInfo(unit).perPt;
-  var unitToPt = (value, unit) => value / unitInfo(unit).perPt;
-  function formatInUnit(pt, unit) {
-    const v = ptToUnit(pt, unit);
-    const digits = unit === "pt" || unit === "mm" ? 1 : 2;
-    return `${Number(v.toFixed(digits))} ${unit}`;
+  var ptToUnit = (pt, unit2) => pt * unitInfo(unit2).perPt;
+  var unitToPt = (value, unit2) => value / unitInfo(unit2).perPt;
+  function formatInUnit(pt, unit2) {
+    const v = ptToUnit(pt, unit2);
+    const digits = unit2 === "pt" || unit2 === "mm" ? 1 : 2;
+    return `${Number(v.toFixed(digits))} ${unit2}`;
   }
   function guideGap(guides, axis, pos) {
     let from = null, to = null;
@@ -17212,16 +17333,16 @@ ${parts.join("\n")}</g>`);
     const a = Math.round(Math.atan2(dy, dx) / step) * step;
     return { x: from.x + Math.cos(a) * len, y: from.y + Math.sin(a) * len };
   }
-  function snapToUnit(pt, unit) {
-    const step = unit === "in" ? 1 / 8 : unit === "cm" ? 0.1 : 1;
-    return unitToPt(Math.round(ptToUnit(pt, unit) / step) * step, unit);
+  function snapToUnit(pt, unit2) {
+    const step = unit2 === "in" ? 1 / 8 : unit2 === "cm" ? 0.1 : 1;
+    return unitToPt(Math.round(ptToUnit(pt, unit2) / step) * step, unit2);
   }
   function dragGain(speedPxPerMs) {
     const FAST = 0.5, SLOW_GAIN = 0.1;
     return Math.max(SLOW_GAIN, Math.min(1, speedPxPerMs / FAST));
   }
-  function rulerTicks(fromPt, toPt, pxPerPt, unit, minLabelPx = 48) {
-    const perPt = unitInfo(unit).perPt;
+  function rulerTicks(fromPt, toPt, pxPerPt, unit2, minLabelPx = 48) {
+    const perPt = unitInfo(unit2).perPt;
     const pxPerUnit = pxPerPt / perPt;
     const steps = [];
     for (let e = -3; e <= 5; e++) for (const m of [1, 2, 5]) steps.push(m * 10 ** e);
@@ -17874,8 +17995,8 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/model/colorSpaces.js
-  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  var hex2 = (n) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, "0");
+  var clamp2 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  var hex2 = (n) => Math.round(clamp2(n, 0, 255)).toString(16).padStart(2, "0");
   var rgbToHex = (r, g, b) => "#" + hex2(r) + hex2(g) + hex2(b);
   function hexToRgb2(hex3) {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex3 || "");
@@ -18255,7 +18376,7 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/model/snapTargets.js
   function snapBox(box, lines, threshold) {
-    const pick2 = (edges, candidates) => {
+    const pick3 = (edges, candidates) => {
       let best = null, dist = threshold;
       for (const edge of edges) for (const line of candidates) {
         const d = Math.abs(line - edge);
@@ -18266,8 +18387,8 @@ ${parts.join("\n")}</g>`);
       }
       return best;
     };
-    const hx = pick2([box.x0, (box.x0 + box.x1) / 2, box.x1], lines.x || []);
-    const hy = pick2([box.y0, (box.y0 + box.y1) / 2, box.y1], lines.y || []);
+    const hx = pick3([box.x0, (box.x0 + box.x1) / 2, box.x1], lines.x || []);
+    const hy = pick3([box.y0, (box.y0 + box.y1) / 2, box.y1], lines.y || []);
     return { dx: hx ? hx.shift : 0, dy: hy ? hy.shift : 0, x: hx ? hx.line : null, y: hy ? hy.line : null };
   }
   function snapResize(orig, handle, dx, dy, lines, threshold) {
@@ -18325,6 +18446,234 @@ ${parts.join("\n")}</g>`);
   }
   var endResizeSnap = () => snapStore.report(null);
 
+  // apps/ZEditor/src/ui/touchInput.js
+  var DRAG_SURFACES = ".ze-page, .ze-ruler, .ze-ruler-guide, .ze-layers-head";
+  var NATIVE_TARGETS = "input, textarea, select, button, [contenteditable], .ze-typeset-surface";
+  var SCROLL_AREA = ".ze-ruler-frame";
+  var OVER_RULERS = ".ze-layers-panel, .ze-bottom-left";
+  var FINGER_HOLD_MS = 120;
+  var RULER_SLOP_PX = 12;
+  var DOUBLE_TAP_MS = 350;
+  var DOUBLE_TAP_PX = 24;
+  var TAP_SLOP_PX = 10;
+  var heldKeys = { shift: false, alt: false, ctrl: false };
+  function setTouchModifier(name, on) {
+    heldKeys[name] = Boolean(on);
+  }
+  function withTouchModifier(name, e) {
+    const real = Boolean(e && e[name + "Key"]);
+    return real || heldKeys[name] && document.documentElement.getAttribute("data-ze-input") === "touch";
+  }
+  function mouseEventFrom(type, e, extra) {
+    return new MouseEvent(type, {
+      bubbles: type !== "mouseleave",
+      cancelable: true,
+      view: window,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      screenX: e.screenX,
+      screenY: e.screenY,
+      button: 0,
+      buttons: type === "mouseup" || type === "dblclick" ? 0 : 1,
+      detail: type === "dblclick" ? 2 : 1,
+      shiftKey: Boolean(e.shiftKey) || heldKeys.shift,
+      altKey: Boolean(e.altKey) || heldKeys.alt,
+      ctrlKey: Boolean(e.ctrlKey) || heldKeys.ctrl,
+      metaKey: e.metaKey,
+      ...extra
+    });
+  }
+  function send(el, type, e, extra) {
+    const target = el && el.isConnected ? el : document;
+    target.dispatchEvent(mouseEventFrom(type, e, extra));
+  }
+  function rulerNear(x, y) {
+    for (const ruler of document.querySelectorAll(".ze-ruler")) {
+      const r = ruler.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const top = ruler.classList.contains("ze-ruler-top");
+      const inside = top ? x >= r.left && x <= r.right && y >= r.top && y <= r.bottom + RULER_SLOP_PX : y >= r.top && y <= r.bottom && x >= r.left && x <= r.right + RULER_SLOP_PX;
+      if (inside) return ruler;
+    }
+    return null;
+  }
+  function installTouchInput() {
+    if (typeof window === "undefined" || !window.PointerEvent) return () => {
+    };
+    const root = document.documentElement;
+    const fingers = /* @__PURE__ */ new Map();
+    let pending = null;
+    let active = null;
+    let pan = null;
+    let lastTap = null;
+    let lastTouchTime = 0;
+    const markInput = (e) => {
+      const kind = e.pointerType === "mouse" ? "mouse" : "touch";
+      if (root.dataset.zeInput !== kind) root.dataset.zeInput = kind;
+    };
+    const midpoint = () => {
+      const [a, b] = [...fingers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+    const spread = () => {
+      const [a, b] = [...fingers.values()];
+      return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    };
+    const pinchEvent = (phase, scale, at) => window.dispatchEvent(new CustomEvent(PINCH_EVENT, { detail: { phase, scale, x: at.x, y: at.y } }));
+    function begin(press) {
+      active = { id: press.id, target: press.target, x: press.down.clientX, y: press.down.clientY, moved: false };
+      send(press.target, "mousedown", press.down);
+      for (const move of press.moves) forwardMove(move);
+    }
+    function flushPending() {
+      if (!pending) return;
+      const press = pending;
+      clearTimeout(press.timer);
+      pending = null;
+      begin(press);
+    }
+    function forwardMove(e) {
+      if (Math.hypot(e.clientX - active.x, e.clientY - active.y) > TAP_SLOP_PX) active.moved = true;
+      send(active.target, "mousemove", e);
+    }
+    function onPointerDown(e) {
+      markInput(e);
+      if (e.pointerType === "mouse") return;
+      lastTouchTime = Date.now();
+      const isFinger = e.pointerType === "touch";
+      let target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (isFinger && target.closest(SCROLL_AREA) && !target.closest(OVER_RULERS)) {
+        const ruler = rulerNear(e.clientX, e.clientY);
+        if (ruler) target = ruler;
+      }
+      if (target.closest(NATIVE_TARGETS)) return;
+      const inScrollArea = Boolean(target.closest(SCROLL_AREA));
+      const outerCanvas = target.classList.contains("preview-pane") || target.classList.contains("preview-canvas-wrapper");
+      const surface = outerCanvas || Boolean(target.closest(DRAG_SURFACES));
+      if (isFinger && inScrollArea) {
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size === 2 && active && !active.moved && fingers.has(active.id)) {
+          const first = active;
+          active = null;
+          send(first.target, "mouseup", { clientX: first.x, clientY: first.y, screenX: e.screenX, screenY: e.screenY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey });
+          lastTap = null;
+        }
+        if (fingers.size === 2 && !active) {
+          if (pending) {
+            clearTimeout(pending.timer);
+            pending = null;
+          }
+          pan = { startSpread: spread(), frame: 0 };
+          pinchEvent("start", 1, midpoint());
+          e.preventDefault();
+          return;
+        }
+        if (fingers.size > 1 || pan) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if (active || pending || !surface) return;
+      e.preventDefault();
+      const press = { id: e.pointerId, target, down: e, moves: [] };
+      if (isFinger && inScrollArea) {
+        pending = press;
+        press.timer = setTimeout(flushPending, FINGER_HOLD_MS);
+      } else {
+        begin(press);
+      }
+    }
+    function onPointerMove(e) {
+      if (e.pointerType === "mouse") {
+        if (root.dataset.zeInput === "touch" && e.buttons === 0) markInput(e);
+        return;
+      }
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pan) {
+        if (fingers.size < 2 || pan.frame) return;
+        pan.frame = setTimeout(() => {
+          if (!pan) return;
+          pan.frame = 0;
+          if (fingers.size < 2) return;
+          pan.last = { scale: spread() / pan.startSpread, at: midpoint() };
+          pinchEvent("move", pan.last.scale, pan.last.at);
+        }, 16);
+        return;
+      }
+      if (pending && e.pointerId === pending.id) {
+        pending.moves.push(e);
+        if (Math.hypot(e.clientX - pending.down.clientX, e.clientY - pending.down.clientY) > TAP_SLOP_PX) flushPending();
+        return;
+      }
+      if (active && e.pointerId === active.id) forwardMove(e);
+    }
+    function onPointerEnd(e) {
+      fingers.delete(e.pointerId);
+      if (pan) {
+        if (fingers.size < 2) {
+          if (pan.frame) {
+            clearTimeout(pan.frame);
+            const last = [...fingers.values()].concat({ x: e.clientX, y: e.clientY });
+            if (last.length === 2) {
+              const s = Math.max(1, Math.hypot(last[0].x - last[1].x, last[0].y - last[1].y));
+              pinchEvent("move", s / pan.startSpread, { x: (last[0].x + last[1].x) / 2, y: (last[0].y + last[1].y) / 2 });
+            }
+          }
+          pan = null;
+          pinchEvent("end", 1, { x: e.clientX, y: e.clientY });
+        }
+        return;
+      }
+      if (pending && e.pointerId === pending.id) {
+        if (e.type === "pointercancel") {
+          clearTimeout(pending.timer);
+          pending = null;
+          return;
+        }
+        flushPending();
+      }
+      if (!active || e.pointerId !== active.id) return;
+      const { target, moved: moved2 } = active;
+      active = null;
+      send(target, "mouseup", e);
+      send(target, "mouseout", e, { relatedTarget: null });
+      const pane = target.isConnected && target.closest(".preview-pane");
+      if (pane) pane.dispatchEvent(mouseEventFrom("mouseleave", e));
+      if (e.type === "pointercancel" || moved2) {
+        lastTap = null;
+        return;
+      }
+      const now = Date.now();
+      if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX) {
+        lastTap = null;
+        setTimeout(() => send(target, "dblclick", e), 0);
+      } else {
+        lastTap = { time: now, x: e.clientX, y: e.clientY };
+      }
+    }
+    function onDblClick(e) {
+      if (e.isTrusted && Date.now() - lastTouchTime < 1e3) e.stopPropagation();
+    }
+    function onContextMenu(e) {
+      if (Date.now() - lastTouchTime < 1e3 && e.target instanceof Element && e.target.closest(SCROLL_AREA + ", " + DRAG_SURFACES)) e.preventDefault();
+    }
+    window.addEventListener("pointerdown", onPointerDown, { capture: true, passive: false });
+    window.addEventListener("pointermove", onPointerMove, true);
+    window.addEventListener("pointerup", onPointerEnd, true);
+    window.addEventListener("pointercancel", onPointerEnd, true);
+    window.addEventListener("dblclick", onDblClick, true);
+    window.addEventListener("contextmenu", onContextMenu, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", onPointerEnd, true);
+      window.removeEventListener("pointercancel", onPointerEnd, true);
+      window.removeEventListener("dblclick", onDblClick, true);
+      window.removeEventListener("contextmenu", onContextMenu, true);
+    };
+  }
+
   // apps/ZEditor/src/ui/pointer.js
   function dragDeltaFrom(startEvent, zoom, angle = 0) {
     const { clientX: startX, clientY: startY } = startEvent;
@@ -18364,17 +18713,17 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/model/crop.js
   var MIN_CROP_SIZE = 20;
-  var clamp2 = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  var clamp3 = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   function resizedCrop(crop, natW, natH, handle, dx, dy, keepRatio, min = MIN_CROP_SIZE) {
     const sx = handle.includes("e") ? 1 : handle.includes("w") ? -1 : 0;
     const sy = handle.includes("s") ? 1 : handle.includes("n") ? -1 : 0;
     const { x, y, w, h } = crop;
     if (!keepRatio) {
       let left = x, right = x + w, top = y, bottom = y + h;
-      if (sx > 0) right = clamp2(right + dx, left + min, natW);
-      else if (sx < 0) left = clamp2(left + dx, 0, right - min);
-      if (sy > 0) bottom = clamp2(bottom + dy, top + min, natH);
-      else if (sy < 0) top = clamp2(top + dy, 0, bottom - min);
+      if (sx > 0) right = clamp3(right + dx, left + min, natW);
+      else if (sx < 0) left = clamp3(left + dx, 0, right - min);
+      if (sy > 0) bottom = clamp3(bottom + dy, top + min, natH);
+      else if (sy < 0) top = clamp3(top + dy, 0, bottom - min);
       return { x: left, y: top, w: right - left, h: bottom - top };
     }
     const wantW = w + sx * dx, wantH = h + sy * dy;
@@ -19253,7 +19602,20 @@ ${parts.join("\n")}</g>`);
     };
     const pickable = tool === "select" && !ann.locked;
     const selectCursor = { cursor: pickable ? "move" : "default" };
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, taper > 0 ? /* @__PURE__ */ React.createElement(
+    const line = isLine(ann);
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, line && /* @__PURE__ */ React.createElement(React.Fragment, null, linePieces(ann).map((p, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: pieceD(p), fill: "none", stroke: color, strokeWidth: p.width, strokeLinecap: p.cap, strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0, style: { pointerEvents: "none" } })), /* @__PURE__ */ React.createElement(
+      "path",
+      {
+        "data-ann-id": ann.id,
+        d: pieceD({ points: ann.points }),
+        fill: "none",
+        stroke: "transparent",
+        strokeWidth: Math.max(width, 12),
+        strokeLinecap: "round",
+        style: { pointerEvents: pickable ? "stroke" : "none", ...selectCursor },
+        onMouseDown: handleMouseDown
+      }
+    )), !line && (taper > 0 ? /* @__PURE__ */ React.createElement(
       "path",
       {
         "data-ann-id": ann.id,
@@ -19278,7 +19640,7 @@ ${parts.join("\n")}</g>`);
         style: { pointerEvents: pickable ? "stroke" : "none", ...selectCursor },
         onMouseDown: handleMouseDown
       }
-    ), isSelected && /* @__PURE__ */ React.createElement(
+    )), isSelected && /* @__PURE__ */ React.createElement(
       "rect",
       {
         x: box.x - 6,
@@ -19446,7 +19808,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/canvas/MeasureOverlay.jsx
-  function MeasureOverlay({ measure, pageSize, zoom, unit, onHandleDown }) {
+  function MeasureOverlay({ measure, pageSize, zoom, unit: unit2, onHandleDown }) {
     const { a, b } = measure;
     const pt = measureBetween({ x: a.x / MAIN_SCALE, y: a.y / MAIN_SCALE }, { x: b.x / MAIN_SCALE, y: b.y / MAIN_SCALE });
     const back = `scale(${1 / zoom})`;
@@ -19470,8 +19832,8 @@ ${parts.join("\n")}</g>`);
           transform: `${back} translate(${b.x > pageSize.width * 0.6 ? "calc(-100% - 12px)" : "12px"}, ${b.y > pageSize.height * 0.9 ? "calc(-100% - 12px)" : "12px"})`
         }
       },
-      /* @__PURE__ */ React.createElement("strong", null, formatInUnit(pt.length, unit)),
-      /* @__PURE__ */ React.createElement("span", null, "Δx ", formatInUnit(Math.abs(pt.dx), unit), " · Δy ", formatInUnit(Math.abs(pt.dy), unit), " · ", pt.angle, "°")
+      /* @__PURE__ */ React.createElement("strong", null, formatInUnit(pt.length, unit2)),
+      /* @__PURE__ */ React.createElement("span", null, "Δx ", formatInUnit(Math.abs(pt.dx), unit2), " · Δy ", formatInUnit(Math.abs(pt.dy), unit2), " · ", pt.angle, "°")
     ));
   }
 
@@ -19543,7 +19905,18 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/ui/canvas/CanvasOverlays.jsx
   function LiveStroke({ drawing, pageSize }) {
-    return /* @__PURE__ */ React.createElement("svg", { className: "ze-stroke-svg", width: pageSize.width, height: pageSize.height }, drawing && (drawing.taper > 0 ? /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("svg", { className: "ze-stroke-svg", width: pageSize.width, height: pageSize.height }, drawing && drawing.tool === "line" && linePieces({ ...drawing.line, points: drawing.points }).map((p, i) => /* @__PURE__ */ React.createElement(
+      "path",
+      {
+        key: i,
+        d: pieceD(p),
+        fill: "none",
+        stroke: drawing.color,
+        strokeWidth: p.width,
+        strokeLinecap: p.cap,
+        strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0
+      }
+    )), drawing && drawing.tool !== "line" && (drawing.taper > 0 ? /* @__PURE__ */ React.createElement(
       "path",
       {
         d: taperedPathD(drawing.points, drawing.width, drawing.taper),
@@ -19987,6 +20360,7 @@ ${parts.join("\n")}</g>`);
     highlighterColor,
     highlighterWidth,
     highlighterTaper,
+    lineDefaults,
     annotations,
     selectedAnnId,
     selectedAnnIds,
@@ -20168,6 +20542,10 @@ ${parts.join("\n")}</g>`);
         startDrawing(e);
         return;
       }
+      if (tool === "line") {
+        startLine(e);
+        return;
+      }
       if (softErasing && e.shiftKey) {
         e.preventDefault();
         const hit = topImageAt(annotations, overlayPoint(e));
@@ -20276,6 +20654,27 @@ ${parts.join("\n")}</g>`);
             taper: drawingRef.current.taper
           });
         }
+        drawingRef.current = null;
+        setDrawTick((t) => t + 1);
+      });
+    }
+    function startLine(e) {
+      const start = overlayPoint(e);
+      const fields = lineFields(lineDefaults);
+      const startPt = [start.x, start.y];
+      const endFor = (ev) => {
+        const p = overlayPoint(ev);
+        const raw = [p.x, p.y];
+        return ev.shiftKey || withTouchModifier("shift", ev) ? snapLineEnd(startPt, raw, 45) : raw;
+      };
+      drawingRef.current = { tool: "line", color: fields.color, width: fields.strokeWidth, line: fields, points: [startPt, startPt] };
+      setDrawTick((t) => t + 1);
+      trackPointerDrag((ev) => {
+        drawingRef.current.points = [startPt, endFor(ev)];
+        setDrawTick((t) => t + 1);
+      }, (ev) => {
+        const end = ev && ev.clientX !== void 0 ? endFor(ev) : drawingRef.current.points[1];
+        if (Math.hypot(end[0] - startPt[0], end[1] - startPt[1]) >= 3) onAddStroke({ tool: "line", points: [startPt, end], ...fields });
         drawingRef.current = null;
         setDrawTick((t) => t + 1);
       });
@@ -20435,7 +20834,7 @@ ${parts.join("\n")}</g>`);
   // apps/ZEditor/src/ui/canvas/Rulers.jsx
   var { useEffect: useEffect19, useLayoutEffect: useLayoutEffect5, useRef: useRef22, useState: useState23 } = React;
   var RULER_SIZE = 18;
-  function drawRuler(canvas, horizontal, length, origin, pxPerPt, unit, marks) {
+  function drawRuler(canvas, horizontal, length, origin, pxPerPt, unit2, marks) {
     const dpr = window.devicePixelRatio || 1;
     const w = horizontal ? length : RULER_SIZE, h = horizontal ? RULER_SIZE : length;
     canvas.width = Math.max(1, Math.round(w * dpr));
@@ -20468,7 +20867,7 @@ ${parts.join("\n")}</g>`);
     ctx.textBaseline = "top";
     const fromPt = -origin / pxPerPt, toPt = (length - origin) / pxPerPt;
     ctx.beginPath();
-    for (const t of rulerTicks(fromPt, toPt, pxPerPt, unit)) {
+    for (const t of rulerTicks(fromPt, toPt, pxPerPt, unit2)) {
       const at = Math.round(origin + t.pt * pxPerPt) + 0.5;
       const tick = t.size === "major" ? RULER_SIZE : t.size === "mid" ? 7 : 4;
       if (horizontal) {
@@ -20506,7 +20905,7 @@ ${parts.join("\n")}</g>`);
       ctx.stroke();
     }
   }
-  function Rulers({ paneRef, zoom, unit, guides, onAdd, onUpdate, onRemove, selectedId, onSelect, newColor, snapTargets, locked, pageKey }) {
+  function Rulers({ paneRef, zoom, unit: unit2, guides, onAdd, onUpdate, onRemove, selectedId, onSelect, newColor, snapTargets, locked, pageKey }) {
     const topRef = useRef22(null);
     const leftRef = useRef22(null);
     const [geom, setGeom] = useState23(null);
@@ -20571,17 +20970,17 @@ ${parts.join("\n")}</g>`);
     useEffect19(() => {
       if (!geom || !topRef.current || !leftRef.current) return;
       const dragAt = drag ? geom[drag.axis === "x" ? "left" : "top"] + drag.pos * pxPerPt : null;
-      drawRuler(topRef.current, true, geom.width, geom.left, pxPerPt, unit, {
+      drawRuler(topRef.current, true, geom.width, geom.left, pxPerPt, unit2, {
         pageLen: geom.pageW,
         cursor: drag && drag.axis === "x" ? dragAt : cursor ? cursor.x : null,
         span: gap && hover.axis === "x" ? gap : null
       });
-      drawRuler(leftRef.current, false, geom.height, geom.top, pxPerPt, unit, {
+      drawRuler(leftRef.current, false, geom.height, geom.top, pxPerPt, unit2, {
         pageLen: geom.pageH,
         cursor: drag && drag.axis === "y" ? dragAt : cursor ? cursor.y : null,
         span: gap && hover.axis === "y" ? gap : null
       });
-    }, [geom, pxPerPt, unit, cursor, drag, gap && gap.from, gap && gap.to]);
+    }, [geom, pxPerPt, unit2, cursor, drag, gap && gap.from, gap && gap.to]);
     function startDrag(e, guide) {
       if (locked || guide.locked) return;
       e.preventDefault();
@@ -20604,7 +21003,7 @@ ${parts.join("\n")}</g>`);
         last = { c, t: ev.timeStamp };
       };
       const targets = snapTargets && geom ? snapTargets(guide.axis, guide.id, geom.pageW, geom.pageH) : null;
-      const posAt = (ev) => ev.shiftKey ? snapToUnit(raw, unit) : targets && !ev.altKey ? Math.round(snapGuidePos(raw, targets, 6 / pxPerPt) * 100) / 100 : Math.round(raw * 100) / 100;
+      const posAt = (ev) => ev.shiftKey ? snapToUnit(raw, unit2) : targets && !ev.altKey ? Math.round(snapGuidePos(raw, targets, 6 / pxPerPt) * 100) / 100 : Math.round(raw * 100) / 100;
       const startPos = guide.pos;
       const outside = (ev) => {
         const p = pane.getBoundingClientRect();
@@ -20659,7 +21058,7 @@ ${parts.join("\n")}</g>`);
         key: g.id,
         className: "ze-ruler-guide ze-ruler-guide-" + g.axis + (locked || g.locked ? " is-locked" : "") + (g.id === selectedId ? " is-selected" : ""),
         style: { ...lineStyle(g.axis, g.pos), "--guide-color": guideColor(g.color).css },
-        title: locked ? `${formatInUnit(g.pos, unit)} · locked` : `${formatInUnit(g.pos, unit)} · drag to move, drag onto the ruler to remove`,
+        title: locked ? `${formatInUnit(g.pos, unit2)} · locked` : `${formatInUnit(g.pos, unit2)} · drag to move, drag onto the ruler to remove`,
         onMouseDown: (e) => startDrag(e, g)
       }
     )), gap && /* @__PURE__ */ React.createElement(
@@ -20668,8 +21067,8 @@ ${parts.join("\n")}</g>`);
         className: "ze-ruler-readout",
         style: hover.axis === "x" ? { left: hover.at + 12, top: 4 } : { left: 4, top: hover.at + 12 }
       },
-      formatInUnit(gap.length, unit)
-    ), drag && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-ruler-guide ze-ruler-guide-" + drag.axis + " is-dragging" + (drag.removing ? " is-removing" : ""), style: { ...lineStyle(drag.axis, drag.pos), "--guide-color": guideColor(drag.color || "lightblue").css } }), /* @__PURE__ */ React.createElement("div", { className: "ze-ruler-readout", style: readoutSpot(drag.x, drag.y) }, drag.removing ? "Remove guide" : formatInUnit(drag.pos, unit)))));
+      formatInUnit(gap.length, unit2)
+    ), drag && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-ruler-guide ze-ruler-guide-" + drag.axis + " is-dragging" + (drag.removing ? " is-removing" : ""), style: { ...lineStyle(drag.axis, drag.pos), "--guide-color": guideColor(drag.color || "lightblue").css } }), /* @__PURE__ */ React.createElement("div", { className: "ze-ruler-readout", style: readoutSpot(drag.x, drag.y) }, drag.removing ? "Remove guide" : formatInUnit(drag.pos, unit2)))));
   }
 
   // apps/ZEditor/src/ui/canvas/LiveFilterDefs.jsx
@@ -21084,15 +21483,15 @@ ${parts.join("\n")}</g>`);
 
   // apps/ZEditor/src/ui/panels/format/GuideFormat.jsx
   var { useState: useState28 } = React;
-  function GuideFormat({ guide, unit, guides }) {
-    const shown = Math.round(ptToUnit(guide.pos, unit) * 1e3) / 1e3;
+  function GuideFormat({ guide, unit: unit2, guides }) {
+    const shown = Math.round(ptToUnit(guide.pos, unit2) * 1e3) / 1e3;
     const [text, setText] = useState28(String(shown));
     const commit = () => {
       const v = Number(text);
-      if (Number.isFinite(v)) guides.update(guide.id, { pos: Math.round(unitToPt(v, unit) * 100) / 100 });
+      if (Number.isFinite(v)) guides.update(guide.id, { pos: Math.round(unitToPt(v, unit2) * 100) / 100 });
       else setText(String(shown));
     };
-    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Guide", sections: false }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, guide.axis === "x" ? "Position from the left" : "Position from the top", " (", unit, ")"), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Guide", sections: false }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, guide.axis === "x" ? "Position from the left" : "Position from the top", " (", unit2, ")"), /* @__PURE__ */ React.createElement(
       NumberBox,
       {
         className: "ze-format-number",
@@ -21856,6 +22255,12 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/ShapeFormat.jsx
+  var { useState: useState35 } = React;
+  function SizeFields({ ann, patch }) {
+    const [keepRatio, setKeepRatio] = useState35(false);
+    const set = (change) => patch(resizedShape(ann, change, keepRatio));
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (px)"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-size-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "W"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.width), onChange: (v) => set({ width: v }), label: "Width (px)" })), /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "H"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.height), onChange: (v) => set({ height: v }), label: "Height (px)" }))), /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: keepRatio, onChange: (e) => setKeepRatio(e.target.checked) }), " Keep proportions"));
+  }
   var TRANSFORM_CONTROLS = [ANGLE_CONTROL];
   function ShapeFormat({ ann, onUpdate, onRasterizeRect }) {
     const patch = (p) => onUpdate(ann.id, p);
@@ -21868,7 +22273,7 @@ ${parts.join("\n")}</g>`);
         hint: isEllipse(ann) ? "Drag a handle to resize; hold Shift to keep its proportions (a circle stays a circle). Use Stroke for an outline. Opacity and blend are in the Layers panel." : "Drag a handle to resize; hold Shift to keep its proportions. Use Rounded for corner radius and Stroke for a border. Opacity and blend are in the Layers panel.",
         onReset: () => patch(resetPatch(TRANSFORM_CONTROLS))
       },
-      /* @__PURE__ */ React.createElement(SizeReadout, { ann }),
+      /* @__PURE__ */ React.createElement(SizeFields, { ann, patch }),
       /* @__PURE__ */ React.createElement(ControlList, { controls: TRANSFORM_CONTROLS, source: ann, onPatch: patch })
     ), /* @__PURE__ */ React.createElement(EffectControls, { ann, onPatch: patch }), /* @__PURE__ */ React.createElement(TextWrapSection, { ann, patch }), /* @__PURE__ */ React.createElement(PanelSection, { id: "rect.rasterize", title: "Rasterize", hint: "Turns this shape into an image of what it looks like now — gradient, edge shape, stroke and shadow included — so image filters and effects can be applied to it. Undo brings the shape back." }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => onRasterizeRect(ann) }, "Rasterize to Image")));
   }
@@ -21930,17 +22335,39 @@ ${parts.join("\n")}</g>`);
     )));
   }
 
+  // apps/ZEditor/src/ui/controls/LineFields.jsx
+  var unit = (v) => (Math.round(v * 10) / 10).toString();
+  function LineFields({ value, onChange }) {
+    const s = lineSettings(value);
+    const options = LINE_STYLE_OPTIONS[s.lineStyle];
+    const slider = (field, label, min, max, step, current2, suffix) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: field }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", unit(current2), suffix, ")"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "ze-format-slider", min, max, step, value: current2, "aria-label": label, onChange: (e) => onChange({ [field]: Number(e.target.value) }) }));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Color"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-format-swatches" }, LINE_COLOR_SWATCHES.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "ze-format-swatch" + (s.color === c ? " active" : ""), style: { backgroundColor: c }, title: c, onClick: () => onChange({ color: c }) })), /* @__PURE__ */ React.createElement(CustomColorInput, { value: s.color, onChange: (c) => onChange({ color: c }) }))), slider("width", "Thickness", LINE_WIDTH_MIN, LINE_WIDTH_MAX, 0.5, s.width, "px"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line style"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line style" }, LINE_STYLES.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineStyle === key ? " active" : ""), "aria-pressed": s.lineStyle === key, onClick: () => onChange({ lineStyle: key }) }, label)))), options.map(([field, label, min, max, step]) => slider(field, label, min, max, step, s[field], "×")), STYLE_HAS_CAP[s.lineStyle] && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Ends"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line ends" }, LINE_CAPS.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineCap === key ? " active" : ""), "aria-pressed": s.lineCap === key, onClick: () => onChange({ lineCap: key }) }, label)))), s.lineStyle !== "solid" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'The "×" settings are in multiples of the thickness, so the pattern keeps its shape when the line is thicker or thinner.'));
+  }
+
+  // apps/ZEditor/src/ui/panels/format/LineFormat.jsx
+  function LineToolPanel({ toolDefaults }) {
+    const { lineDefaults, setLineDefaults } = toolDefaults;
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Line" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sec-intro" }, "Drag on the page to draw a line. Hold Shift to snap it to 0°, 45° or 90°. These settings apply to the next line."), /* @__PURE__ */ React.createElement(PanelSection, { id: "line.basic", title: "Line", defaultOpen: true }, /* @__PURE__ */ React.createElement(LineFields, { value: lineDefaults, onChange: (change) => setLineDefaults((cur) => ({ ...cur, ...change })) })));
+  }
+  function LineFormat({ ann, onUpdate }) {
+    const change = (patch) => {
+      const { width, ...rest } = patch;
+      onUpdate(ann.id, width !== void 0 ? { ...rest, strokeWidth: width } : rest);
+    };
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Format — Line" }, /* @__PURE__ */ React.createElement(PanelSection, { id: "line.basic", title: "Line", defaultOpen: true, hint: "Drag the round knob above the line to turn it. Opacity and blend are in the Layers panel." }, /* @__PURE__ */ React.createElement(LineFields, { value: ann, onChange: change })));
+  }
+
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState35, useRef: useRef26, useEffect: useEffect29, useMemo: useMemo4 } = React;
+  var { useState: useState36, useRef: useRef26, useEffect: useEffect29, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
-    const [query, setQuery] = useState35(value || "");
-    const [typed, setTyped] = useState35(false);
-    const [open, setOpen] = useState35(false);
-    const [highlight, setHighlight] = useState35(-1);
+    const [query, setQuery] = useState36(value || "");
+    const [typed, setTyped] = useState36(false);
+    const [open, setOpen] = useState36(false);
+    const [highlight, setHighlight] = useState36(-1);
     const previewFromRef = useRef26(null);
     const listRef = useRef26(null);
-    const [status, setStatus] = useState35(null);
-    const [loadingFonts, setLoadingFonts] = useState35(false);
+    const [status, setStatus] = useState36(null);
+    const [loadingFonts, setLoadingFonts] = useState36(false);
     const containerRef = useRef26(null);
     const uploadInputRef = useRef26(null);
     useEffect29(() => {
@@ -22114,10 +22541,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPhotoFill.jsx
-  var { useState: useState36, useRef: useRef27 } = React;
+  var { useState: useState37, useRef: useRef27 } = React;
   function TextPhotoFill({ ann, patch }) {
     const inputRef = useRef27(null);
-    const [error, setError] = useState36(null);
+    const [error, setError] = useState37(null);
     const hasPhoto = Boolean(ann.fillSrc);
     async function handleChosen(e) {
       const file = e.target.files && e.target.files[0];
@@ -22148,10 +22575,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPlaceholder.jsx
-  var { useState: useState37 } = React;
+  var { useState: useState38 } = React;
   function TextPlaceholder({ ann, patch }) {
-    const [kind, setKind] = useState37("latin");
-    const [count, setCount] = useState37(3);
+    const [kind, setKind] = useState38("latin");
+    const [count, setCount] = useState38(3);
     const text = ann.text || "";
     const replace = () => patch({ text: placeholderText(kind, count), colorRuns: void 0 });
     const append = () => patch({ text: (text && !text.endsWith("\n") ? text + "\n" : text) + placeholderText(kind, count) });
@@ -22182,7 +22609,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextSpans.jsx
-  var { useState: useState38 } = React;
+  var { useState: useState39 } = React;
   var ALIGNS = [
     { key: "left", label: "Align left", path: "M4 6h16M4 12h10M4 18h13" },
     { key: "center", label: "Align center", path: "M4 6h16M7 12h10M5.5 18h13" },
@@ -22190,7 +22617,7 @@ ${parts.join("\n")}</g>`);
     { key: "justify", label: "Justify", path: "M4 6h16M4 12h16M4 18h16" }
   ];
   function TextSpans({ ann, patch, fontOptions, setFontOptions }) {
-    const [message, setMessage] = useState38(null);
+    const [message, setMessage] = useState39(null);
     const keepFocus = (e) => e.preventDefault();
     const text = ann.text || "";
     const runs = ann.colorRuns;
@@ -22227,7 +22654,7 @@ ${parts.join("\n")}</g>`);
       if (to < 0) to = text.length;
       patch({ colorRuns: setRunProps(runs, from, Math.max(to, from + 1), { align }) });
     }
-    const [sizeDraft, setSizeDraft] = useState38(null);
+    const [sizeDraft, setSizeDraft] = useState39(null);
     function applySize() {
       if (sizeDraft == null) return;
       const pt = Number(sizeDraft);
@@ -22261,11 +22688,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextStyles.jsx
-  var { useState: useState39 } = React;
+  var { useState: useState40 } = React;
   function TextStyles({ ann, patch, textStyles, onSaveStyle, onDeleteStyle, styleActions }) {
-    const [name, setName] = useState39("");
-    const [basedOn, setBasedOn] = useState39("");
-    const [message, setMessage] = useState39(null);
+    const [name, setName] = useState40("");
+    const [basedOn, setBasedOn] = useState40("");
+    const [message, setMessage] = useState40(null);
     const linkedName = ann.styleName || null;
     const linkedStyle = linkedName ? textStyles.find((s) => s.name === linkedName) : null;
     const overrideCount = (ann.styleOverrides || []).length;
@@ -22543,7 +22970,7 @@ ${parts.join("\n")}</g>`);
     const onChangeMagic = (patch) => setMagicEraser((cur) => ({ ...cur, ...patch }));
     const onChangeSoftEraser = (patch) => setSoftEraser((cur) => ({ ...cur, ...patch }));
     const magicSlider = (prop, label, min, max, hint) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label), /* @__PURE__ */ React.createElement(SliderNumberInput, { min, max, value: magicEraser[prop], onChange: (v) => onChangeMagic({ [prop]: v }) }), hint && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, hint));
-    const slider = (prop, label, min, max, unit) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", softEraser[prop], unit, ")"), /* @__PURE__ */ React.createElement(
+    const slider = (prop, label, min, max, unit2) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", softEraser[prop], unit2, ")"), /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "range",
@@ -22640,12 +23067,13 @@ ${parts.join("\n")}</g>`);
     if (guide && !ann && tool !== "marquee") return /* @__PURE__ */ React.createElement(GuideFormat, { key: guide.id + guide.scope, guide, unit: rulerUnit, guides });
     if (tool === "marquee") return /* @__PURE__ */ React.createElement(MarqueeToolPanel, { toolDefaults, marquee, targetLayer });
     if (ann && ann.type === "text") return /* @__PURE__ */ React.createElement(TextFormat, { key: ann.id, ann, onUpdate, onRasterizeText, onOutlineText, toolDefaults, styleActions });
-    if (ann && ann.type === "stroke") return /* @__PURE__ */ React.createElement(StrokeFormat, { key: ann.id, ann, onUpdate });
+    if (ann && ann.type === "stroke") return ann.tool === "line" ? /* @__PURE__ */ React.createElement(LineFormat, { key: ann.id, ann, onUpdate }) : /* @__PURE__ */ React.createElement(StrokeFormat, { key: ann.id, ann, onUpdate });
     if (ann && ann.type === "image") return /* @__PURE__ */ React.createElement(ImageFormat, { key: ann.id, ann, onUpdate, croppingAnnId, onToggleCrop, onFlattenImage, onRemoveBackground, onOpenInAiTools, imageTrace });
     if (ann && ann.type === "trace") return /* @__PURE__ */ React.createElement(TraceFormat, { key: ann.id, ann, imageTrace, onUpdate, onRasterize: imageTrace.rasterize, onExportSvg });
     if (ann && ann.type === "rect") return /* @__PURE__ */ React.createElement(ShapeFormat, { key: ann.id, ann, onUpdate, onRasterizeRect });
     if (tool === "rect" || tool === "ellipse") return /* @__PURE__ */ React.createElement(ShapeToolPanel, { tool, toolDefaults });
     if (tool === "text") return /* @__PURE__ */ React.createElement(TextToolPanel, { toolDefaults });
+    if (tool === "line") return /* @__PURE__ */ React.createElement(LineToolPanel, { toolDefaults });
     if (tool === "pen" || tool === "highlighter") return /* @__PURE__ */ React.createElement(StrokeToolPanel, { tool, toolDefaults });
     if (tool === "eraser") return /* @__PURE__ */ React.createElement(EraserToolPanel, { toolDefaults, magicErase });
     if (tool === "measure") {
@@ -22655,9 +23083,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState40, useRef: useRef28, useEffect: useEffect30, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState41, useRef: useRef28, useEffect: useEffect30, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
-    const [open, setOpen] = useState40(false);
+    const [open, setOpen] = useState41(false);
     const containerRef = useRef28(null);
     useEffect30(() => {
       if (!open) return;
@@ -22730,14 +23158,14 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState41, useEffect: useEffect31, useRef: useRef29 } = React;
+  var { useState: useState42, useEffect: useEffect31, useRef: useRef29 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
   var More = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "13", height: "13", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "5", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "19", r: "1.9" }));
-  function GuideGroups({ guides, unit }) {
-    const [menu, setMenu] = useState41(null);
-    const [folded, setFolded] = useState41({});
+  function GuideGroups({ guides, unit: unit2 }) {
+    const [menu, setMenu] = useState42(null);
+    const [folded, setFolded] = useState42({});
     const menuRef = useRef29(null);
     useEffect31(() => {
       if (!menu) return void 0;
@@ -22803,7 +23231,7 @@ ${parts.join("\n")}</g>`);
           title: "Click to select; its settings show on the right"
         },
         /* @__PURE__ */ React.createElement("span", { className: "ze-guide-dot", style: { background: guideColor(g.color).css }, "aria-hidden": "true" }),
-        /* @__PURE__ */ React.createElement("span", { className: "ze-layer-name" }, g.axis === "x" ? "Vertical" : "Horizontal", " · ", formatInUnit(g.pos, unit)),
+        /* @__PURE__ */ React.createElement("span", { className: "ze-layer-name" }, g.axis === "x" ? "Vertical" : "Horizontal", " · ", formatInUnit(g.pos, unit2)),
         /* @__PURE__ */ React.createElement(
           "button",
           {
@@ -22845,236 +23273,8 @@ ${parts.join("\n")}</g>`);
     ), /* @__PURE__ */ React.createElement(MenuItem, { label: menu.single ? "Delete guide" : "Delete these guides", onClick: () => guides.remove(menu.ids), close: () => setMenu(null) })));
   }
 
-  // apps/ZEditor/src/ui/touchInput.js
-  var DRAG_SURFACES = ".ze-page, .ze-ruler, .ze-ruler-guide, .ze-layers-head";
-  var NATIVE_TARGETS = "input, textarea, select, button, [contenteditable], .ze-typeset-surface";
-  var SCROLL_AREA = ".ze-ruler-frame";
-  var OVER_RULERS = ".ze-layers-panel, .ze-bottom-left";
-  var FINGER_HOLD_MS = 120;
-  var RULER_SLOP_PX = 12;
-  var DOUBLE_TAP_MS = 350;
-  var DOUBLE_TAP_PX = 24;
-  var TAP_SLOP_PX = 10;
-  var heldKeys = { shift: false, alt: false, ctrl: false };
-  function setTouchModifier(name, on) {
-    heldKeys[name] = Boolean(on);
-  }
-  function withTouchModifier(name, e) {
-    const real = Boolean(e && e[name + "Key"]);
-    return real || heldKeys[name] && document.documentElement.getAttribute("data-ze-input") === "touch";
-  }
-  function mouseEventFrom(type, e, extra) {
-    return new MouseEvent(type, {
-      bubbles: type !== "mouseleave",
-      cancelable: true,
-      view: window,
-      clientX: e.clientX,
-      clientY: e.clientY,
-      screenX: e.screenX,
-      screenY: e.screenY,
-      button: 0,
-      buttons: type === "mouseup" || type === "dblclick" ? 0 : 1,
-      detail: type === "dblclick" ? 2 : 1,
-      shiftKey: Boolean(e.shiftKey) || heldKeys.shift,
-      altKey: Boolean(e.altKey) || heldKeys.alt,
-      ctrlKey: Boolean(e.ctrlKey) || heldKeys.ctrl,
-      metaKey: e.metaKey,
-      ...extra
-    });
-  }
-  function send(el, type, e, extra) {
-    const target = el && el.isConnected ? el : document;
-    target.dispatchEvent(mouseEventFrom(type, e, extra));
-  }
-  function rulerNear(x, y) {
-    for (const ruler of document.querySelectorAll(".ze-ruler")) {
-      const r = ruler.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
-      const top = ruler.classList.contains("ze-ruler-top");
-      const inside = top ? x >= r.left && x <= r.right && y >= r.top && y <= r.bottom + RULER_SLOP_PX : y >= r.top && y <= r.bottom && x >= r.left && x <= r.right + RULER_SLOP_PX;
-      if (inside) return ruler;
-    }
-    return null;
-  }
-  function installTouchInput() {
-    if (typeof window === "undefined" || !window.PointerEvent) return () => {
-    };
-    const root = document.documentElement;
-    const fingers = /* @__PURE__ */ new Map();
-    let pending = null;
-    let active = null;
-    let pan = null;
-    let lastTap = null;
-    let lastTouchTime = 0;
-    const markInput = (e) => {
-      const kind = e.pointerType === "mouse" ? "mouse" : "touch";
-      if (root.dataset.zeInput !== kind) root.dataset.zeInput = kind;
-    };
-    const midpoint = () => {
-      const [a, b] = [...fingers.values()];
-      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    };
-    const spread = () => {
-      const [a, b] = [...fingers.values()];
-      return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-    };
-    const pinchEvent = (phase, scale, at) => window.dispatchEvent(new CustomEvent(PINCH_EVENT, { detail: { phase, scale, x: at.x, y: at.y } }));
-    function begin(press) {
-      active = { id: press.id, target: press.target, x: press.down.clientX, y: press.down.clientY, moved: false };
-      send(press.target, "mousedown", press.down);
-      for (const move of press.moves) forwardMove(move);
-    }
-    function flushPending() {
-      if (!pending) return;
-      const press = pending;
-      clearTimeout(press.timer);
-      pending = null;
-      begin(press);
-    }
-    function forwardMove(e) {
-      if (Math.hypot(e.clientX - active.x, e.clientY - active.y) > TAP_SLOP_PX) active.moved = true;
-      send(active.target, "mousemove", e);
-    }
-    function onPointerDown(e) {
-      markInput(e);
-      if (e.pointerType === "mouse") return;
-      lastTouchTime = Date.now();
-      const isFinger = e.pointerType === "touch";
-      let target = e.target instanceof Element ? e.target : null;
-      if (!target) return;
-      if (isFinger && target.closest(SCROLL_AREA) && !target.closest(OVER_RULERS)) {
-        const ruler = rulerNear(e.clientX, e.clientY);
-        if (ruler) target = ruler;
-      }
-      if (target.closest(NATIVE_TARGETS)) return;
-      const inScrollArea = Boolean(target.closest(SCROLL_AREA));
-      const outerCanvas = target.classList.contains("preview-pane") || target.classList.contains("preview-canvas-wrapper");
-      const surface = outerCanvas || Boolean(target.closest(DRAG_SURFACES));
-      if (isFinger && inScrollArea) {
-        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (fingers.size === 2 && active && !active.moved && fingers.has(active.id)) {
-          const first = active;
-          active = null;
-          send(first.target, "mouseup", { clientX: first.x, clientY: first.y, screenX: e.screenX, screenY: e.screenY, shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey });
-          lastTap = null;
-        }
-        if (fingers.size === 2 && !active) {
-          if (pending) {
-            clearTimeout(pending.timer);
-            pending = null;
-          }
-          pan = { startSpread: spread(), frame: 0 };
-          pinchEvent("start", 1, midpoint());
-          e.preventDefault();
-          return;
-        }
-        if (fingers.size > 1 || pan) {
-          e.preventDefault();
-          return;
-        }
-      }
-      if (active || pending || !surface) return;
-      e.preventDefault();
-      const press = { id: e.pointerId, target, down: e, moves: [] };
-      if (isFinger && inScrollArea) {
-        pending = press;
-        press.timer = setTimeout(flushPending, FINGER_HOLD_MS);
-      } else {
-        begin(press);
-      }
-    }
-    function onPointerMove(e) {
-      if (e.pointerType === "mouse") {
-        if (root.dataset.zeInput === "touch" && e.buttons === 0) markInput(e);
-        return;
-      }
-      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pan) {
-        if (fingers.size < 2 || pan.frame) return;
-        pan.frame = setTimeout(() => {
-          if (!pan) return;
-          pan.frame = 0;
-          if (fingers.size < 2) return;
-          pan.last = { scale: spread() / pan.startSpread, at: midpoint() };
-          pinchEvent("move", pan.last.scale, pan.last.at);
-        }, 16);
-        return;
-      }
-      if (pending && e.pointerId === pending.id) {
-        pending.moves.push(e);
-        if (Math.hypot(e.clientX - pending.down.clientX, e.clientY - pending.down.clientY) > TAP_SLOP_PX) flushPending();
-        return;
-      }
-      if (active && e.pointerId === active.id) forwardMove(e);
-    }
-    function onPointerEnd(e) {
-      fingers.delete(e.pointerId);
-      if (pan) {
-        if (fingers.size < 2) {
-          if (pan.frame) {
-            clearTimeout(pan.frame);
-            const last = [...fingers.values()].concat({ x: e.clientX, y: e.clientY });
-            if (last.length === 2) {
-              const s = Math.max(1, Math.hypot(last[0].x - last[1].x, last[0].y - last[1].y));
-              pinchEvent("move", s / pan.startSpread, { x: (last[0].x + last[1].x) / 2, y: (last[0].y + last[1].y) / 2 });
-            }
-          }
-          pan = null;
-          pinchEvent("end", 1, { x: e.clientX, y: e.clientY });
-        }
-        return;
-      }
-      if (pending && e.pointerId === pending.id) {
-        if (e.type === "pointercancel") {
-          clearTimeout(pending.timer);
-          pending = null;
-          return;
-        }
-        flushPending();
-      }
-      if (!active || e.pointerId !== active.id) return;
-      const { target, moved: moved2 } = active;
-      active = null;
-      send(target, "mouseup", e);
-      send(target, "mouseout", e, { relatedTarget: null });
-      const pane = target.isConnected && target.closest(".preview-pane");
-      if (pane) pane.dispatchEvent(mouseEventFrom("mouseleave", e));
-      if (e.type === "pointercancel" || moved2) {
-        lastTap = null;
-        return;
-      }
-      const now = Date.now();
-      if (lastTap && now - lastTap.time < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX) {
-        lastTap = null;
-        setTimeout(() => send(target, "dblclick", e), 0);
-      } else {
-        lastTap = { time: now, x: e.clientX, y: e.clientY };
-      }
-    }
-    function onDblClick(e) {
-      if (e.isTrusted && Date.now() - lastTouchTime < 1e3) e.stopPropagation();
-    }
-    function onContextMenu(e) {
-      if (Date.now() - lastTouchTime < 1e3 && e.target instanceof Element && e.target.closest(SCROLL_AREA + ", " + DRAG_SURFACES)) e.preventDefault();
-    }
-    window.addEventListener("pointerdown", onPointerDown, { capture: true, passive: false });
-    window.addEventListener("pointermove", onPointerMove, true);
-    window.addEventListener("pointerup", onPointerEnd, true);
-    window.addEventListener("pointercancel", onPointerEnd, true);
-    window.addEventListener("dblclick", onDblClick, true);
-    window.addEventListener("contextmenu", onContextMenu, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("pointermove", onPointerMove, true);
-      window.removeEventListener("pointerup", onPointerEnd, true);
-      window.removeEventListener("pointercancel", onPointerEnd, true);
-      window.removeEventListener("dblclick", onDblClick, true);
-      window.removeEventListener("contextmenu", onContextMenu, true);
-    };
-  }
-
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState42, useRef: useRef30, useEffect: useEffect32 } = React;
+  var { useState: useState43, useRef: useRef30, useEffect: useEffect32 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -23123,7 +23323,7 @@ ${parts.join("\n")}</g>`);
     { key: "sw", left: true, bottom: true },
     { key: "se", right: true, bottom: true }
   ];
-  var clamp3 = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  var clamp4 = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   var MoreIcon = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "13", height: "13", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "5", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "19", r: "1.9" }));
   var GroupIcon = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "2.5", y: "2.5", width: "19", height: "19", rx: "2", strokeDasharray: "3 3" }), /* @__PURE__ */ React.createElement("rect", { x: "6.5", y: "6.5", width: "7", height: "7", rx: "1" }), /* @__PURE__ */ React.createElement("rect", { x: "10.5", y: "10.5", width: "7", height: "7", rx: "1" }));
   var UngroupIcon = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "2.5", y: "2.5", width: "8", height: "8", rx: "1" }), /* @__PURE__ */ React.createElement("rect", { x: "13.5", y: "13.5", width: "8", height: "8", rx: "1" }), /* @__PURE__ */ React.createElement("path", { d: "M14 4h6v6M4 14v6h6", strokeDasharray: "2 2.5" }));
@@ -23140,17 +23340,17 @@ ${parts.join("\n")}</g>`);
     } })), /* @__PURE__ */ React.createElement("div", { className: "ze-layers-look-row" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Opacity"), /* @__PURE__ */ React.createElement(SliderNumberInput, { min: OPACITY_CONTROL.min, max: OPACITY_CONTROL.max, value: opacity, onChange: (v) => onSetLook({ opacity: v }) })));
   }
   function LayersPanel({ position, onMove, size, onResize, onSetLook, onMinimize, onClose, annotations, selectedIds, onSelect, onGroup, onUngroup, onDelete, onToggleFlag, onRename, onReorder, onRenameGroup, onSetGroupFlag, onToggleClip, onClip, onRelease, onExportGroup, onImportGroup, dataAvailable, onSetDataBlock, onSelectRange, onUpdateLayer, guides, rulerUnit }) {
-    const [renamingId, setRenamingId] = useState42(null);
-    const [menuOpen, setMenuOpen] = useState42(false);
+    const [renamingId, setRenamingId] = useState43(null);
+    const [menuOpen, setMenuOpen] = useState43(false);
     const menuRef = useRef30(null);
-    const [dropInfo, setDropInfo] = useState42(null);
-    const [, setCollapseTick] = useState42(0);
+    const [dropInfo, setDropInfo] = useState43(null);
+    const [, setCollapseTick] = useState43(0);
     const dragIdRef = useRef30(null);
     const listRef = useRef30(null);
     const panelRef = useRef30(null);
     const headRef = useRef30(null);
     const topFirst = annotations.slice().reverse();
-    const [colorEdit, setColorEdit] = useState42(null);
+    const [colorEdit, setColorEdit] = useState43(null);
     const colorProp = (a) => a.type === "rect" ? (a.fillType || "solid") === "solid" ? "fillColor" : null : a.type === "text" || a.type === "stroke" ? "color" : null;
     const colorOf = (a) => a && colorProp(a) ? a[colorProp(a)] || (a.type === "rect" ? "#d9d9d9" : "#1a1a1a") : null;
     const colorEditAnn = colorEdit ? annotations.find((a) => a.id === colorEdit.id) : null;
@@ -23170,7 +23370,7 @@ ${parts.join("\n")}</g>`);
     const canUngroup = annotations.some((a) => a.groupId && selectedIds.includes(a.id));
     const canClip = clipTargets(annotations, selectedIds).length > 0;
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
-    const [rowMenu, setRowMenu] = useState42(null);
+    const [rowMenu, setRowMenu] = useState43(null);
     const rowMenuRef = useRef30(null);
     useEffect32(() => {
       if (!menuOpen && !rowMenu) return;
@@ -23249,12 +23449,12 @@ ${parts.join("\n")}</g>`);
       const move = (ev) => {
         const dx = ev.clientX - clientX, dy = ev.clientY - clientY;
         let left = start.left, width = start.width, height = start.height;
-        if (edge.right) width = clamp3(start.width + dx, MIN_WIDTH, window.innerWidth - start.left);
+        if (edge.right) width = clamp4(start.width + dx, MIN_WIDTH, window.innerWidth - start.left);
         if (edge.left) {
-          width = clamp3(start.width - dx, MIN_WIDTH, start.right);
+          width = clamp4(start.width - dx, MIN_WIDTH, start.right);
           left = start.right - width;
         }
-        if (edge.bottom) height = clamp3(start.height + dy, MIN_HEIGHT, window.innerHeight - start.top);
+        if (edge.bottom) height = clamp4(start.height + dy, MIN_HEIGHT, window.innerHeight - start.top);
         onResize({ width: Math.round(width), height: Math.round(height) });
         onMove({ x: Math.round(left), y: Math.round(start.top) });
       };
@@ -23405,8 +23605,8 @@ ${parts.join("\n")}</g>`);
           title: "Group: click to select it, double-click to rename",
           draggable: !isRenaming,
           onClick: (e) => {
-            const pick2 = items.find((i) => !i.ann.hidden && !i.ann.locked);
-            if (pick2) pickLayer(pick2.ann, e, false);
+            const pick3 = items.find((i) => !i.ann.hidden && !i.ann.locked);
+            if (pick3) pickLayer(pick3.ann, e, false);
           },
           onDoubleClick: () => setRenamingId("g:" + groupId2),
           ...dragHandlersFor(key, first.id, firstRow, collapsed ? lastRow + 1 : firstRow)
@@ -23546,7 +23746,7 @@ ${parts.join("\n")}</g>`);
   function PanelResizer({ bodyRef, side, cssVar, otherVar, storageKey, min, max, label }) {
     const widthRef = useRef31(null);
     const cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-    const clamp5 = (px) => {
+    const clamp6 = (px) => {
       const body = bodyRef.current;
       const room = (body ? body.getBoundingClientRect().width : window.innerWidth) - (otherVar ? cssPx(otherVar) : 0) - MIN_CANVAS;
       return Math.round(Math.min(Math.max(min, Math.min(max, room)), Math.max(min, px)));
@@ -23579,7 +23779,7 @@ ${parts.join("\n")}</g>`);
         } catch (e) {
         }
       } else {
-        widthRef.current = clamp5(px);
+        widthRef.current = clamp6(px);
         root.style.setProperty(cssVar, widthRef.current + "px");
         if (save) {
           try {
@@ -23597,7 +23797,7 @@ ${parts.join("\n")}</g>`);
       }
       if (saved > 0) apply(saved, false);
       const onResize = () => {
-        if (widthRef.current != null && clamp5(widthRef.current) !== widthRef.current) apply(widthRef.current, false);
+        if (widthRef.current != null && clamp6(widthRef.current) !== widthRef.current) apply(widthRef.current, false);
       };
       window.addEventListener("resize", onResize);
       return () => window.removeEventListener("resize", onResize);
@@ -23658,7 +23858,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState43, useEffect: useEffect33, useRef: useRef32 } = React;
+  var { useState: useState44, useEffect: useEffect33, useRef: useRef32 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -23666,7 +23866,7 @@ ${parts.join("\n")}</g>`);
   var needsLive = (p) => p.annotations && p.annotations.length > 0 || filterOn(p.filter);
   var revokeLater = (url) => setTimeout(() => URL.revokeObjectURL(url), 1500);
   function useLiveThumbs(pages, selectedKey) {
-    const [urls, setUrls] = useState43({});
+    const [urls, setUrls] = useState44({});
     const urlsRef = useRef32({});
     const madeFrom = useRef32(/* @__PURE__ */ new Map());
     const baseCache = useRef32(null);
@@ -23676,7 +23876,7 @@ ${parts.join("\n")}</g>`);
     const lastEnd = useRef32(0);
     const lastMs = useRef32(0);
     const alive = useRef32(true);
-    const [on, setOn] = useState43(() => !document.documentElement.classList.contains("ze-static-thumbs"));
+    const [on, setOn] = useState44(() => !document.documentElement.classList.contains("ze-static-thumbs"));
     const onRef = useRef32(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
@@ -23796,9 +23996,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/ThumbMenu.jsx
-  var { useState: useState44, useRef: useRef33, useEffect: useEffect34 } = React;
+  var { useState: useState45, useRef: useRef33, useEffect: useEffect34 } = React;
   function ThumbMenu({ idx, onDuplicate, onDownloadImage }) {
-    const [at, setAt] = useState44(null);
+    const [at, setAt] = useState45(null);
     const buttonRef = useRef33(null);
     const menuRef = useRef33(null);
     const close = () => setAt(null);
@@ -23925,7 +24125,7 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState45, useRef: useRef34, useEffect: useEffect35 } = React;
+  var { useState: useState46, useRef: useRef34, useEffect: useEffect35 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -23938,7 +24138,7 @@ ${parts.join("\n")}</g>`);
     const bodyRef = useRef34(null);
     const scrollDirRef = useRef34(0);
     const rafRef = useRef34(null);
-    const [dragOverInfo, setDragOverInfo] = useState45(null);
+    const [dragOverInfo, setDragOverInfo] = useState46(null);
     function startAutoScroll() {
       if (rafRef.current) return;
       const step = () => {
@@ -24030,7 +24230,7 @@ ${parts.join("\n")}</g>`);
   function ToolBar({ selection, edits, view, zoom, dialogs }) {
     const { tool, selectTool, selectedAnnId } = selection;
     const { layersOpen, setLayersOpen, layersMinimized, setLayersMinimized, dataPanelOpen, setDataPanelOpen, dataMinimized, setDataMinimized, centerGuideOn, setCenterGuideOn } = view;
-    return /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "select" ? " active" : ""), title: "Move (V)", onClick: () => selectTool("select") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M4 3l6.5 16 2-6.5L19 10.5z", fill: "currentColor" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "text" ? " active" : ""), title: "Text (T)", onClick: () => selectTool("text") }, /* @__PURE__ */ React.createElement("span", { className: "ze-tool-icon-text" }, "T")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Insert Image (I)", onClick: edits.handleImageToolClick }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), /* @__PURE__ */ React.createElement("circle", { cx: "8.5", cy: "9.5", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ React.createElement("path", { d: "M21 16l-5.5-5.5a1.5 1.5 0 0 0-2.1 0L5 19" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "QR code: adds a QR code to the page; type its text in the Format panel (it can use {{fields}} from the Data panel)", "aria-label": "QR code", onClick: edits.handleAddQr }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("rect", { x: "14.5", y: "3.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "14.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("path", { d: "M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h.01M17.5 20.5h3v-3" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "rect" ? " active" : ""), title: "Rectangle (R)", onClick: () => selectTool("rect") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "6", width: "17", height: "12" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "ellipse" ? " active" : ""), title: "Ellipse (E)", onClick: () => selectTool("ellipse") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("ellipse", { cx: "12", cy: "12", rx: "8.5", ry: "6" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "pen" ? " active" : ""), title: "Draw (D)", onClick: () => selectTool("pen") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M4 20l1-4L16 5l3 3L8 19z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 7l3 3" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "highlighter" ? " active" : ""), title: "Highlight (H)", onClick: () => selectTool("highlighter") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M6 20l1-3.5 8-8 3.5 3.5-8 8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 9l3.5 3.5" }), /* @__PURE__ */ React.createElement("path", { d: "M3 21h5" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "eraser" ? " active" : ""), title: "Eraser", onClick: () => selectTool("eraser") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M17 3l4 4-9.5 9.5H7L3 12z" }), /* @__PURE__ */ React.createElement("path", { d: "M7 21h13" }), /* @__PURE__ */ React.createElement("path", { d: "M9.5 5.5l6 6" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "marquee" ? " active" : ""), title: "Marquee (M): draw a box, then Make layer (Ctrl+J copy, Ctrl+Shift+J cut)", onClick: () => selectTool("marquee") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "4", y: "5.5", width: "16", height: "13", strokeDasharray: "2.6 2.6" }))), /* @__PURE__ */ React.createElement("span", { className: "ze-tool-bar-divider", role: "separator", "aria-orientation": "vertical" }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "measure" ? " active" : ""), title: "Measure (U): click two points; a third click clears", onClick: () => selectTool("measure") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "2.5", y: "8", width: "19", height: "8", rx: "1", transform: "rotate(-30 12 12)" }), /* @__PURE__ */ React.createElement("path", { d: "M8.2 11.4l1.3 2.2M11.2 9.7l1.3 2.2M14.2 8l1.3 2.2" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "select" ? " active" : ""), title: "Move (V)", onClick: () => selectTool("select") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M4 3l6.5 16 2-6.5L19 10.5z", fill: "currentColor" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "text" ? " active" : ""), title: "Text (T)", onClick: () => selectTool("text") }, /* @__PURE__ */ React.createElement("span", { className: "ze-tool-icon-text" }, "T")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Insert Image (I)", onClick: edits.handleImageToolClick }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), /* @__PURE__ */ React.createElement("circle", { cx: "8.5", cy: "9.5", r: "1.5", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ React.createElement("path", { d: "M21 16l-5.5-5.5a1.5 1.5 0 0 0-2.1 0L5 19" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "QR code: adds a QR code to the page; type its text in the Format panel (it can use {{fields}} from the Data panel)", "aria-label": "QR code", onClick: edits.handleAddQr }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("rect", { x: "14.5", y: "3.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "14.5", width: "6", height: "6" }), /* @__PURE__ */ React.createElement("path", { d: "M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h.01M17.5 20.5h3v-3" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "rect" ? " active" : ""), title: "Rectangle (R)", onClick: () => selectTool("rect") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "6", width: "17", height: "12" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "ellipse" ? " active" : ""), title: "Ellipse (E)", onClick: () => selectTool("ellipse") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("ellipse", { cx: "12", cy: "12", rx: "8.5", ry: "6" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "line" ? " active" : ""), title: "Line (L): drag to draw; hold Shift for 45° steps", onClick: () => selectTool("line") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M5 19L19 5" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "pen" ? " active" : ""), title: "Draw (D)", onClick: () => selectTool("pen") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M4 20l1-4L16 5l3 3L8 19z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 7l3 3" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "highlighter" ? " active" : ""), title: "Highlight (H)", onClick: () => selectTool("highlighter") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M6 20l1-3.5 8-8 3.5 3.5-8 8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 9l3.5 3.5" }), /* @__PURE__ */ React.createElement("path", { d: "M3 21h5" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "eraser" ? " active" : ""), title: "Eraser", onClick: () => selectTool("eraser") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M17 3l4 4-9.5 9.5H7L3 12z" }), /* @__PURE__ */ React.createElement("path", { d: "M7 21h13" }), /* @__PURE__ */ React.createElement("path", { d: "M9.5 5.5l6 6" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "marquee" ? " active" : ""), title: "Marquee (M): draw a box, then Make layer (Ctrl+J copy, Ctrl+Shift+J cut)", onClick: () => selectTool("marquee") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "4", y: "5.5", width: "16", height: "13", strokeDasharray: "2.6 2.6" }))), /* @__PURE__ */ React.createElement("span", { className: "ze-tool-bar-divider", role: "separator", "aria-orientation": "vertical" }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn" + (tool === "measure" ? " active" : ""), title: "Measure (U): click two points; a third click clears", onClick: () => selectTool("measure") }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "2.5", y: "8", width: "19", height: "8", rx: "1", transform: "rotate(-30 12 12)" }), /* @__PURE__ */ React.createElement("path", { d: "M8.2 11.4l1.3 2.2M11.2 9.7l1.3 2.2M14.2 8l1.3 2.2" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -24093,15 +24293,15 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/TouchBar.jsx
-  var { useState: useState46, useEffect: useEffect36 } = React;
+  var { useState: useState47, useEffect: useEffect36 } = React;
   function pressKey(key, mods) {
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
   var Icon = ({ children }) => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, children);
   function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen }) {
-    const [shift, setShift] = useState46(false);
-    const [alt, setAlt] = useState46(false);
-    const [ctrl, setCtrl] = useState46(false);
+    const [shift, setShift] = useState47(false);
+    const [alt, setAlt] = useState47(false);
+    const [ctrl, setCtrl] = useState47(false);
     useEffect36(() => {
       setTouchModifier("shift", shift);
     }, [shift]);
@@ -25109,11 +25309,11 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect37, useMemo: useMemo5, useRef: useRef35, useState: useState47 } = React;
+  var { useDeferredValue, useEffect: useEffect37, useMemo: useMemo5, useRef: useRef35, useState: useState48 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
-    const [recordNo, setRecordNo] = useState47(0);
-    const [message, setMessage] = useState47("");
+    const [recordNo, setRecordNo] = useState48(0);
+    const [message, setMessage] = useState48("");
     const parsed = useMemo5(() => view.dataSource ? parseCsv(view.dataSource.text) : null, [view.dataSource]);
     const fileHeaders = parsed ? parsed.headers : [];
     const idColumn = fileHeaders.find((h) => h.trim().toLowerCase() === "id") || null;
@@ -25126,7 +25326,7 @@ ${parts.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
-    const [logoTick, setLogoTick] = useState47(0);
+    const [logoTick, setLogoTick] = useState48(0);
     useEffect37(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
@@ -25359,7 +25559,7 @@ ${parts.join("\n")}</g>`);
     const exportGroups = useMemo5(() => templatePage ? recordGroups(pages, templatePage.key) : [], [pages, templatePage && templatePage.key]);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
-    const [exporting, setExporting] = useState47(false);
+    const [exporting, setExporting] = useState48(false);
     async function exportRecords(target) {
       if (!exportGroups.length || exporting) return;
       setExporting(true);
@@ -25893,10 +26093,10 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
-  var { useState: useState48 } = React;
+  var { useState: useState49 } = React;
   var SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
   function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onAdd, onRemove }) {
-    const [draft, setDraft] = useState48(null);
+    const [draft, setDraft] = useState49(null);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
@@ -25953,7 +26153,7 @@ ${parts.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef36, useState: useState49 } = React;
+  var { useRef: useRef36, useState: useState50 } = React;
   var SHOW_GRID_HELPER = false;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
@@ -25964,7 +26164,7 @@ ${parts.join("\n")}</g>`);
     { key: "sw", left: true, bottom: true },
     { key: "se", right: true, bottom: true }
   ];
-  var clamp4 = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  var clamp5 = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   function decodeCsv(buffer) {
     try {
       return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
@@ -25990,23 +26190,23 @@ ${parts.join("\n")}</g>`);
       }
       if (v === "sheet") merge.chooseSheet("name-card");
     }
-    const [fileOpen, setFileOpen] = useState49(false);
-    const [tab, setTab] = useState49(view.dataAdvanced ? "advanced" : "basic");
+    const [fileOpen, setFileOpen] = useState50(false);
+    const [tab, setTab] = useState50(view.dataAdvanced ? "advanced" : "basic");
     const chooseTab = (t) => {
       setTab(t);
       view.setDataAdvanced(t === "advanced");
     };
-    const [pasting, setPasting] = useState49(false);
-    const [pasted, setPasted] = useState49("");
-    const [range, setRange] = useState49({ from: "", to: "" });
-    const [hideTemplate, setHideTemplate] = useState49(true);
-    const [confirming, setConfirming] = useState49(false);
-    const [exportOpen, setExportOpen] = useState49(false);
-    const [workbook, setWorkbook] = useState49(null);
-    const [grid, setGrid] = useState49({ cols: 2, rows: 5, gap: 0, preset: "" });
+    const [pasting, setPasting] = useState50(false);
+    const [pasted, setPasted] = useState50("");
+    const [range, setRange] = useState50({ from: "", to: "" });
+    const [hideTemplate, setHideTemplate] = useState50(true);
+    const [confirming, setConfirming] = useState50(false);
+    const [exportOpen, setExportOpen] = useState50(false);
+    const [workbook, setWorkbook] = useState50(null);
+    const [grid, setGrid] = useState50({ cols: 2, rows: 5, gap: 0, preset: "" });
     const panelRef = useRef36(null), headRef = useRef36(null);
-    const [position, setPositionState] = useState49(rememberedPlace.position);
-    const [size, setSizeState] = useState49(rememberedPlace.size);
+    const [position, setPositionState] = useState50(rememberedPlace.position);
+    const [size, setSizeState] = useState50(rememberedPlace.size);
     const setPosition = (v) => {
       rememberedPlace.position = v;
       setPositionState(v);
@@ -26089,12 +26289,12 @@ ${parts.join("\n")}</g>`);
       const move = (ev) => {
         const dx = ev.clientX - clientX, dy = ev.clientY - clientY;
         let left = start.left, width = start.width, height = start.height;
-        if (edge.right) width = clamp4(start.width + dx, MIN_WIDTH2, window.innerWidth - start.left);
+        if (edge.right) width = clamp5(start.width + dx, MIN_WIDTH2, window.innerWidth - start.left);
         if (edge.left) {
-          width = clamp4(start.width - dx, MIN_WIDTH2, start.right);
+          width = clamp5(start.width - dx, MIN_WIDTH2, start.right);
           left = start.right - width;
         }
-        if (edge.bottom) height = clamp4(start.height + dy, MIN_HEIGHT2, window.innerHeight - start.top);
+        if (edge.bottom) height = clamp5(start.height + dy, MIN_HEIGHT2, window.innerHeight - start.top);
         setSize({ width: Math.round(width), height: Math.round(height) });
         setPosition({ x: Math.round(left), y: Math.round(start.top) });
       };
@@ -26155,13 +26355,13 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState50 } = React;
+  var { useState: useState51 } = React;
   function PageSizeSettings({ page, onApply }) {
     const current2 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState50("custom");
-    const [landscape, setLandscape] = useState50(current2.width > current2.height);
-    const [wText, setWText] = useState50(String(current2.width));
-    const [hText, setHText] = useState50(String(current2.height));
+    const [presetKey, setPresetKey] = useState51("custom");
+    const [landscape, setLandscape] = useState51(current2.width > current2.height);
+    const [wText, setWText] = useState51(String(current2.width));
+    const [hText, setHText] = useState51(String(current2.height));
     const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
     const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current2.width), height: cleanSizeMm(hText, current2.height) };
     const choose = (key) => {
@@ -26178,9 +26378,9 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState51 } = React;
+  var { useState: useState52 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState51(String(currentMm || 0));
+    const [text, setText] = useState52(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -26259,15 +26459,15 @@ ${parts.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/RulersSettings.jsx
-  function RulersSettings({ unit, onUnitChange, guides, onClearGuides, snap: snap2, onSnapChange, locked, onLockedChange }) {
+  function RulersSettings({ unit: unit2, onUnitChange, guides, onClearGuides, snap: snap2, onSnapChange, locked, onLockedChange }) {
     const sorted = [...guides].sort((a, b) => a.axis === b.axis ? a.pos - b.pos : a.axis === "x" ? -1 : 1);
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Units"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: unit, onChange: (e) => onUnitChange(e.target.value) }, RULER_UNITS.map((u) => /* @__PURE__ */ React.createElement("option", { key: u.key, value: u.key }, u.label)))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: snap2, onChange: (e) => onSnapChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Snap items to guides and to other items (Alt while dragging: no snap)")), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: locked, onChange: (e) => onLockedChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Lock guides (freeze them where they are)")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Guides on this page (", guides.length, ")"), sorted.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: "0 0 6px" } }, sorted.map((g) => (g.axis === "x" ? "| " : "— ") + formatInUnit(g.pos, unit)).join(" · ")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: locked || !guides.length, onClick: onClearGuides }, "Clear all guides (every page)")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Drag from the top ruler for a horizontal guide, or from the left ruler for a vertical one. Drag a guide to move it, or back onto its ruler to remove it. Hold Shift to land on whole units. Guides show on every page, are saved with the project, and never print."));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Units"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: unit2, onChange: (e) => onUnitChange(e.target.value) }, RULER_UNITS.map((u) => /* @__PURE__ */ React.createElement("option", { key: u.key, value: u.key }, u.label)))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: snap2, onChange: (e) => onSnapChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Snap items to guides and to other items (Alt while dragging: no snap)")), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: locked, onChange: (e) => onLockedChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Lock guides (freeze them where they are)")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Guides on this page (", guides.length, ")"), sorted.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: "0 0 6px" } }, sorted.map((g) => (g.axis === "x" ? "| " : "— ") + formatInUnit(g.pos, unit2)).join(" · ")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: locked || !guides.length, onClick: onClearGuides }, "Clear all guides (every page)")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Drag from the top ruler for a horizontal guide, or from the left ruler for a vertical one. Drag a guide to move it, or back onto its ruler to remove it. Hold Shift to land on whole units. Guides show on every page, are saved with the project, and never print."));
   }
 
   // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState52 } = React;
+  var { useState: useState53 } = React;
   function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState52(null);
+    const [customizing, setCustomizing] = useState53(null);
     const active = rows.find((r) => r.key === customizing);
     if (active) {
       return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
@@ -26287,7 +26487,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "48a1fd3"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "58706e0"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -26765,6 +26965,7 @@ ${parts.join("\n")}</g>`);
         highlighterColor: t.highlighterColor,
         highlighterWidth: t.highlighterWidth,
         highlighterTaper: t.highlighterTaper,
+        lineDefaults: t.lineDefaults,
         annotations: selectedPage ? selectedPage.annotations || [] : [],
         selectedAnnId,
         selectedAnnIds,

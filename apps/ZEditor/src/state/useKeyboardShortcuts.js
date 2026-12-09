@@ -122,6 +122,7 @@ export function useKeyboardShortcuts(app) {
       if (key === "r") { selectTool("rect"); return; }
       if (key === "e") { selectTool("ellipse"); return; }
       if (key === "h") { selectTool("highlighter"); return; }
+      if (key === "l") { selectTool("line"); return; }
       if (key === "m") { selectTool("marquee"); return; }
       if (key === "u") { selectTool("measure"); return; } // "ukur"
       if (key === "c") {

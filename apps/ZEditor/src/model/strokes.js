@@ -41,7 +41,9 @@ function distToSegment(p, a, b) {
 }
 
 export function strokeHitTest(point, ann) {
-  const threshold = (ann.strokeWidth || 8) / 2 + 6;
+  const width = ann.strokeWidth || 8;
+  const extent = ann.tool === "line" && ann.lineStyle === "double" ? width * (2 + (ann.doubleGap === undefined ? 1 : ann.doubleGap)) : width; // a double line is two lines and the space between
+  const threshold = extent / 2 + 6;
   for (let i = 0; i < ann.points.length - 1; i++) {
     if (distToSegment(point, ann.points[i], ann.points[i + 1]) <= threshold) return true;
   }

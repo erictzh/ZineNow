@@ -1,6 +1,7 @@
 // Small things drawn over the page while editing: the stroke being drawn, the soft-eraser cursor, and the guide/page-number previews.
 
 import { MAIN_SCALE } from "../../constants.js";
+import { linePieces, pieceD } from "../../model/lineStyles.js";
 import { smoothPathD, taperedPathD } from "../../model/strokes.js";
 import { GuidesOverlay } from "./GuidesOverlay.jsx";
 
@@ -8,7 +9,11 @@ import { GuidesOverlay } from "./GuidesOverlay.jsx";
 export function LiveStroke({ drawing, pageSize }) {
   return (
     <svg className="ze-stroke-svg" width={pageSize.width} height={pageSize.height}>
-      {drawing && (drawing.taper > 0 ? (
+      {drawing && drawing.tool === "line" && linePieces({ ...drawing.line, points: drawing.points }).map((p, i) => (
+        <path key={i} d={pieceD(p)} fill="none" stroke={drawing.color} strokeWidth={p.width} strokeLinecap={p.cap}
+          strokeDasharray={p.dasharray ? p.dasharray.join(" ") : undefined} />
+      ))}
+      {drawing && drawing.tool !== "line" && (drawing.taper > 0 ? (
         <path
           d={taperedPathD(drawing.points, drawing.width, drawing.taper)}
           fill={drawing.color}

@@ -9,6 +9,7 @@ import { gradientLine, strokeIsGradient, strokeLayers, strokeReach } from "../mo
 import { imageEdgeOutline, imageShadowOffset } from "../model/imageEffects.js";
 import { rectOutline } from "../model/outlines.js";
 import { RECT_CONTROLS } from "../model/rect.js";
+import { isLine, linePieces, pieceD } from "../model/lineStyles.js";
 import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { textLook } from "../model/text/textLook.js";
 import { traceContentBounds, traceDrawList } from "../model/trace/traceLayer.js";
@@ -105,6 +106,10 @@ function rectSvg(ann, defs, nextId) {
 }
 
 function strokeSvg(ann) {
+  if (isLine(ann)) {
+    const cap = (p) => p.cap === "butt" ? "butt" : p.cap;
+    return linePieces(ann).map((p) => `<path d="${pieceD(p)}" fill="none" stroke="${ann.color || "#1a1a1a"}" stroke-width="${num(p.width)}" stroke-linecap="${cap(p)}"${p.dasharray ? ` stroke-dasharray="${p.dasharray.map(num).join(" ")}"` : ""}/>`).join("");
+  }
   const isHi = ann.tool === "highlighter";
   const color = ann.color || (isHi ? HIGHLIGHTER_DEFAULTS.color : PEN_DEFAULTS.color);
   const width = ann.strokeWidth || (isHi ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width);

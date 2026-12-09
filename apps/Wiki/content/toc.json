@@ -58,7 +58,8 @@
  {"slug":"zeditor-shapes","title":"ZEditor: shapes and drawing","pages":[
   ["rectangle-ellipse","Rectangle and Ellipse"],
   ["stroke-fill-gradients","Stroke, fill and gradients"],
-  ["draw-highlight","Draw and Highlight"]
+  ["draw-highlight","Draw and Highlight"],
+  ["line","Line"]
  ]},
  {"slug":"zeditor-eraser-marquee","title":"ZEditor: Eraser and Marquee","pages":[
   ["eraser","Eraser (strokes, soft, magic)"],

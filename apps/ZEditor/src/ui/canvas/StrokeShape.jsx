@@ -1,6 +1,7 @@
 // One pen or highlighter stroke on the page.
 
 import { bboxOf } from "../../model/annotations.js";
+import { isLine, linePieces, pieceD } from "../../model/lineStyles.js";
 import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../../model/strokes.js";
 
 // ---- One freehand stroke (pen or highlighter) -----------------------
@@ -17,9 +18,20 @@ export function StrokeShape({ ann, tool, isSelected, onPress }) {
   const handleMouseDown = (e) => { if (tool === "select") onPress(e, ann); };
   const pickable = tool === "select" && !ann.locked;
   const selectCursor = { cursor: pickable ? "move" : "default" };
+  const line = isLine(ann);
   return (
     <React.Fragment>
-      {taper > 0 ? (
+      {line && (
+        <React.Fragment>
+          {linePieces(ann).map((p, i) => (
+            <path key={i} d={pieceD(p)} fill="none" stroke={color} strokeWidth={p.width} strokeLinecap={p.cap} strokeDasharray={p.dasharray ? p.dasharray.join(" ") : undefined} style={{ pointerEvents: "none" }} />
+          ))}
+          {/* A dotted or dashed line has gaps, so an invisible solid line over it is what is clicked. */}
+          <path data-ann-id={ann.id} d={pieceD({ points: ann.points })} fill="none" stroke="transparent" strokeWidth={Math.max(width, 12)} strokeLinecap="round"
+            style={{ pointerEvents: pickable ? "stroke" : "none", ...selectCursor }} onMouseDown={handleMouseDown} />
+        </React.Fragment>
+      )}
+      {!line && (taper > 0 ? (
         <path
           data-ann-id={ann.id}
           d={taperedPathD(ann.points, width, taper)}
@@ -42,7 +54,7 @@ export function StrokeShape({ ann, tool, isSelected, onPress }) {
           style={{ pointerEvents: pickable ? "stroke" : "none", ...selectCursor }}
           onMouseDown={handleMouseDown}
         />
-      )}
+      ))}
       {isSelected && (
         <rect
           x={box.x - 6} y={box.y - 6}

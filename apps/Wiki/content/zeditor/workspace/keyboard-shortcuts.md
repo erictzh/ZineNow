@@ -6,7 +6,7 @@ ZEditor has keyboard shortcuts for the tools, editing, zoom and page navigation.
 
 | Keys | What |
 |---|---|
-| V, T, I, R, E, D, H, M, U | Move, Text, Insert Image, Rectangle, Ellipse, Draw, Highlight, Marquee, Measure |
+| V, T, I, R, E, D, H, L, M, U | Move, Text, Insert Image, Rectangle, Ellipse, Draw, Highlight, Line, Marquee, Measure |
 | C | Crop on/off for the selected image |
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, Redo |
 | Ctrl+C, Ctrl+V | Copy and paste an item; paste a picture from the clipboard |

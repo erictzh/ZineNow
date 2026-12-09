@@ -2,12 +2,30 @@
 
 import { ANGLE_CONTROL } from "../../../model/controls.js";
 import { isEllipse } from "../../../model/outlines.js";
-import { RECT_FILL_CONTROLS } from "../../../model/rect.js";
+import { MIN_RECT_SIZE, RECT_FILL_CONTROLS, RECT_MAX_SIZE, resizedShape } from "../../../model/rect.js";
+import { StepperNumberInput } from "../../controls/inputs.jsx";
 import { ControlList } from "../../controls/ControlList.jsx";
 import { PanelSection, resetPatch } from "../../controls/PanelSection.jsx";
 import { EffectControls } from "../EffectControls.jsx";
 import { TextWrapSection } from "../TextWrapSection.jsx";
-import { FormatPanelShell, SizeReadout } from "./FormatPanelShell.jsx";
+import { FormatPanelShell } from "./FormatPanelShell.jsx";
+const { useState } = React;
+
+// Width and height as number boxes (type a number, or use the arrows): the top-left corner stays put. "Keep proportions" changes the other side with it.
+function SizeFields({ ann, patch }) {
+  const [keepRatio, setKeepRatio] = useState(false);
+  const set = (change) => patch(resizedShape(ann, change, keepRatio));
+  return (
+    <div className="ze-format-field">
+      <span className="ze-format-label">Size (px)</span>
+      <div className="ze-format-row ze-size-row">
+        <label className="ze-size-box"><span>W</span><StepperNumberInput min={MIN_RECT_SIZE} max={RECT_MAX_SIZE} value={Math.round(ann.width)} onChange={(v) => set({ width: v })} label="Width (px)" /></label>
+        <label className="ze-size-box"><span>H</span><StepperNumberInput min={MIN_RECT_SIZE} max={RECT_MAX_SIZE} value={Math.round(ann.height)} onChange={(v) => set({ height: v })} label="Height (px)" /></label>
+      </div>
+      <label className="ze-qr-inline"><input type="checkbox" checked={keepRatio} onChange={(e) => setKeepRatio(e.target.checked)} /> Keep proportions</label>
+    </div>
+  );
+}
 
 const TRANSFORM_CONTROLS = [ANGLE_CONTROL]; // opacity and blend are in the Layers panel
 
@@ -27,7 +45,7 @@ export function ShapeFormat({ ann, onUpdate, onRasterizeRect }) {
           : "Drag a handle to resize; hold Shift to keep its proportions. Use Rounded for corner radius and Stroke for a border. Opacity and blend are in the Layers panel."}
         onReset={() => patch(resetPatch(TRANSFORM_CONTROLS))}
       >
-        <SizeReadout ann={ann} />
+        <SizeFields ann={ann} patch={patch} />
         <ControlList controls={TRANSFORM_CONTROLS} source={ann} onPatch={patch} />
       </PanelSection>
       <EffectControls ann={ann} onPatch={patch} />

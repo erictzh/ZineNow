@@ -5,6 +5,7 @@ import { ImageFormat } from "./format/ImageFormat.jsx";
 import { FormatPanelShell } from "./format/FormatPanelShell.jsx";
 import { ShapeFormat } from "./format/ShapeFormat.jsx";
 import { StrokeFormat } from "./format/StrokeFormat.jsx";
+import { LineFormat, LineToolPanel } from "./format/LineFormat.jsx";
 import { TextFormat } from "./format/TextFormat.jsx";
 import { TraceFormat } from "./format/TraceFormat.jsx";
 import { EraserToolPanel, MarqueeToolPanel, ShapeToolPanel, StrokeToolPanel, TextToolPanel } from "./format/ToolPanels.jsx";
@@ -22,13 +23,14 @@ export function FormatPanel({
   // The Marquee tool keeps its own panel even with a layer selected (that layer is what it works on).
   if (tool === "marquee") return <MarqueeToolPanel toolDefaults={toolDefaults} marquee={marquee} targetLayer={targetLayer} />;
   if (ann && ann.type === "text") return <TextFormat key={ann.id} ann={ann} onUpdate={onUpdate} onRasterizeText={onRasterizeText} onOutlineText={onOutlineText} toolDefaults={toolDefaults} styleActions={styleActions} />;
-  if (ann && ann.type === "stroke") return <StrokeFormat key={ann.id} ann={ann} onUpdate={onUpdate} />;
+  if (ann && ann.type === "stroke") return ann.tool === "line" ? <LineFormat key={ann.id} ann={ann} onUpdate={onUpdate} /> : <StrokeFormat key={ann.id} ann={ann} onUpdate={onUpdate} />;
   if (ann && ann.type === "image") return <ImageFormat key={ann.id} ann={ann} onUpdate={onUpdate} croppingAnnId={croppingAnnId} onToggleCrop={onToggleCrop} onFlattenImage={onFlattenImage} onRemoveBackground={onRemoveBackground} onOpenInAiTools={onOpenInAiTools} imageTrace={imageTrace} />;
   if (ann && ann.type === "trace") return <TraceFormat key={ann.id} ann={ann} imageTrace={imageTrace} onUpdate={onUpdate} onRasterize={imageTrace.rasterize} onExportSvg={onExportSvg} />;
   if (ann && ann.type === "rect") return <ShapeFormat key={ann.id} ann={ann} onUpdate={onUpdate} onRasterizeRect={onRasterizeRect} />;
 
   if (tool === "rect" || tool === "ellipse") return <ShapeToolPanel tool={tool} toolDefaults={toolDefaults} />;
   if (tool === "text") return <TextToolPanel toolDefaults={toolDefaults} />;
+  if (tool === "line") return <LineToolPanel toolDefaults={toolDefaults} />;
   if (tool === "pen" || tool === "highlighter") return <StrokeToolPanel tool={tool} toolDefaults={toolDefaults} />;
   if (tool === "eraser") return <EraserToolPanel toolDefaults={toolDefaults} magicErase={magicErase} />;
 

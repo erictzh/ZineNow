@@ -1,10 +1,31 @@
 // Draws pen/highlighter strokes and rectangles/ellipses on a canvas.
 
+import { isLine, linePieces } from "../model/lineStyles.js";
 import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { drawBoxWithEffects } from "./boxEffects.js";
 import { paintRectFill } from "./gradients.js";
 
+// A Line tool item: each piece (one line, or two for a double line) with its dash pattern and cap.
+function drawLineOnCanvas(ctx, ann, scaleFactor) {
+  const color = ann.color || "#1a1a1a";
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineJoin = "round";
+  for (const piece of linePieces(ann)) {
+    const [a, b] = piece.points;
+    ctx.lineWidth = piece.width * scaleFactor;
+    ctx.lineCap = piece.cap;
+    ctx.setLineDash(piece.dasharray ? piece.dasharray.map((v) => v * scaleFactor) : []);
+    ctx.beginPath();
+    ctx.moveTo(a[0] * scaleFactor, a[1] * scaleFactor);
+    ctx.lineTo(b[0] * scaleFactor, b[1] * scaleFactor);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawStrokeOnCanvas(ctx, ann, scaleFactor) {
+  if (isLine(ann)) { drawLineOnCanvas(ctx, ann, scaleFactor); return; }
   const isHi = ann.tool === "highlighter";
   const color = ann.color || (isHi ? HIGHLIGHTER_DEFAULTS.color : PEN_DEFAULTS.color);
   const width = (ann.strokeWidth || (isHi ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width)) * scaleFactor;

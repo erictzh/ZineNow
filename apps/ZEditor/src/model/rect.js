@@ -27,3 +27,21 @@ export const RECT_FILL_PROPS = RECT_CONTROLS.map((c) => c.prop).filter((p) => p 
 export const RECT_FILL_CONTROLS = RECT_CONTROLS.filter((c) => RECT_FILL_PROPS.includes(c.prop));
 export const MIN_RECT_SIZE = 2; // small enough to use a rectangle as a thin rule
 export const DEFAULT_RECT_SIZE = { width: 160, height: 110 }; // for a click without a drag
+
+// The shape resized to `width` x `height` (px) by typing the numbers: its top-left corner stays where it is on the page (also when the shape is
+// turned: the turned corner stays put), the size is kept between MIN_RECT_SIZE and RECT_MAX_SIZE, and `keepRatio` changes the other side to keep
+// the proportions. Returns { x, y, width, height }.
+export const RECT_MAX_SIZE = 5000;
+export function resizedShape(ann, change, keepRatio) {
+  const clamp = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v)));
+  let width = ann.width, height = ann.height;
+  if (change.width !== undefined) { width = clamp(change.width); if (keepRatio && ann.width > 0) height = clamp(ann.height * width / ann.width); }
+  else if (change.height !== undefined) { height = clamp(change.height); if (keepRatio && ann.height > 0) width = clamp(ann.width * height / ann.height); }
+  const radians = ((ann.angle || 0) * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  const corner = (w, h, cx, cy) => [cx + (-w / 2) * cos - (-h / 2) * sin, cy + (-w / 2) * sin + (-h / 2) * cos]; // the top-left corner, turned about the centre
+  const [px, py] = corner(ann.width, ann.height, ann.x + ann.width / 2, ann.y + ann.height / 2);
+  // the new centre that puts the new corner back at (px, py)
+  const [ox, oy] = corner(width, height, 0, 0);
+  const cx = px - ox, cy = py - oy;
+  return { x: cx - width / 2, y: cy - height / 2, width, height };
+}
