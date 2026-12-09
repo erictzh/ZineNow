@@ -19,6 +19,17 @@ function parseStyle(style) {
   return { italic, weight };
 }
 
+// Fonts that ship with the app (SIL OFL), so their text can be real text without the user uploading anything.
+const BUILT_IN = { inter: "Inter" };
+async function builtInBytes(family, bold, italic) {
+  const name = BUILT_IN[(family || "").toLowerCase()];
+  if (!name) return null;
+  try {
+    const res = await fetch(`fonts/${name}-${bold ? 700 : 400}-${italic ? "italic" : "normal"}.ttf`);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch (err) { return null; }
+}
+
 // One per Export: remembers the list of system fonts and the bytes already read.
 export function createFontResolver() {
   let localFontsPromise = null;
@@ -54,6 +65,10 @@ export function createFontResolver() {
     if (exact) {
       found = { key, bytes: base64ToArrayBuffer(exact.data) };
     } else if (!keptUploaded) {
+      const own = await builtInBytes(family, bold, italic);
+      if (own) found = { key, bytes: own };
+    }
+    if (!found && !exact && !keptUploaded) {
       const wantWeight = bold ? "bold" : "regular";
       const faces = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
       const face = faces.find((f) => { const s = parseStyle(f.style); return s.italic === Boolean(italic) && s.weight === wantWeight; });

@@ -5,7 +5,7 @@
 // HTML/JS/CSS are served network-first, so ordinary deploys reach users without touching
 // this file. Bump CACHE_VERSION when FILES or CDN change (a file added, renamed or
 // removed), so the old cache is dropped and the new list is precached.
-const CACHE_VERSION = 4;
+const CACHE_VERSION = 5;
 
 // Must all exist: install fails if any of these 404s.
 const FILES = [
@@ -26,6 +26,10 @@ const FILES = [
   "styles/touch.css",
   "styles/display.css",
   "manifest.webmanifest",
+  "fonts/Inter-400-normal.ttf",
+  "fonts/Inter-400-italic.ttf",
+  "fonts/Inter-700-normal.ttf",
+  "fonts/Inter-700-italic.ttf",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",

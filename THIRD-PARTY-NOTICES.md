@@ -57,7 +57,7 @@ Nash High's copyright and MIT licence notice must stay with any copy of ZineArra
 
 ## Fonts
 
-Markdown-to-PDF loads **Inter**, **Merriweather** and **JetBrains Mono** from Google Fonts (SIL Open Font License 1.1). ZEditor's font picker can load other Google Fonts at the user's request; each family has its own licence (SIL OFL 1.1, Apache-2.0 or the Ubuntu Font Licence), shown on fonts.google.com.
+ZEditor ships static copies of **Inter** (Regular, Bold and their italics, Latin subset, from @fontsource/inter 5.3.1, SIL OFL 1.1) in `apps/ZEditor/fonts/`, embedded in exported PDFs so Inter text is real text. Markdown-to-PDF loads **Inter**, **Merriweather** and **JetBrains Mono** from Google Fonts (SIL Open Font License 1.1). ZEditor's font picker can load other Google Fonts at the user's request; each family has its own licence (SIL OFL 1.1, Apache-2.0 or the Ubuntu Font Licence), shown on fonts.google.com.
 
 ## Build tools (not distributed)
 
