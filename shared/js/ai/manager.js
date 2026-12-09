@@ -170,3 +170,6 @@ export async function deleteAi() {
   await forgetModel();
   if (!(await anyModelSaved("fill"))) await deleteRuntime();
 }
+
+// Deletes just the AI runtime files (onnxruntime-web) from this device; models are not touched (they download it again when used).
+export const deleteAiRuntime = deleteRuntime;

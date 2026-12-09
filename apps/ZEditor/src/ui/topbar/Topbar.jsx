@@ -225,6 +225,12 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
               />
               <MenuItem
                 close={close}
+                label="Downloaded files…"
+                onClick={dialogs.openDownloads}
+                hint="See the AI models and Chinese fonts downloaded to this device, how much space they use, and delete them"
+              />
+              <MenuItem
+                close={close}
                 label="Save as data template…"
                 disabled={pages.length === 0 || savingProject}
                 onClick={project.handleSaveDataTemplate}

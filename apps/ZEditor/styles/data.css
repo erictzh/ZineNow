@@ -74,3 +74,4 @@
 .ze-backup-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ze-backup-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ze-backup-text span { font-size: 11px; color: var(--ui-fg-muted); }
+.ze-dl-group { margin: 14px 0 4px; font-weight: 600; opacity: 0.8; }

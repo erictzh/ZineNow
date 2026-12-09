@@ -10,6 +10,7 @@ export function useDialogs({ pages, openProjectPicker }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false); // Page layouts window
   // Project > Embed Fonts…; `embedFontsAskFirst`: opened by switching "Embed system fonts" on, so it starts with the licence question.
+  const [downloadsOpen, setDownloadsOpen] = useState(false); // Project > Downloaded files…
   const [embedFontsOpen, setEmbedFontsOpen] = useState(false);
   const [embedFontsAskFirst, setEmbedFontsAskFirst] = useState(false);
   function openEmbedFonts(askFirst = false) { setEmbedFontsAskFirst(askFirst); setEmbedFontsOpen(true); }
@@ -63,6 +64,7 @@ export function useDialogs({ pages, openProjectPicker }) {
   return {
     newDocOpen, setNewDocOpen, newDocFromProject, openNewDocDialog,
     shortcutsOpen, setShortcutsOpen, layoutOpen, setLayoutOpen,
+    downloadsOpen, openDownloads: () => setDownloadsOpen(true), closeDownloads: () => setDownloadsOpen(false),
     embedFontsOpen, embedFontsAskFirst, openEmbedFonts, closeEmbedFonts,
     confirmAction, confirmStep,
     handleNewProjectClick, handleLoadProjectClick, handleConfirmProceed, handleConfirmCancel, handleConfirmYes,

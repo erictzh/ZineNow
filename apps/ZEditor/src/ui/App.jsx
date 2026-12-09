@@ -36,6 +36,7 @@ import { useImageHandoff } from "../state/useImageHandoff.js";
 import { ComposeCanvas } from "./canvas/ComposeCanvas.jsx";
 import { Rulers } from "./canvas/Rulers.jsx";
 import { LiveFilterDefs } from "./canvas/LiveFilterDefs.jsx";
+import { DownloadedFilesDialog } from "./dialogs/DownloadedFilesDialog.jsx";
 import { PdfTextWarningDialog } from "./dialogs/PdfTextWarningDialog.jsx";
 import { ConfirmDialog } from "./dialogs/ConfirmDialog.jsx";
 import { InsertPdfDialog } from "./dialogs/InsertPdfDialog.jsx";
@@ -121,7 +122,7 @@ export function App() {
     },
     onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file."),
   }), []);
-  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || exporter.textWarning);
+  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || exporter.textWarning);
   useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
 
   const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
@@ -381,6 +382,7 @@ export function App() {
       <DataTemplateDialog prompt={project.templatePrompt} onChoose={project.chooseTemplate} />
       <RestoreBackupDialog open={project.backupsOpen} backups={project.backups} hasWork={doc.pages.length > 0} onRestore={project.restoreBackup} onDeleteAll={project.deleteBackups} onClose={project.closeBackups} />
       <EmbedFontsDialog open={dialogs.embedFontsOpen} startConfirm={dialogs.embedFontsAskFirst} onClose={() => dialogs.closeEmbedFonts()} pages={doc.pages} view={view} />
+      <DownloadedFilesDialog open={dialogs.downloadsOpen} onClose={dialogs.closeDownloads} />
       <PdfTextWarningDialog warning={exporter.textWarning} onCancel={exporter.closeTextWarning} />
       <ConfirmDialog
         step={dialogs.confirmAction ? dialogs.confirmStep : 0}
