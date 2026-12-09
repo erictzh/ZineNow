@@ -64,3 +64,4 @@
 .ze-fontbox-nolink { display: inline-flex; vertical-align: middle; margin-left: 8px; opacity: 0.55; cursor: help; }
 .ze-fontbox-cjk { margin-left: 8px; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font: 11px/16px system-ui, sans-serif; opacity: 0.7; }
 .ze-fontbox-item { white-space: nowrap; }
+.ze-fontbox-zh { margin-right: 6px; }

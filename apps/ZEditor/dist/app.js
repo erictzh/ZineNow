@@ -11426,10 +11426,10 @@
 
   // apps/ZEditor/src/io/onDemandFonts.js
   var ON_DEMAND_FONTS = [
-    { family: "Noto Sans SC", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
-    { family: "Noto Serif SC", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
-    { family: "LXGW WenKai", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
-    { family: "Ma Shan Zheng", file: "MaShanZheng", weights: [400], note: "brush handwriting" }
+    { family: "Noto Sans SC", zh: "思源黑体", file: "NotoSansSC", weights: [400, 700], note: "clean sans-serif" },
+    { family: "Noto Serif SC", zh: "思源宋体", file: "NotoSerifSC", weights: [400, 700], note: "Song/Ming-style serif" },
+    { family: "LXGW WenKai", zh: "霞鹜文楷", file: "LXGWWenKai", weights: [400], note: "calligraphic Kai style" },
+    { family: "Ma Shan Zheng", zh: "马善政", file: "MaShanZheng", weights: [400], note: "brush handwriting" }
   ];
   var byName = new Map(ON_DEMAND_FONTS.map((f) => [f.family.toLowerCase(), f]));
   var bytes = /* @__PURE__ */ new Map();
@@ -22707,7 +22707,7 @@ ${parts.join("\n")}</g>`);
     const filtered = useMemo4(() => {
       const q = typed ? query.trim().toLowerCase() : "";
       if (!q) return fontOptions;
-      return fontOptions.filter((f) => f.toLowerCase().includes(q));
+      return fontOptions.filter((f) => f.toLowerCase().includes(q) || isOnDemandFont(f) && ON_DEMAND_FONTS.find((d) => d.family === f).zh.includes(q));
     }, [fontOptions, query, typed]);
     useEffect30(() => {
       if (!open || highlight < 0 || !listRef.current) return;
@@ -22828,13 +22828,14 @@ ${parts.join("\n")}</g>`);
         type: "button",
         className: "ze-fontbox-item" + (font === value ? " active" : "") + (i === highlight ? " is-highlighted" : ""),
         onMouseEnter: () => setHighlight(i),
-        style: { fontFamily: `'${font}', sans-serif` },
+        style: { fontFamily: isOnDemandFont(font) ? `'${font}', 'ZN Preview ${font}', sans-serif` : `'${font}', sans-serif` },
         onClick: () => selectFont(font)
       },
+      isOnDemandFont(font) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-zh" }, ON_DEMAND_FONTS.find((d) => d.family === font).zh, " "),
       font,
       isOnDemandFont(font) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-cjk", title: "Chinese font (Simplified)" }, "中"),
       !isEmbeddableFamily(font, localFamilies) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-nolink", title: "Text in this font becomes a picture in the exported PDF, so it can't be selected or copied. Use a built-in font, or upload the font file, to keep it as real text.", "aria-label": "Becomes a picture in the PDF" }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M8.5 11.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9" }), /* @__PURE__ */ React.createElement("path", { d: "M11.5 8.5a3 3 0 0 0-4.2 0L5 10.8a3 3 0 0 0 4.2 4.2l.9-.9" }), /* @__PURE__ */ React.createElement("path", { d: "M3 3l14 14" }))),
-      isOnDemandFont(font) && !isOnDemandReady(font) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-tag", title: ON_DEMAND_FONTS.find((f) => f.family === font).note + " — downloads the first time you pick it" }, "download")
+      isOnDemandFont(font) && !isOnDemandReady(font) && /* @__PURE__ */ React.createElement("span", { className: "ze-fontbox-tag", title: ON_DEMAND_FONTS.find((f) => f.family === font).note + " — downloads the first time you pick it" }, "↓")
     ))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-fontbox-load", onClick: handleLoadLocalFonts, disabled: loadingFonts }, loadingFonts ? "Loading…" : "+ Load Local System Fonts"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-fontbox-load", onClick: () => uploadInputRef.current && uploadInputRef.current.click(), title: "Add a font file. It is saved inside the project, so it still works on another PC." }, "+ Upload Font File…"), /* @__PURE__ */ React.createElement("input", { ref: uploadInputRef, type: "file", accept: ".ttf,.otf,.woff,.woff2", style: { display: "none" }, onChange: handleUploadFont }), status && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" + (status.type === "error" ? " is-error" : "") }, status.message));
   }
 
@@ -26813,7 +26814,7 @@ ${parts.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "215e36d"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "ed96860"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

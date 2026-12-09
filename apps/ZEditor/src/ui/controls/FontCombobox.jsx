@@ -42,7 +42,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
   const filtered = useMemo(() => {
     const q = typed ? query.trim().toLowerCase() : "";
     if (!q) return fontOptions;
-    return fontOptions.filter((f) => f.toLowerCase().includes(q));
+    return fontOptions.filter((f) => f.toLowerCase().includes(q) || (isOnDemandFont(f) && ON_DEMAND_FONTS.find((d) => d.family === f).zh.includes(q)));
   }, [fontOptions, query, typed]);
 
   // Keep the highlighted font scrolled into view.
@@ -167,9 +167,9 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
                 type="button"
                 className={"ze-fontbox-item" + (font === value ? " active" : "") + (i === highlight ? " is-highlighted" : "")}
                 onMouseEnter={() => setHighlight(i)}
-                style={{ fontFamily: `'${font}', sans-serif` }}
+                style={{ fontFamily: isOnDemandFont(font) ? `'${font}', 'ZN Preview ${font}', sans-serif` : `'${font}', sans-serif` }}
                 onClick={() => selectFont(font)}
-              >{font}{isOnDemandFont(font) && <span className="ze-fontbox-cjk" title="Chinese font (Simplified)">中</span>}{!isEmbeddableFamily(font, localFamilies) && <span className="ze-fontbox-nolink" title="Text in this font becomes a picture in the exported PDF, so it can't be selected or copied. Use a built-in font, or upload the font file, to keep it as real text." aria-label="Becomes a picture in the PDF"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9" /><path d="M11.5 8.5a3 3 0 0 0-4.2 0L5 10.8a3 3 0 0 0 4.2 4.2l.9-.9" /><path d="M3 3l14 14" /></svg></span>}{isOnDemandFont(font) && !isOnDemandReady(font) && <span className="ze-fontbox-tag" title={ON_DEMAND_FONTS.find((f) => f.family === font).note + " — downloads the first time you pick it"}>download</span>}</button>
+              >{isOnDemandFont(font) && <span className="ze-fontbox-zh">{ON_DEMAND_FONTS.find((d) => d.family === font).zh} </span>}{font}{isOnDemandFont(font) && <span className="ze-fontbox-cjk" title="Chinese font (Simplified)">中</span>}{!isEmbeddableFamily(font, localFamilies) && <span className="ze-fontbox-nolink" title="Text in this font becomes a picture in the exported PDF, so it can't be selected or copied. Use a built-in font, or upload the font file, to keep it as real text." aria-label="Becomes a picture in the PDF"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9" /><path d="M11.5 8.5a3 3 0 0 0-4.2 0L5 10.8a3 3 0 0 0 4.2 4.2l.9-.9" /><path d="M3 3l14 14" /></svg></span>}{isOnDemandFont(font) && !isOnDemandReady(font) && <span className="ze-fontbox-tag" title={ON_DEMAND_FONTS.find((f) => f.family === font).note + " — downloads the first time you pick it"}>↓</span>}</button>
             ))
           )}
         </div>
