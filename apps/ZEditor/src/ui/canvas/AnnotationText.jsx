@@ -426,9 +426,11 @@ export function AnnotationText({ ann, tool, isSelected, isEditing, showHandles, 
           );
         }
         if (overflow) {
-          return canLink
+          // The clickable + (continue in a new frame) only shows once the box is selected, so it isn't hit by accident;
+          // until then a small red mark just says the text doesn't fit.
+          return canLink && isSelected && !isEditing
             ? <span className="ze-text-port ze-text-port-out is-overflow" title="This text doesn't fit. Click to continue it in a new frame (or make the frame taller, add columns, or shorten the text)." onMouseDown={stop} onClick={linkNext}>+</span>
-            : <span className="ze-text-overflow" title="This text doesn't fit: the rest is hidden. Make the frame taller, add columns, or shorten the text.">+</span>;
+            : <span className="ze-text-overflow" title="This text doesn't fit: the rest is hidden. Click the box to get a + that continues it in a new frame, or make the frame taller, add columns, or shorten the text.">…</span>;
         }
         if (isSelected && isFrame && canLink && !isEditing) {
           return <span className="ze-text-port ze-text-port-out" title="Link to a new frame the text can continue into" onMouseDown={stop} onClick={linkNext}>+</span>;
