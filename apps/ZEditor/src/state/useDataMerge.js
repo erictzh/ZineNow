@@ -7,6 +7,8 @@ import { recordFileNames, recordGroups } from "../model/dataMerge/export.js";
 import { saveFile, writeFileHandle } from "../io/fileSave.js";
 import { buildExportPdfBytes } from "../io/pdfExport.js";
 import { exportPrintPdfs, exportRecordFiles } from "../io/recordExport.js";
+import { bytesNeeded, spaceVerdict } from "../model/dataMerge/spaceCheck.js";
+import { storageRoom } from "../io/storageRoom.js";
 import { renderPageImageBlob } from "../io/imageExport.js";
 import { loadQrLogo, qrDataUrl, qrLogoReady, qrPatch } from "../io/qrImage.js";
 import { readPhotos } from "../io/dataPhotos.js";
@@ -302,7 +304,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const finishText = (r, what) => (r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`);
 
   // One file per record (a PDF, PNG or JPG each): in zips of `perZip` records, or straight into a folder.
-  async function exportRecords(target) {
+  async function runRecords(target) {
     if (!exportGroups.length || exporting) return;
     setExporting(true);
     cancelRef.current = false;
@@ -329,8 +331,30 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     }
   }
 
+  // Before a big job: build the first record to see how big a record is, work out what the whole job needs, and ask if the device looks too full.
+  const [spaceWarning, setSpaceWarning] = useState(null); // { text, go }
+  async function sampleRecordBytes(format) {
+    const g = exportGroups[0];
+    if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
+    let n = 0;
+    for (const idx of g.pageIndices) n += (await renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, format)).size;
+    return n;
+  }
+  async function guardSpace(format, perPart, toFolder, go) {
+    if (!exportGroups.length || exporting) return;
+    let verdict = { level: "unknown" };
+    try {
+      const available = await storageRoom();
+      if (available !== null) verdict = spaceVerdict(bytesNeeded({ perRecordBytes: await sampleRecordBytes(format), records: exportGroups.length, recordsPerPart: perPart, toFolder }), available);
+    } catch (err) { /* can't check: carry on */ }
+    if (verdict.level === "low") setSpaceWarning({ text: verdict.text, go: () => { setSpaceWarning(null); go(); } });
+    else go();
+  }
+  const exportRecords = (target) => guardSpace(exportFormat, perZip, target === "folder", () => runRecords(target));
+  const exportPrint = (target) => guardSpace("pdf", perPrint, target === "folder", () => runPrint(target));
+
   // Print PDFs: `perPrint` records (all their pages) in each PDF, saved one after another.
-  async function exportPrint(target) {
+  async function runPrint(target) {
     if (!exportGroups.length || exporting) return;
     setExporting(true);
     cancelRef.current = false;
@@ -547,7 +571,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };

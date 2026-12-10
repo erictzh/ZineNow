@@ -123,6 +123,19 @@
     line-height: 20px;
 }
 [data-ze-input="touch"] .ze-text-port-out { right: -12px; bottom: -12px; }
+/* The "+" that makes a new linked frame used to sit right on the bottom-right resize handle, so a finger meant for the handle kept hitting it.
+   On touch it moves out diagonally, clear of the handle's touch area (about 20px round the corner), and its own touch area stays close to its
+   visible size. Sizes are counter-scaled like the handles, so the gap is the same at any zoom. */
+[data-ze-input="touch"] .ze-text-port-out:not(.is-linked) {
+    right: calc(-48px / var(--ze-zoom, 1));
+    bottom: calc(-48px / var(--ze-zoom, 1));
+    width: calc(22px / var(--ze-zoom, 1));
+    height: calc(22px / var(--ze-zoom, 1));
+    font-size: calc(16px / var(--ze-zoom, 1));
+    line-height: calc(20px / var(--ze-zoom, 1));
+    border-radius: calc(3px / var(--ze-zoom, 1));
+}
+[data-ze-input="touch"] .ze-text-port-out:not(.is-linked)::after { inset: calc(-4px / var(--ze-zoom, 1)); }
 [data-ze-input="touch"] .ze-text-port-in { left: -12px; top: -12px; }
 
 /* The on/off checkbox at the start of a Format panel section (Crop, Shadow, Text wrap…):
