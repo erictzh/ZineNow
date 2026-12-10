@@ -57,6 +57,15 @@ export function RecordExportDialog({ open, onClose, merge, view }) {
             <input type="number" min="1" value={merge.startPart} placeholder="1" disabled={merge.exporting} onChange={(e) => merge.setStartPart(e.target.value)} />
           </label>
           <p className="ze-data-help">To carry on after a stop, or a crash, put the part number you stopped at (it applies to the zips or the print PDFs, whichever you run). Leave empty to start from the first.</p>
+          {merge.spaceWarning && (
+            <div role="alert">
+              <p className="ze-data-note">{merge.spaceWarning.text}</p>
+              <div className="ze-modal-actions">
+                <button type="button" className="ze-btn" onClick={merge.closeSpaceWarning}>Cancel</button>
+                <button type="button" className="ze-btn ze-btn-primary" onClick={merge.spaceWarning.go}>Continue anyway</button>
+              </div>
+            </div>
+          )}
           {merge.exporting && <div className="ze-modal-actions"><button type="button" className="ze-btn" onClick={merge.cancelExport}>Stop</button></div>}
           {!canFolder && <p className="ze-data-help">Saving into a folder needs Chrome or Edge on a computer; here, the zips and downloads are the way.</p>}
           {merge.message && <p className="ze-data-note" role="status">{merge.message}</p>}
