@@ -32,7 +32,7 @@ import { selectRecords, sortRecords } from "../model/dataMerge/records.js";
 import { MAIN_SCALE } from "../constants.js";
 const { useDeferredValue, useEffect, useMemo, useRef, useState } = React;
 
-export function useDataMerge({ doc, history, view, edits, selection, project, status }) {
+export function useDataMerge({ doc, history, view, edits, selection, project, status, share }) {
   const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
   const [recordNo, setRecordNo] = useState(0); // the row the page shows (0-based, in the chosen order)
   const [message, setMessage] = useState("");
@@ -304,8 +304,10 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const finishText = (r, what) => (r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`);
 
   // One file per record (a PDF, PNG or JPG each): in zips of `perZip` records, or straight into a folder.
-  async function runRecords(target) {
+  // `target` "share": the zips are offered to the device's share sheet one after another instead of being saved.
+  async function runRecords(wanted) {
     if (!exportGroups.length || exporting) return;
+    const sharing = wanted === "share", target = sharing ? "zip" : wanted;
     setExporting(true);
     cancelRef.current = false;
     try {
@@ -318,7 +320,9 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
         io: {
           pdfFor: (g) => buildPdf(g.pageIndices),
           imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt),
-          saveZip: (bytes, name) => saveFile(new Blob([bytes], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
+          saveZip: (bytes, name) => sharing
+            ? share.ask(new File([bytes], name, { type: "application/zip" }), "zip").then((r) => (r === "stopped" ? "cancelled" : "shared"))
+            : saveFile(new Blob([bytes], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
           writeToFolder: async (dir, name, blob) => writeFileHandle(await dir.getFileHandle(name, { create: true }), blob),
           say: setMessage, cancelled: () => cancelRef.current,
         },
@@ -354,8 +358,9 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const exportPrint = (target) => guardSpace("pdf", perPrint, target === "folder", () => runPrint(target));
 
   // Print PDFs: `perPrint` records (all their pages) in each PDF, saved one after another.
-  async function runPrint(target) {
+  async function runPrint(wanted) {
     if (!exportGroups.length || exporting) return;
+    const sharing = wanted === "share", target = sharing ? "download" : wanted;
     setExporting(true);
     cancelRef.current = false;
     try {
@@ -367,7 +372,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
         groups: exportGroups, perFile: perPrint, startPart, title: titleToFileName(project.docTitle, ""), folder,
         io: {
           pdfForPages: buildPdf,
-          saveFile: async (bytes, name, dir) => (dir ? writeFileHandle(await dir.getFileHandle(name, { create: true }), new Blob([bytes], { type: "application/pdf" })) : saveFile(bytes, name, "application/pdf", "PDF file", [".pdf"])),
+          saveFile: async (bytes, name, dir) => (sharing ? share.ask(new File([bytes], name, { type: "application/pdf" }), "PDF").then((r) => (r === "stopped" ? "cancelled" : "shared")) : dir ? writeFileHandle(await dir.getFileHandle(name, { create: true }), new Blob([bytes], { type: "application/pdf" })) : saveFile(bytes, name, "application/pdf", "PDF file", [".pdf"])),
           say: setMessage, cancelled: () => cancelRef.current,
         },
       });

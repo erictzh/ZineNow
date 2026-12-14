@@ -8,6 +8,7 @@ import { BleedSettings } from "../settings/BleedSettings.jsx";
 import { FilterSettings } from "../settings/FilterSettings.jsx";
 import { GuidesSettings } from "../settings/GuidesSettings.jsx";
 import { OnionSkinSettings } from "../settings/OnionSkinSettings.jsx";
+import { shareAvailable } from "../../../../../shared/js/share.js";
 import { PageNumbersSettings } from "../settings/PageNumbersSettings.jsx";
 import { RulersSettings } from "../settings/RulersSettings.jsx";
 import { PageMenuBody } from "./PageMenu.jsx";
@@ -290,6 +291,15 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
                 disabled={pages.length === 0 || exporting}
                 onClick={exporter.handleExportPdf}
               />
+              {shareAvailable() && (
+                <MenuItem
+                  close={close}
+                  label="Share PDF…"
+                  disabled={pages.length === 0 || exporting}
+                  onClick={exporter.handleSharePdf}
+                  hint="Builds the PDF, then opens this device's share sheet to send it to another app"
+                />
+              )}
               {pages.some((p) => p.isBlank && p.bleedMm > 0) && (
                 <React.Fragment>
                   <MenuCheck label="Include bleed" checked={view.exportBleed} onChange={view.setExportBleed}
