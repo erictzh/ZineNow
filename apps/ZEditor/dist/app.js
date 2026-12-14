@@ -14495,6 +14495,98 @@ ${parts2.join("\n")}</g>`);
     return { active, preview, notice, start, startRefine, commit, cancel };
   }
 
+  // shared/js/airplane.js
+  var AIRPLANE_KEY = "zinenow.airplane";
+  var AIRPLANE_EVENT = "zn-airplane";
+  var AIRPLANE_MESSAGE = "zinenow-airplane";
+  function isOutsideRequest(url, pageOrigin) {
+    let u;
+    try {
+      u = new URL(String(url), pageOrigin);
+    } catch (err) {
+      return false;
+    }
+    return (u.protocol === "http:" || u.protocol === "https:") && u.origin !== pageOrigin;
+  }
+  function airplaneOn() {
+    try {
+      return localStorage.getItem(AIRPLANE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+  var BLOCKED = "Airplane Mode is on: nothing is sent to or loaded from another website. Turn it off in the gear menu to do this.";
+  var guardsInstalled = false;
+  function tellWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const on = airplaneOn();
+    navigator.serviceWorker.ready.then((reg) => {
+      if (reg.active) reg.active.postMessage({ type: AIRPLANE_MESSAGE, on });
+    }).catch(() => {
+    });
+  }
+  function blockedError() {
+    return new TypeError(BLOCKED);
+  }
+  function installGuards() {
+    if (guardsInstalled || typeof window === "undefined") return;
+    guardsInstalled = true;
+    const outside = (url) => airplaneOn() && isOutsideRequest(url, window.location.origin);
+    const realFetch = window.fetch;
+    window.fetch = function(input, init) {
+      const url = input && typeof input === "object" && "url" in input ? input.url : input;
+      if (outside(url)) return Promise.reject(blockedError());
+      return realFetch.apply(this, arguments);
+    };
+    const realOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function(method, url) {
+      if (outside(url)) throw blockedError();
+      return realOpen.apply(this, arguments);
+    };
+    if (navigator.sendBeacon) {
+      const realBeacon = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => outside(url) ? false : realBeacon(url, data);
+    }
+    for (const name of ["WebSocket", "EventSource"]) {
+      const Real = window[name];
+      if (!Real) continue;
+      const Guarded = function(url, ...rest) {
+        if (outside(url)) throw blockedError();
+        return new Real(url, ...rest);
+      };
+      Guarded.prototype = Real.prototype;
+      for (const k of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) if (k in Real) Guarded[k] = Real[k];
+      window[name] = Guarded;
+    }
+  }
+  function reflect() {
+    const on = airplaneOn();
+    document.documentElement.classList.toggle("zn-airplane", on);
+    window.dispatchEvent(new CustomEvent(AIRPLANE_EVENT, { detail: { on } }));
+  }
+  function installAirplane() {
+    if (typeof window === "undefined") return;
+    installGuards();
+    document.documentElement.classList.toggle("zn-airplane", airplaneOn());
+    tellWorker();
+    window.addEventListener("storage", (e) => {
+      if (e.key === AIRPLANE_KEY) {
+        tellWorker();
+        reflect();
+      }
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", tellWorker);
+  }
+  function setAirplane(on) {
+    try {
+      localStorage.setItem(AIRPLANE_KEY, on ? "1" : "0");
+    } catch (err) {
+    }
+    tellWorker();
+    reflect();
+  }
+  var airplaneNote = () => airplaneOn() ? "Airplane Mode is on. Turn it off in the gear menu to download." : "";
+
   // shared/js/displaySettings.js
   var EVENT = "zn-display-prefs";
   var initialOf = (s) => typeof s.initial === "function" ? s.initial() : s.initial;
@@ -14633,6 +14725,22 @@ ${parts2.join("\n")}</g>`);
       }
       panel.appendChild(list);
     }
+    let airplaneBox = null;
+    if (options.airplane) {
+      installAirplane();
+      const sub = el("div", "zn-display-subtitle");
+      sub.textContent = "Network";
+      const list = el("div", "zn-display-checks");
+      const label = el("label", "zn-display-check");
+      label.title = "Stops this app sending or loading anything from another website, until you turn it off (no reload needed). Files saved on this device keep working. Only your device's own airplane mode cuts the connection completely.";
+      airplaneBox = el("input", "", { type: "checkbox" });
+      const text = el("span");
+      text.textContent = "Airplane Mode (block outside connections)";
+      label.append(airplaneBox, text);
+      list.appendChild(label);
+      panel.append(sub, list);
+      airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
+    }
     const foot = el("div", "zn-display-foot");
     const note = el("span", "zn-display-note");
     note.textContent = "Saved in this browser";
@@ -14660,6 +14768,16 @@ ${parts2.join("\n")}</g>`);
       panel.appendChild(about);
     }
     wrap.append(panel, gear);
+    if (airplaneBox) {
+      const showAirplane = () => {
+        const on = airplaneOn();
+        airplaneBox.checked = on;
+        gear.classList.toggle("is-airplane", on);
+        gear.title = on ? title2 + " settings (Airplane Mode is on)" : title2 + " settings";
+      };
+      showAirplane();
+      window.addEventListener(AIRPLANE_EVENT, showAirplane);
+    }
     if (floating) document.body.appendChild(wrap);
     else if (options.mount) options.mount.appendChild(wrap);
     function askConfirm(c) {
@@ -14757,6 +14875,8 @@ ${parts2.join("\n")}</g>`);
       storageKey: "zeditor.displayPrefs",
       about: ABOUT,
       // where the source code is (a small line in the gear pop-up)
+      airplane: true,
+      // the Airplane Mode box (shared/js/airplane.js)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
       sliders: [
@@ -22571,7 +22691,7 @@ ${parts2.join("\n")}</g>`);
         await refresh();
       } catch (e) {
         await refresh();
-        if (!(e && e.name === "AbortError")) set({ error: "The download didn't finish: " + (e && e.message ? e.message : e) });
+        if (!(e && e.name === "AbortError")) set({ error: airplaneNote() || "The download didn't finish: " + (e && e.message ? e.message : e) });
       } finally {
         abortRef.current = null;
       }
@@ -22943,7 +23063,7 @@ ${parts2.join("\n")}</g>`);
         setOpen(false);
         const ok = await ensureOnDemandFont(font);
         if (!ok) {
-          setStatus({ type: "error", message: `Couldn't download ${font}. Check your connection and try again.` });
+          setStatus({ type: "error", message: airplaneNote() || `Couldn't download ${font}. Check your connection and try again.` });
           setQuery(value || "");
           return;
         }
@@ -27225,7 +27345,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "c0a5a05"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "546fb80"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

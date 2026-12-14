@@ -11,6 +11,7 @@ import { ABOUT } from "../../../shared/js/about.js";
 export function installArrangerDisplaySettings() {
     return installDisplaySettings({
         storageKey: "zinearranger.displayPrefs",
+        airplane: true, // the Airplane Mode box (shared/js/airplane.js)
         about: ABOUT, // where the source code is (a small line in the gear pop-up)
         sliders: [
             { key: "uiScale", label: "Interface size", min: 75, max: 175, step: 5, initial: desktopDefault(100, 100), unit: "%", cssVar: "--zn-ui-zoom", cssValue: function (v) { return String(v / 100); } },

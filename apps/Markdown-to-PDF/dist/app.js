@@ -1657,7 +1657,7 @@
   // apps/Markdown-to-PDF/src/ui/Header.jsx
   var OPEN_FILE_TYPES = `Opens Markdown (.md, .markdown), plain text (.txt), Word (.docx), EPUB (.epub) and Muse (.muse) files. Replaces the editor's text (${MOD}Z brings it back).`;
   function Header({ onOpenFile, onSaveMarkdown, onQuickSave, savedFileName, onLoadSample, onExport, isExporting, onSendToZineArranger, isSendingToArranger }) {
-    return /* @__PURE__ */ React.createElement("header", { className: "md2ebook-header md2ebook-no-print topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "Md"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "Md to PDF Converter"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Markdown → Publication-ready PDF · build ", "3d21afd"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement(DropMenu, { trigger: "File", align: "right", triggerClassName: "md2ebook-topbar-btn md2ebook-file-menu" }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(MenuItem, { label: "Open file…", detail: "md · txt · docx · epub · muse", shortcut: MOD + "O", hint: OPEN_FILE_TYPES, onClick: onOpenFile, close }), savedFileName ? /* @__PURE__ */ React.createElement(MenuItem, { label: "Save", detail: savedFileName, shortcut: MOD + "S", hint: `Save back to "${savedFileName}", no dialog`, onClick: onQuickSave, close }) : null, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "md2ebook-header md2ebook-no-print topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "Md"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "Md to PDF Converter"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Markdown → Publication-ready PDF · build ", "676a069"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement(DropMenu, { trigger: "File", align: "right", triggerClassName: "md2ebook-topbar-btn md2ebook-file-menu" }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(MenuItem, { label: "Open file…", detail: "md · txt · docx · epub · muse", shortcut: MOD + "O", hint: OPEN_FILE_TYPES, onClick: onOpenFile, close }), savedFileName ? /* @__PURE__ */ React.createElement(MenuItem, { label: "Save", detail: savedFileName, shortcut: MOD + "S", hint: `Save back to "${savedFileName}", no dialog`, onClick: onQuickSave, close }) : null, /* @__PURE__ */ React.createElement(
       MenuItem,
       {
         label: "Save as Markdown…",
@@ -3582,6 +3582,97 @@
     )), /* @__PURE__ */ React.createElement("input", { ref: documentFileInputRef, type: "file", accept: DOCUMENT_INPUT_ACCEPT, onChange: handleDocumentFileSelected, className: "hidden" }));
   }
 
+  // shared/js/airplane.js
+  var AIRPLANE_KEY = "zinenow.airplane";
+  var AIRPLANE_EVENT = "zn-airplane";
+  var AIRPLANE_MESSAGE = "zinenow-airplane";
+  function isOutsideRequest(url, pageOrigin) {
+    let u;
+    try {
+      u = new URL(String(url), pageOrigin);
+    } catch (err) {
+      return false;
+    }
+    return (u.protocol === "http:" || u.protocol === "https:") && u.origin !== pageOrigin;
+  }
+  function airplaneOn() {
+    try {
+      return localStorage.getItem(AIRPLANE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+  var BLOCKED = "Airplane Mode is on: nothing is sent to or loaded from another website. Turn it off in the gear menu to do this.";
+  var guardsInstalled = false;
+  function tellWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const on = airplaneOn();
+    navigator.serviceWorker.ready.then((reg) => {
+      if (reg.active) reg.active.postMessage({ type: AIRPLANE_MESSAGE, on });
+    }).catch(() => {
+    });
+  }
+  function blockedError() {
+    return new TypeError(BLOCKED);
+  }
+  function installGuards() {
+    if (guardsInstalled || typeof window === "undefined") return;
+    guardsInstalled = true;
+    const outside = (url) => airplaneOn() && isOutsideRequest(url, window.location.origin);
+    const realFetch = window.fetch;
+    window.fetch = function(input, init) {
+      const url = input && typeof input === "object" && "url" in input ? input.url : input;
+      if (outside(url)) return Promise.reject(blockedError());
+      return realFetch.apply(this, arguments);
+    };
+    const realOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function(method, url) {
+      if (outside(url)) throw blockedError();
+      return realOpen.apply(this, arguments);
+    };
+    if (navigator.sendBeacon) {
+      const realBeacon = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => outside(url) ? false : realBeacon(url, data);
+    }
+    for (const name of ["WebSocket", "EventSource"]) {
+      const Real = window[name];
+      if (!Real) continue;
+      const Guarded = function(url, ...rest) {
+        if (outside(url)) throw blockedError();
+        return new Real(url, ...rest);
+      };
+      Guarded.prototype = Real.prototype;
+      for (const k of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) if (k in Real) Guarded[k] = Real[k];
+      window[name] = Guarded;
+    }
+  }
+  function reflect() {
+    const on = airplaneOn();
+    document.documentElement.classList.toggle("zn-airplane", on);
+    window.dispatchEvent(new CustomEvent(AIRPLANE_EVENT, { detail: { on } }));
+  }
+  function installAirplane() {
+    if (typeof window === "undefined") return;
+    installGuards();
+    document.documentElement.classList.toggle("zn-airplane", airplaneOn());
+    tellWorker();
+    window.addEventListener("storage", (e) => {
+      if (e.key === AIRPLANE_KEY) {
+        tellWorker();
+        reflect();
+      }
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", tellWorker);
+  }
+  function setAirplane(on) {
+    try {
+      localStorage.setItem(AIRPLANE_KEY, on ? "1" : "0");
+    } catch (err) {
+    }
+    tellWorker();
+    reflect();
+  }
+
   // shared/js/displaySettings.js
   var EVENT = "zn-display-prefs";
   var initialOf = (s) => typeof s.initial === "function" ? s.initial() : s.initial;
@@ -3720,6 +3811,22 @@
       }
       panel.appendChild(list);
     }
+    let airplaneBox = null;
+    if (options.airplane) {
+      installAirplane();
+      const sub = el("div", "zn-display-subtitle");
+      sub.textContent = "Network";
+      const list = el("div", "zn-display-checks");
+      const label = el("label", "zn-display-check");
+      label.title = "Stops this app sending or loading anything from another website, until you turn it off (no reload needed). Files saved on this device keep working. Only your device's own airplane mode cuts the connection completely.";
+      airplaneBox = el("input", "", { type: "checkbox" });
+      const text = el("span");
+      text.textContent = "Airplane Mode (block outside connections)";
+      label.append(airplaneBox, text);
+      list.appendChild(label);
+      panel.append(sub, list);
+      airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
+    }
     const foot = el("div", "zn-display-foot");
     const note = el("span", "zn-display-note");
     note.textContent = "Saved in this browser";
@@ -3747,6 +3854,16 @@
       panel.appendChild(about);
     }
     wrap.append(panel, gear);
+    if (airplaneBox) {
+      const showAirplane = () => {
+        const on = airplaneOn();
+        airplaneBox.checked = on;
+        gear.classList.toggle("is-airplane", on);
+        gear.title = on ? title + " settings (Airplane Mode is on)" : title + " settings";
+      };
+      showAirplane();
+      window.addEventListener(AIRPLANE_EVENT, showAirplane);
+    }
     if (floating) document.body.appendChild(wrap);
     else if (options.mount) options.mount.appendChild(wrap);
     function askConfirm(c) {
@@ -3841,6 +3958,8 @@
   function installMd2pdfDisplaySettings() {
     return installDisplaySettings({
       storageKey: "md2ebook-ui-prefs",
+      airplane: true,
+      // the Airplane Mode box (shared/js/airplane.js)
       about: ABOUT,
       // where the source code is (a small line in the gear pop-up)
       sliders: [

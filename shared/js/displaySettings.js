@@ -12,6 +12,8 @@
 //
 // Plain DOM, no framework, so the React apps and ZineArranger can all use it.
 
+import { AIRPLANE_EVENT, airplaneOn, installAirplane, setAirplane } from "./airplane.js";
+
 const EVENT = "zn-display-prefs";
 
 // A slider's `initial` is a number, or a function that returns one (decided when the page loads, e.g. by device: see `desktopDefault`).
@@ -45,6 +47,8 @@ const tidy = (v) => Math.round(v * 1000) / 1000;
  *                                     flags (a flag missing from `values` is off). `initial` is the
  *                                     default option's index (0 if left out); a saved mix that matches
  *                                     no option falls back to it. Choices come after the group's checks.
+ * @param {boolean} [options.airplane] Add the "Airplane Mode" box (shared/js/airplane.js): one switch for the whole site that stops the app
+ *                                     sending or loading anything from another website. Not part of the saved display settings.
  * @param {string} [options.title]     Pop-up heading, default "Display".
  */
 export function installDisplaySettings(options) {
@@ -174,6 +178,23 @@ export function installDisplaySettings(options) {
     panel.appendChild(list);
   }
 
+  let airplaneBox = null;
+  if (options.airplane) {
+    installAirplane();
+    const sub = el("div", "zn-display-subtitle");
+    sub.textContent = "Network";
+    const list = el("div", "zn-display-checks");
+    const label = el("label", "zn-display-check");
+    label.title = "Stops this app sending or loading anything from another website, until you turn it off (no reload needed). Files saved on this device keep working. Only your device's own airplane mode cuts the connection completely.";
+    airplaneBox = el("input", "", { type: "checkbox" });
+    const text = el("span");
+    text.textContent = "Airplane Mode (block outside connections)";
+    label.append(airplaneBox, text);
+    list.appendChild(label);
+    panel.append(sub, list);
+    airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
+  }
+
   const foot = el("div", "zn-display-foot");
   const note = el("span", "zn-display-note");
   note.textContent = "Saved in this browser";
@@ -202,6 +223,11 @@ export function installDisplaySettings(options) {
     panel.appendChild(about);
   }
   wrap.append(panel, gear);
+  if (airplaneBox) {
+    const showAirplane = () => { const on = airplaneOn(); airplaneBox.checked = on; gear.classList.toggle("is-airplane", on); gear.title = on ? title + " settings (Airplane Mode is on)" : title + " settings"; };
+    showAirplane();
+    window.addEventListener(AIRPLANE_EVENT, showAirplane);
+  }
   if (floating) document.body.appendChild(wrap);
   else if (options.mount) options.mount.appendChild(wrap);
 

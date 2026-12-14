@@ -37,6 +37,22 @@
   cursor: pointer;
   transition: color 0.15s, transform 0.25s;
 }
+/* A small plane on the gear while Airplane Mode is on (shared/js/airplane.js). */
+.zn-display-gear { position: relative; }
+.zn-display-gear.is-airplane::after {
+  content: "\2708";
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 50%;
+  background: var(--ui-accent, #dd531a);
+  color: #fff;
+}
 .zn-display-gear:hover,
 .zn-display-gear.open {
   color: var(--ui-fg);

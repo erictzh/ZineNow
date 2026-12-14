@@ -14,6 +14,7 @@ import { ABOUT } from "../../../../shared/js/about.js";
 export function installMd2pdfDisplaySettings() {
   return installDisplaySettings({
     storageKey: "md2ebook-ui-prefs",
+    airplane: true, // the Airplane Mode box (shared/js/airplane.js)
     about: ABOUT, // where the source code is (a small line in the gear pop-up)
     sliders: [
       { key: "editorFontSize", label: "Editor text size", min: 10, max: 28, step: 0.5, initial: 13.5, unit: "px", cssVar: "--md2ebook-editor-font-size", cssValue: (v) => v + "px" },
