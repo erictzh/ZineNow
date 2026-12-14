@@ -1,5 +1,6 @@
 // Data panel: Export each record as its own PDF. The file name pattern uses {{fields}}; the files go into a zip, or (Chrome and Edge) into a folder.
 
+import { shareAvailable } from "../../../../../shared/js/share.js";
 const { useEffect } = React;
 
 export function RecordExportDialog({ open, onClose, merge, view }) {
@@ -41,6 +42,7 @@ export function RecordExportDialog({ open, onClose, merge, view }) {
           <div className="ze-modal-actions">
             <button type="button" className="ze-btn ze-btn-primary" disabled={merge.exporting} onClick={() => merge.exportRecords("zip")}>Save as zips</button>
             {canFolder && <button type="button" className="ze-btn" disabled={merge.exporting} onClick={() => merge.exportRecords("folder")}>Save to a folder…</button>}
+            {shareAvailable() && <button type="button" className="ze-btn" disabled={merge.exporting} onClick={() => merge.exportRecords("share")}>Share zips…</button>}
           </div>
 
           <div className="ze-dl-group">Print PDFs</div>
@@ -51,6 +53,7 @@ export function RecordExportDialog({ open, onClose, merge, view }) {
           <div className="ze-modal-actions">
             <button type="button" className="ze-btn ze-btn-primary" disabled={merge.exporting} onClick={() => merge.exportPrint("download")}>Make print PDFs</button>
             {canFolder && <button type="button" className="ze-btn" disabled={merge.exporting} onClick={() => merge.exportPrint("folder")}>Save to a folder…</button>}
+            {shareAvailable() && <button type="button" className="ze-btn" disabled={merge.exporting} onClick={() => merge.exportPrint("share")}>Share print PDFs…</button>}
           </div>
 
           <label className="ze-data-row">Start at part{" "}

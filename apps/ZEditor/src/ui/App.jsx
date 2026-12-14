@@ -36,6 +36,8 @@ import { useImageHandoff } from "../state/useImageHandoff.js";
 import { ComposeCanvas } from "./canvas/ComposeCanvas.jsx";
 import { Rulers } from "./canvas/Rulers.jsx";
 import { LiveFilterDefs } from "./canvas/LiveFilterDefs.jsx";
+import { ShareDialog } from "./dialogs/ShareDialog.jsx";
+import { useShare } from "../state/useShare.js";
 import { DriveDialog } from "./dialogs/DriveDialog.jsx";
 import { DownloadedFilesDialog } from "./dialogs/DownloadedFilesDialog.jsx";
 import { PdfTextWarningDialog } from "./dialogs/PdfTextWarningDialog.jsx";
@@ -85,10 +87,11 @@ export function App() {
   // Picking a guide leaves the item selection (the Format panel shows one thing); picking an item puts the guide down.
   const pickGuide = (id) => { guides.select(id); if (id) { selection.setSelectedAnnId(null); selection.setSelectedAnnIds([]); } };
   const project = useProject({ doc, history, status, view, toolDefaults });
-  const dataMerge = useDataMerge({ doc, history, view, edits, selection, project, status });
+  const share = useShare();
+  const dataMerge = useDataMerge({ doc, history, view, edits, selection, project, status, share });
   const dialogs = useDialogs({ pages: doc.pages, openProjectPicker: project.openProjectPicker });
   const files = useDocumentFiles({ doc, history, status, project, selection, dialogs });
-  const exporter = useExport({ doc, status, view, project, selection });
+  const exporter = useExport({ doc, status, view, project, selection, share });
   const groupFiles = useGroupFiles({ doc, edits, selection, status, view });
   useImageHandoff({ doc, files, edits, selection }); // a picture sent from Ai Tools (Local) opens as a new canvas document
   const zoom = useZoom();
@@ -123,7 +126,7 @@ export function App() {
     },
     onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file."),
   }), []);
-  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || exporter.textWarning);
+  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
   useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
 
   const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
@@ -383,6 +386,7 @@ export function App() {
       <DataTemplateDialog prompt={project.templatePrompt} onChoose={project.chooseTemplate} />
       <RestoreBackupDialog open={project.backupsOpen} backups={project.backups} hasWork={doc.pages.length > 0} onRestore={project.restoreBackup} onDeleteAll={project.deleteBackups} onClose={project.closeBackups} />
       <EmbedFontsDialog open={dialogs.embedFontsOpen} startConfirm={dialogs.embedFontsAskFirst} onClose={() => dialogs.closeEmbedFonts()} pages={doc.pages} view={view} />
+      <ShareDialog share={share} />
       <DriveDialog mode={dialogs.driveMode} onClose={dialogs.closeDrive} project={project} title={project.docTitle} />
       <DownloadedFilesDialog open={dialogs.downloadsOpen} onClose={dialogs.closeDownloads} />
       <PdfTextWarningDialog warning={exporter.textWarning} onCancel={exporter.closeTextWarning} />

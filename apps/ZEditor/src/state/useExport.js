@@ -13,7 +13,7 @@ import { sendPdfToZineArranger } from "../../../../shared/js/zineArrangerHandoff
 
 const { useState } = React;
 
-export function useExport({ doc, status, view, project, selection }) {
+export function useExport({ doc, status, view, project, selection, share }) {
   const { pages, pdfDocsRef } = doc;
   const { setErrorMsg, setNotice } = status;
   const [exporting, setExporting] = useState(false);
@@ -36,6 +36,25 @@ export function useExport({ doc, status, view, project, selection }) {
   function handleExportPdf() {
     if (pages.length === 0 || exporting || noVisiblePages()) return;
     checkTextThen(exportPdfNow);
+  }
+
+  // Export > Share PDF…: builds the PDF, then waits for a tap on Share (the share sheet needs a fresh tap).
+  function handleSharePdf() {
+    if (pages.length === 0 || exporting || noVisiblePages()) return;
+    checkTextThen(async () => {
+      setErrorMsg(null);
+      setNotice(null);
+      setExporting(true);
+      let file = null;
+      try {
+        file = new File([await buildBytes()], titleToFileName(project.docTitle, ".pdf"), { type: "application/pdf" });
+      } catch (err) {
+        setErrorMsg("Couldn't build the PDF — " + (err && err.message ? err.message : "unknown error"));
+      } finally {
+        setExporting(false);
+      }
+      if (file) await share.ask(file, "PDF");
+    });
   }
 
   async function exportPdfNow() {
@@ -189,7 +208,7 @@ export function useExport({ doc, status, view, project, selection }) {
   }
 
   return {
-    exporting, sendingToArranger, textWarning, closeTextWarning: () => setTextWarning(null), handleExportPdf, handleExportImage, handleExportAllImages, handleSendToZineArranger,
+    exporting, sendingToArranger, textWarning, closeTextWarning: () => setTextWarning(null), handleExportPdf, handleSharePdf, handleExportImage, handleExportAllImages, handleSendToZineArranger,
     handleExportSvg, handleExportPagesSvg, canExportSvg: () => svgLayersFor().length > 0,
   };
 }

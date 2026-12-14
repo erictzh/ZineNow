@@ -93,3 +93,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 - `describe()` builds the sentence for the notice, with a plural helper.
 
 **Worked example.** Text at 11 pt exported at 200 dpi: `fontSize = 11 × 200 / 72 = 30.56` px, `tolerance = 30.56 × 0.03 =` **0.92** px. A word whose browser width is 193.1 px and PDF width 192.4 px differs by 0.7: within tolerance, written as **one piece**. If the text has tracking so the browser width is 196 px: difference 3.6 px, over the tolerance: it is written **letter by letter** at the browser's positions. In `plan`: a text box at the bottom of the stack and a rectangle above it that overlaps it and has a shadow (so it stays a picture): the text is **covered**, becomes a picture, and is reported as "another item sitting on top of them".
+
+## Share instead of save
+
+On a phone or tablet (and some computers) whose browser has a share sheet, **Export → Share PDF…** builds the PDF and then shows **Ready to share**. Tap **Share** to send it with another app (Messages, Mail, Drive…). The extra tap is needed because browsers only open the share sheet from a fresh tap, not after a long build. In **Data → Export records…** the same device also gets **Share zips…** and **Share print PDFs…**: each file is built, then offered in turn with **Share**, **Skip this one** or **Stop**. The buttons do not appear where the browser has no share sheet.
