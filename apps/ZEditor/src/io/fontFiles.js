@@ -61,32 +61,43 @@ export function createFontResolver() {
     return localFontsPromise;
   }
 
-  // { key, bytes } for the face a box needs (family + bold + italic), or null.
-  async function find(family, bold, italic) {
-    if (!family) return null;
+  // The exact face (family + bold + italic), or null. `key` names the face itself.
+  async function lookup(family, bold, italic) {
     const key = `${family}|${bold ? "b" : ""}${italic ? "i" : ""}`;
-    if (bytesCache.has(key)) return bytesCache.get(key);
-    let found = null;
-
     // A font file kept in the project (uploaded, or a system font embedded by an earlier save): the exact face if it has it.
     // An uploaded font is one file, so it only stands in for the regular style; an uploaded family does not fall back to this computer's fonts (a system font embedded earlier may: a style it does not carry is read from this computer).
     const exact = customFontStore.find((f) => f.family === family && Boolean(f.bold) === Boolean(bold) && Boolean(f.italic) === Boolean(italic));
     const keptUploaded = customFontStore.some((f) => f.family === family && f.source !== "system"); // an uploaded font is the family's only source
-    if (exact) {
-      found = { key, bytes: base64ToArrayBuffer(exact.data) };
-    } else if (!keptUploaded) {
-      const own = await builtInBytes(family, bold, italic);
-      if (own) found = { key, bytes: own, whole: isOnDemandFont(family) }; // the Chinese font files are already trimmed; pdf-lib's subsetter garbles their large glyph tables, so they go in whole
+    if (exact) return { key, bytes: base64ToArrayBuffer(exact.data) };
+    if (keptUploaded) return null;
+    const own = await builtInBytes(family, bold, italic);
+    if (own) return { key, bytes: own, whole: isOnDemandFont(family) }; // the Chinese font files are already trimmed; pdf-lib's subsetter garbles their large glyph tables, so they go in whole
+    const wantWeight = bold ? "bold" : "regular";
+    const faces = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
+    const face = faces.find((f) => { const st = parseStyle(f.style); return st.italic === Boolean(italic) && st.weight === wantWeight; });
+    if (face) {
+      try { return { key, bytes: await (await face.blob()).arrayBuffer() }; } catch (err) { return null; }
     }
-    if (!found && !exact && !keptUploaded) {
-      const wantWeight = bold ? "bold" : "regular";
-      const faces = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
-      const face = faces.find((f) => { const s = parseStyle(f.style); return s.italic === Boolean(italic) && s.weight === wantWeight; });
-      if (face) {
-        try { found = { key, bytes: await (await face.blob()).arrayBuffer() }; } catch (err) { found = null; }
-      }
+    return null;
+  }
+
+  // { key, bytes, whole?, fakeBold?, fakeItalic? } for the face a box needs (family + bold + italic), or null.
+  // A font with no bold (or no italic) face is shown by the browser with a made-up (synthetic) bold or slant; the regular face is
+  // returned with `fakeBold` / `fakeItalic` so the PDF can make the same (see makeBoldWidth / FAKE_ITALIC_SKEW below).
+  async function find(family, bold, italic) {
+    if (!family) return null;
+    const cacheKey = `${family}|${bold ? "b" : ""}${italic ? "i" : ""}`;
+    if (bytesCache.has(cacheKey)) return bytesCache.get(cacheKey);
+    let found = null;
+    const tries = [[Boolean(bold), Boolean(italic)]];
+    if (bold) tries.push([false, Boolean(italic)]);
+    if (italic) tries.push([Boolean(bold), false]);
+    if (bold && italic) tries.push([false, false]);
+    for (const [b, i] of tries) {
+      const face = await lookup(family, b, i);
+      if (face) { found = { ...face, fakeBold: Boolean(bold) && !b, fakeItalic: Boolean(italic) && !i }; break; }
     }
-    bytesCache.set(key, found);
+    bytesCache.set(cacheKey, found);
     return found;
   }
 

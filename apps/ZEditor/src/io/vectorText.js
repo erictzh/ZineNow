@@ -20,6 +20,15 @@ import { layoutText, measureTextBox } from "../render/textLayout.js";
 import { columnRules, layoutPlainRuns } from "../render/textRuns.js";
 import { createFontResolver } from "./fontFiles.js";
 
+// A font with no bold face is shown by the browser with a made-up (synthetic) bold: the outline is thickened by a stroke that is a
+// fraction of the font size (1/24 up to 9 px, 1/32 from 36 px, in between in proportion: the numbers of Chrome's Skia). A font with no
+// italic face is slanted by a quarter (the same). The PDF does the same two things to the regular face, so the text can stay text.
+export function fakeBoldStroke(fontSizePx) {
+  const t = Math.min(1, Math.max(0, (fontSizePx - 9) / (36 - 9)));
+  return fontSizePx * (1 / 24 + (1 / 32 - 1 / 24) * t);
+}
+export const FAKE_ITALIC_SKEW_DEGREES = Math.atan(0.25) * 180 / Math.PI;
+
 const COMPLEX_SCRIPT = /[֐-ࣿऀ-෿฀-໿က-႟ក-៿]/;
 
 // Why a text box can't be exported as text on its own merits (null when it can).
@@ -97,7 +106,7 @@ export function createVectorTextExporter(outDoc) {
       faces.set(file.key, face);
     }
     const face = faces.get(file.key);
-    return face ? { face } : { reason: "unavailable" };
+    return face ? { face, fakeBold: Boolean(file.fakeBold), fakeItalic: Boolean(file.fakeItalic) } : { reason: "unavailable" };
   }
 
   // Decides, for one page's items (bottom to top), which text boxes go in as text.
@@ -111,12 +120,13 @@ export function createVectorTextExporter(outDoc) {
       const blocked = blockerFor(ann);
       if (blocked === "empty") continue;
       if (blocked) { note(blocked); continue; }
-      const { face, reason } = await faceFor(ann);
+      const { face, reason, fakeBold, fakeItalic } = await faceFor(ann);
       if (!face) { note(reason); continue; }
+      if (fakeBold && textLook(ann).fillAlpha < 100) { note("opacity"); continue; } // the thickening is a second layer of paint: with see-through text it would show
       const shown = caseText(ann.text, textLook(ann).textCase); // what's actually drawn, after UPPERCASE etc.
       const missing = Array.from(shown).some((ch) => ch.trim() && !face.fkFont.hasGlyphForCodePoint(ch.codePointAt(0)));
       if (missing) { note("glyphs"); continue; }
-      candidates.set(ann.id, { ann, face });
+      candidates.set(ann.id, { ann, face, fakeBold, fakeItalic });
     }
     // Text is written on top of the page picture, so a box can't have anything above it that stays in
     // the picture and overlaps it. Worked out from the top item down: whatever stays a picture
@@ -145,7 +155,7 @@ export function createVectorTextExporter(outDoc) {
   // Writes one text box onto `outPage` (pdf-lib page, y up) as text.
   async function draw(outPage, ann, pageHeightPts) {
     const PDF = window.PDFLib;
-    const { face } = currentFaces.get(ann.id);
+    const { face, fakeBold, fakeItalic } = currentFaces.get(ann.id);
     const ctx = document.createElement("canvas").getContext("2d");
     const scaleFactor = EXPORT_SCALE / MAIN_SCALE; // same as the picture renderer: editor px -> export px
     const layout = layoutText(ctx, ann, scaleFactor);
@@ -180,6 +190,14 @@ export function createVectorTextExporter(outDoc) {
     // A word is drawn in one piece when the PDF's own advance widths agree with the browser's
     // (which add kerning, ligatures and tracking); otherwise letter by letter at the browser's positions.
     const tolerance = fontSize * 0.03;
+    // One piece of text. Made-up bold: fill and stroke in the same colour (stroke width = the thickening); made-up italic: a slant.
+    const put = (text, x, y, color) => {
+      const slant = fakeItalic ? { ySkew: PDF.degrees(FAKE_ITALIC_SKEW_DEGREES) } : {};
+      if (!fakeBold) { outPage.drawText(text, { x, y, size: sizePt, color, opacity, ...slant }); return; }
+      outPage.pushOperators(PDF.pushGraphicsState(), PDF.setTextRenderingMode(PDF.TextRenderingMode.FillAndOutline), PDF.setLineWidth(fakeBoldStroke(fontSize) * toPt), PDF.setStrokingColor(color));
+      outPage.drawText(text, { x, y, size: sizePt, color, opacity, ...slant });
+      outPage.pushOperators(PDF.popGraphicsState());
+    };
     for (const run of runs) {
       const color = colorOf(run.color);
       const text = run.text;
@@ -192,11 +210,11 @@ export function createVectorTextExporter(outDoc) {
         const wordX = run.x + (i ? measure(text.slice(0, i)) : 0);
         const pdfWidth = face.pdfFont.widthOfTextAtSize(word, sizePt) / toPt;
         if (Math.abs(pdfWidth - measure(word)) <= tolerance) {
-          outPage.drawText(word, { x: wordX * toPt, y: pdfY(run.baselineY), size: sizePt, color, opacity });
+          put(word, wordX * toPt, pdfY(run.baselineY), color);
         } else {
           let offset = 0;
           for (const ch of Array.from(word)) {
-            outPage.drawText(ch, { x: (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, y: pdfY(run.baselineY), size: sizePt, color, opacity });
+            put(ch, (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, pdfY(run.baselineY), color);
             offset += ch.length;
           }
         }
