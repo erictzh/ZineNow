@@ -97,3 +97,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 ## Share instead of save
 
 On a phone or tablet (and some computers) whose browser has a share sheet, **Export → Share PDF…** builds the PDF and then shows **Ready to share**. Tap **Share** to send it with another app (Messages, Mail, Drive…). The extra tap is needed because browsers only open the share sheet from a fresh tap, not after a long build. In **Data → Export records…** the same device also gets **Share zips…** and **Share print PDFs…**: each file is built, then offered in turn with **Share**, **Skip this one** or **Stop**. The buttons do not appear where the browser has no share sheet.
+
+## Bold and italic on fonts that have only one weight
+
+Fonts such as Anton, Bangers, Lobster or Pacifico come in one weight. When you press **Bold** or **Italic** on them the browser makes up a thicker or slanted version. The PDF now does the same to the regular letters, so that text stays real text instead of turning into a picture: bold is the letter shape with a thin outline of the same colour (about 1/24 of the font size for small text, 1/32 for large), and italic is a slant of one quarter. I checked this by comparing the exported PDF with the picture export of the same text across 14 one-weight fonts at two sizes: the amount of ink matched within about 1–6% on average, the same closeness as fonts that have a real bold. Text that is bold **and** see-through still becomes a picture (the outline would show through).

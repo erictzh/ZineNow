@@ -11640,35 +11640,46 @@
       }
       return localFontsPromise;
     }
-    async function find(family, bold, italic) {
-      if (!family) return null;
+    async function lookup(family, bold, italic) {
       const key = `${family}|${bold ? "b" : ""}${italic ? "i" : ""}`;
-      if (bytesCache.has(key)) return bytesCache.get(key);
-      let found = null;
       const exact = customFontStore.find((f) => f.family === family && Boolean(f.bold) === Boolean(bold) && Boolean(f.italic) === Boolean(italic));
       const keptUploaded = customFontStore.some((f) => f.family === family && f.source !== "system");
-      if (exact) {
-        found = { key, bytes: base64ToArrayBuffer(exact.data) };
-      } else if (!keptUploaded) {
-        const own = await builtInBytes(family, bold, italic);
-        if (own) found = { key, bytes: own, whole: isOnDemandFont(family) };
-      }
-      if (!found && !exact && !keptUploaded) {
-        const wantWeight = bold ? "bold" : "regular";
-        const faces2 = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
-        const face = faces2.find((f) => {
-          const s = parseStyle(f.style);
-          return s.italic === Boolean(italic) && s.weight === wantWeight;
-        });
-        if (face) {
-          try {
-            found = { key, bytes: await (await face.blob()).arrayBuffer() };
-          } catch (err) {
-            found = null;
-          }
+      if (exact) return { key, bytes: base64ToArrayBuffer(exact.data) };
+      if (keptUploaded) return null;
+      const own = await builtInBytes(family, bold, italic);
+      if (own) return { key, bytes: own, whole: isOnDemandFont(family) };
+      const wantWeight = bold ? "bold" : "regular";
+      const faces2 = (await localFonts()).filter((f) => f.family.toLowerCase() === family.toLowerCase());
+      const face = faces2.find((f) => {
+        const st = parseStyle(f.style);
+        return st.italic === Boolean(italic) && st.weight === wantWeight;
+      });
+      if (face) {
+        try {
+          return { key, bytes: await (await face.blob()).arrayBuffer() };
+        } catch (err) {
+          return null;
         }
       }
-      bytesCache.set(key, found);
+      return null;
+    }
+    async function find(family, bold, italic) {
+      if (!family) return null;
+      const cacheKey = `${family}|${bold ? "b" : ""}${italic ? "i" : ""}`;
+      if (bytesCache.has(cacheKey)) return bytesCache.get(cacheKey);
+      let found = null;
+      const tries = [[Boolean(bold), Boolean(italic)]];
+      if (bold) tries.push([false, Boolean(italic)]);
+      if (italic) tries.push([Boolean(bold), false]);
+      if (bold && italic) tries.push([false, false]);
+      for (const [b, i] of tries) {
+        const face = await lookup(family, b, i);
+        if (face) {
+          found = { ...face, fakeBold: Boolean(bold) && !b, fakeItalic: Boolean(italic) && !i };
+          break;
+        }
+      }
+      bytesCache.set(cacheKey, found);
       return found;
     }
     return { find };
@@ -13005,6 +13016,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/io/vectorText.js
+  function fakeBoldStroke(fontSizePx) {
+    const t = Math.min(1, Math.max(0, (fontSizePx - 9) / (36 - 9)));
+    return fontSizePx * (1 / 24 + (1 / 32 - 1 / 24) * t);
+  }
+  var FAKE_ITALIC_SKEW_DEGREES = Math.atan(0.25) * 180 / Math.PI;
   var COMPLEX_SCRIPT = /[֐-ࣿऀ-෿฀-໿က-႟ក-៿]/;
   function blockerFor(ann) {
     const look = textLook(ann);
@@ -13084,7 +13100,7 @@ ${parts2.join("\n")}</g>`);
         faces2.set(file.key, face2);
       }
       const face = faces2.get(file.key);
-      return face ? { face } : { reason: "unavailable" };
+      return face ? { face, fakeBold: Boolean(file.fakeBold), fakeItalic: Boolean(file.fakeItalic) } : { reason: "unavailable" };
     }
     async function plan(annotations) {
       const vectorIds = /* @__PURE__ */ new Set();
@@ -13098,9 +13114,13 @@ ${parts2.join("\n")}</g>`);
           note(blocked);
           continue;
         }
-        const { face, reason } = await faceFor(ann);
+        const { face, reason, fakeBold, fakeItalic } = await faceFor(ann);
         if (!face) {
           note(reason);
+          continue;
+        }
+        if (fakeBold && textLook(ann).fillAlpha < 100) {
+          note("opacity");
           continue;
         }
         const shown = caseText(ann.text, textLook(ann).textCase);
@@ -13109,7 +13129,7 @@ ${parts2.join("\n")}</g>`);
           note("glyphs");
           continue;
         }
-        candidates.set(ann.id, { ann, face });
+        candidates.set(ann.id, { ann, face, fakeBold, fakeItalic });
       }
       const pictureAbove = [];
       for (let i = visible.length - 1; i >= 0; i--) {
@@ -13133,7 +13153,7 @@ ${parts2.join("\n")}</g>`);
     }
     async function draw(outPage, ann, pageHeightPts) {
       const PDF = window.PDFLib;
-      const { face } = currentFaces.get(ann.id);
+      const { face, fakeBold, fakeItalic } = currentFaces.get(ann.id);
       const ctx = document.createElement("canvas").getContext("2d");
       const scaleFactor = EXPORT_SCALE / MAIN_SCALE;
       const layout = layoutText(ctx, ann, scaleFactor);
@@ -13168,6 +13188,16 @@ ${parts2.join("\n")}</g>`);
       }
       outPage.setFont(face.pdfFont);
       const tolerance = fontSize * 0.03;
+      const put = (text, x2, y2, color) => {
+        const slant = fakeItalic ? { ySkew: PDF.degrees(FAKE_ITALIC_SKEW_DEGREES) } : {};
+        if (!fakeBold) {
+          outPage.drawText(text, { x: x2, y: y2, size: sizePt, color, opacity, ...slant });
+          return;
+        }
+        outPage.pushOperators(PDF.pushGraphicsState(), PDF.setTextRenderingMode(PDF.TextRenderingMode.FillAndOutline), PDF.setLineWidth(fakeBoldStroke(fontSize) * toPt), PDF.setStrokingColor(color));
+        outPage.drawText(text, { x: x2, y: y2, size: sizePt, color, opacity, ...slant });
+        outPage.pushOperators(PDF.popGraphicsState());
+      };
       for (const run3 of runs) {
         const color = colorOf(run3.color);
         const text = run3.text;
@@ -13183,11 +13213,11 @@ ${parts2.join("\n")}</g>`);
           const wordX = run3.x + (i ? measure(text.slice(0, i)) : 0);
           const pdfWidth = face.pdfFont.widthOfTextAtSize(word, sizePt) / toPt;
           if (Math.abs(pdfWidth - measure(word)) <= tolerance) {
-            outPage.drawText(word, { x: wordX * toPt, y: pdfY(run3.baselineY), size: sizePt, color, opacity });
+            put(word, wordX * toPt, pdfY(run3.baselineY), color);
           } else {
             let offset = 0;
             for (const ch of Array.from(word)) {
-              outPage.drawText(ch, { x: (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, y: pdfY(run3.baselineY), size: sizePt, color, opacity });
+              put(ch, (wordX + (offset ? measure(word.slice(0, offset)) : 0)) * toPt, pdfY(run3.baselineY), color);
               offset += ch.length;
             }
           }
@@ -27745,7 +27775,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "09e547a"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "9389102"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
