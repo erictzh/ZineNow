@@ -20,9 +20,11 @@ export const LINE_STYLE_OPTIONS = {
   dotted: [["dotSpacing", "Dot spacing", 1.5, 8, 0.5, 2.5]],
   double: [["doubleGap", "Space between the lines", 0.3, 4, 0.1, 1]],
 };
+// What a line's ends can carry: nothing, a filled arrowhead, an open (V) arrowhead, or a dot. Sized from the thickness.
+export const LINE_HEADS = [["none", "None"], ["arrow", "Arrow"], ["open", "Open arrow"], ["dot", "Dot"]];
 export const STYLE_HAS_CAP = { solid: true, dashed: true, dotted: false, double: true }; // dots are always round
 
-export const LINE_DEFAULTS = { color: "#1a1a1a", width: 3, lineStyle: "solid", lineCap: "round", dash: 3, gap: 2, dotSpacing: 2.5, doubleGap: 1 };
+export const LINE_DEFAULTS = { color: "#1a1a1a", width: 3, lineStyle: "solid", lineCap: "round", arrowStart: "none", arrowEnd: "none", dash: 3, gap: 2, dotSpacing: 2.5, doubleGap: 1 };
 
 const clamp = (v, lo, hi, fallback) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
 const pick = (v, list, fallback) => (list.some(([k]) => k === v) ? v : fallback);
@@ -35,6 +37,8 @@ export function lineSettings(src) {
     width: clamp(s.strokeWidth !== undefined ? s.strokeWidth : s.width, LINE_WIDTH_MIN, LINE_WIDTH_MAX, LINE_DEFAULTS.width),
     lineStyle: pick(s.lineStyle, LINE_STYLES, LINE_DEFAULTS.lineStyle),
     lineCap: pick(s.lineCap, LINE_CAPS, LINE_DEFAULTS.lineCap),
+    arrowStart: pick(s.arrowStart, LINE_HEADS, "none"),
+    arrowEnd: pick(s.arrowEnd, LINE_HEADS, "none"),
   };
   for (const list of Object.values(LINE_STYLE_OPTIONS)) for (const [field, , min, max, , def] of list) out[field] = clamp(s[field], min, max, def);
   return out;
@@ -43,7 +47,7 @@ export function lineSettings(src) {
 // What a new line stores beyond its points: the tool's defaults as item fields.
 export function lineFields(defaults) {
   const s = lineSettings(defaults);
-  return { color: s.color, strokeWidth: s.width, lineStyle: s.lineStyle, lineCap: s.lineCap, dash: s.dash, gap: s.gap, dotSpacing: s.dotSpacing, doubleGap: s.doubleGap };
+  return { color: s.color, strokeWidth: s.width, lineStyle: s.lineStyle, lineCap: s.lineCap, arrowStart: s.arrowStart, arrowEnd: s.arrowEnd, dash: s.dash, gap: s.gap, dotSpacing: s.dotSpacing, doubleGap: s.doubleGap };
 }
 
 // `end` moved so the line from `start` points along the nearest multiple of `step` degrees (Shift: 45, so horizontal, vertical or diagonal),
@@ -60,8 +64,8 @@ export function snapLineEnd(start, end, step = 45) {
 // The line as the thing to draw: [{ points, width, dasharray (array or null), cap ("butt" | "round" | "square") }]. One piece, or two for double.
 export function linePieces(ann) {
   const s = lineSettings(ann);
-  const [a, b] = ann.points;
   const w = s.width;
+  const [a, b] = shortenedForHeads(ann.points, s);
   const cap = s.lineStyle === "dotted" ? "round" : s.lineCap === "flat" ? "butt" : s.lineCap;
   const base = { width: w, cap };
   if (s.lineStyle === "dashed") {
@@ -79,10 +83,54 @@ export function linePieces(ann) {
   return [{ ...base, points: [a, b], dasharray: null }];
 }
 
+// Size of an arrowhead or dot: its length along the line.
+export const headLength = (width) => 3.5 * width + 6;
+
+// A filled arrowhead covers the end of the line, so the line stops short of the tip (otherwise a thick or square-capped line would poke out past it).
+function shortenedForHeads(points, s) {
+  const [a, b] = points;
+  const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+  if (length === 0) return [a, b];
+  const cut = headLength(s.width) * 0.8;
+  const ca = s.arrowStart === "arrow" ? Math.min(cut, length / 2) : 0, cb = s.arrowEnd === "arrow" ? Math.min(cut, length / 2) : 0;
+  const ux = dx / length, uy = dy / length;
+  return [[a[0] + ux * ca, a[1] + uy * ca], [b[0] - ux * cb, b[1] - uy * cb]];
+}
+
+// The arrowheads and dots at a line's ends: [{ d (an SVG path), filled (true: filled shape; false: stroked with the line's thickness) }].
+export function lineHeads(ann) {
+  const s = lineSettings(ann);
+  const [a, b] = ann.points;
+  const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+  if (length === 0) return [];
+  const len = Math.min(headLength(s.width), length);
+  const n = (v) => Math.round(v * 100) / 100;
+  const out = [];
+  // `tip` is the end, (ux, uy) points out of the line there.
+  const head = (kind, tip, ux, uy) => {
+    const nx = -uy, ny = ux;
+    if (kind === "arrow") {
+      const hw = len * 0.45, bx = tip[0] - ux * len, by = tip[1] - uy * len;
+      out.push({ filled: true, d: `M ${n(tip[0])},${n(tip[1])} L ${n(bx + nx * hw)},${n(by + ny * hw)} L ${n(bx - nx * hw)},${n(by - ny * hw)} Z` });
+    } else if (kind === "open") {
+      const c = Math.cos(Math.PI / 6) * len, sn = Math.sin(Math.PI / 6) * len;
+      const p1 = [tip[0] - ux * c + nx * sn, tip[1] - uy * c + ny * sn], p2 = [tip[0] - ux * c - nx * sn, tip[1] - uy * c - ny * sn];
+      out.push({ filled: false, d: `M ${n(p1[0])},${n(p1[1])} L ${n(tip[0])},${n(tip[1])} L ${n(p2[0])},${n(p2[1])}` });
+    } else if (kind === "dot") {
+      const r = len * 0.45;
+      out.push({ filled: true, d: `M ${n(tip[0] - r)},${n(tip[1])} a ${n(r)},${n(r)} 0 1,0 ${n(2 * r)},0 a ${n(r)},${n(r)} 0 1,0 ${n(-2 * r)},0 Z` });
+    }
+  };
+  head(s.arrowStart, a, -dx / length, -dy / length);
+  head(s.arrowEnd, b, dx / length, dy / length);
+  return out;
+}
+
 // The whole thickness a line covers across (a double line is two lines and the space between them).
 export function lineExtent(ann) {
   const s = lineSettings(ann);
-  return s.lineStyle === "double" ? s.width * (2 + s.doubleGap) : s.width;
+  const base = s.lineStyle === "double" ? s.width * (2 + s.doubleGap) : s.width;
+  return s.arrowStart !== "none" || s.arrowEnd !== "none" ? Math.max(base, headLength(s.width) * 0.95) : base; // an arrowhead is wider than the line
 }
 
 export const isLine = (ann) => Boolean(ann) && ann.type === "stroke" && ann.tool === "line";

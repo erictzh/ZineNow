@@ -1,0 +1,16 @@
+import { lineHeads, linePieces, lineExtent, lineSettings, lineFields } from "../apps/ZEditor/src/model/lineStyles.js";
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const base = { type: "stroke", tool: "line", points: [[0, 0], [100, 0]], strokeWidth: 4, color: "#000000" };
+ok(lineHeads(base).length === 0, "no heads by default");
+ok(lineSettings({ arrowEnd: "bogus" }).arrowEnd === "none", "bad value falls back");
+ok(lineFields({ arrowEnd: "arrow" }).arrowEnd === "arrow", "fields carry heads");
+const a = { ...base, arrowEnd: "arrow" };
+ok(lineHeads(a).length === 1 && lineHeads(a)[0].filled, "one filled head");
+const piece = linePieces(a)[0];
+ok(piece.points[0][0] === 0 && piece.points[1][0] < 100 && piece.points[1][0] > 60, "line stops short of the tip: " + piece.points[1][0]);
+ok(linePieces({ ...base, arrowEnd: "open" })[0].points[1][0] === 100, "open head: line runs to the tip");
+const both = lineHeads({ ...base, arrowStart: "dot", arrowEnd: "open" });
+ok(both.length === 2 && both[0].filled && !both[1].filled, "dot filled, open stroked");
+ok(lineExtent(a) > lineExtent(base), "arrowhead widens the bounds");
+const tiny = { ...base, points: [[0, 0], [3, 0]], arrowStart: "arrow", arrowEnd: "arrow" };
+const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line never flips");

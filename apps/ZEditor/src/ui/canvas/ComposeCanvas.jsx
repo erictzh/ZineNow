@@ -22,6 +22,7 @@ import { ClipWrap } from "./ClipWrap.jsx";
 import { MeasureOverlay } from "./MeasureOverlay.jsx";
 import { ThreadLinks } from "./ThreadLinks.jsx";
 import { BrushCursor, LiveStroke, PageOverlays } from "./CanvasOverlays.jsx";
+import { LineEndHandles, lineForHandles } from "./LineEndHandles.jsx";
 import { SelectionTurnKnob, selectionTurnFor } from "./SelectionTurn.jsx";
 import { magicEraseAt } from "./magicEraseGesture.js";
 import { MarqueeOverlay } from "./MarqueeOverlay.jsx";
@@ -536,6 +537,7 @@ export function ComposeCanvas({
         {selectionTurn && (
           <SelectionTurnKnob turn={selectionTurn} zoom={zoom} toPagePoint={overlayPoint} onRotateAnnotations={onRotateAnnotations} />
         )}
+        {(() => { const line = lineForHandles({ tool, annotations: pageViews, selectedAnnId, selectedAnnIds, editingAnnId }); return line ? <LineEndHandles ann={line} zoom={zoom} onUpdate={onUpdateAnnotation} /> : null; })()}
         {measuring && measure && <MeasureOverlay measure={measure} pageSize={canvasSize} zoom={zoom} unit={rulerUnit} onHandleDown={dragMeasureEnd} />}
         {softErasing && brushPos && <BrushCursor pos={brushPos} softEraser={softEraser} />}
         {tool === "marquee" && !marqueeHidden && (marquee || brushLive) && <MarqueeOverlay region={marquee} zoom={zoom} pageSize={canvasSize} hover={polygonHover} toPagePoint={overlayPoint} onChange={onMarqueeChange} brushLive={brushLive} />}

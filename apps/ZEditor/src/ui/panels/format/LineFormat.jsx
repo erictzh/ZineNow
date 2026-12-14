@@ -21,7 +21,7 @@ export function LineFormat({ ann, onUpdate }) {
   const change = (patch) => { const { width, ...rest } = patch; onUpdate(ann.id, width !== undefined ? { ...rest, strokeWidth: width } : rest); };
   return (
     <FormatPanelShell title="Format — Line">
-      <PanelSection id="line.basic" title="Line" defaultOpen hint="Drag the round knob above the line to turn it. Opacity and blend are in the Layers panel.">
+      <PanelSection id="line.basic" title="Line" defaultOpen hint="Drag a line's round end handle to move that end (hold Shift to snap to 0°, 45°, 90°). Drag the round knob above the line to turn it. Opacity and blend are in the Layers panel.">
         <LineFields value={ann} onChange={change} />
       </PanelSection>
     </FormatPanelShell>

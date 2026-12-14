@@ -33,3 +33,9 @@ A line is stored as a pen **stroke** with `tool: "line"` and exactly two points,
 
 ```js file=apps/ZEditor/src/model/lineStyles.js fn=snapLineEnd
 ```
+
+## Ends and arrowheads
+
+- **Start / End of the line:** each end can be left plain, get a filled **Arrow**, an **Open arrow** (a V) or a **Dot**. They are sized from the thickness, so a thicker line gets a bigger head. Set them before drawing (they apply to the next line) or on a selected line.
+- **Move an end:** select a line and drag the round handle at either end. The other end stays where it is. Hold **Shift** to snap to 0°, 45° or 90°. On a touch screen the handles have a larger touch area.
+- Arrowheads are drawn in every export (PDF, pictures, SVG).

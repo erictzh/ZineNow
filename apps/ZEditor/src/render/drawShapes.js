@@ -1,6 +1,6 @@
 // Draws pen/highlighter strokes and rectangles/ellipses on a canvas.
 
-import { isLine, linePieces } from "../model/lineStyles.js";
+import { isLine, lineHeads, linePieces } from "../model/lineStyles.js";
 import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { drawBoxWithEffects } from "./boxEffects.js";
 import { paintRectFill } from "./gradients.js";
@@ -20,6 +20,20 @@ function drawLineOnCanvas(ctx, ann, scaleFactor) {
     ctx.moveTo(a[0] * scaleFactor, a[1] * scaleFactor);
     ctx.lineTo(b[0] * scaleFactor, b[1] * scaleFactor);
     ctx.stroke();
+  }
+  // Arrowheads and dots at the ends (their paths are in page units: drawn scaled).
+  const width = (ann.strokeWidth || 3) * scaleFactor;
+  ctx.setLineDash([]);
+  ctx.lineCap = "round";
+  ctx.lineWidth = width;
+  ctx.fillStyle = color;
+  for (const h of lineHeads(ann)) {
+    ctx.save();
+    ctx.scale(scaleFactor, scaleFactor);
+    const path = new Path2D(h.d);
+    if (h.filled) ctx.fill(path);
+    else { ctx.lineWidth = width / scaleFactor; ctx.stroke(path); }
+    ctx.restore();
   }
   ctx.restore();
 }
