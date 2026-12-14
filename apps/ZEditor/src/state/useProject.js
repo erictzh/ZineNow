@@ -9,6 +9,7 @@ import { clearBackups, listBackups, readBackup, saveBackup } from "../io/autoBac
 import { saveReloadSnapshot, takeReloadSnapshot } from "../io/reloadSnapshot.js";
 import { BACKUP_MAX_WAIT_MS, BACKUP_QUIET_MS, agoText } from "../model/backupPlan.js";
 import { allowNextUnload, warnBeforeLeaving } from "../../../../shared/js/leaveWarning.js";
+import { driveConflict, getInfo, readProject as readDriveProject, writeProject as writeDriveProject } from "../../../../shared/js/googleDrive.js";
 import { announceDocumentOpened } from "./useZoom.js";
 
 const { useEffect, useState, useRef } = React;
@@ -23,6 +24,9 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
   // browsers with the File System Access API give us a handle; elsewhere
   // this stays null and Save always downloads a copy.
   const [projectFile, setProjectFile] = useState(null); // { handle, name } | null
+  // The Google Drive file this project was opened from / last saved to ({ id, name, modifiedTime }), so the next Save to Drive can check nobody
+  // changed it in between (shared/js/googleDrive.js). Only ever set by the person using Open from / Save to Google Drive.
+  const [driveFile, setDriveFile] = useState(null);
   // The topbar title box (see titleStamp). Set whenever a document is
   // started fresh or a project is opened; edited freely after that.
   const [docTitle, setDocTitle] = useState("");
@@ -89,6 +93,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
   // previous project's file, and it gets a fresh default title.
   function startNewDocument(title) {
     setProjectFile(null);
+    setDriveFile(null);
     setEditingTemplate(false);
     setDocTitle(title);
     view.setEmbedFonts(true); view.setEmbedFontsSkip([]); // a new document starts with the default: embed the system fonts it uses
@@ -161,6 +166,46 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
       if (handle && handle !== "cancelled") setProjectFile({ handle, name: handle.name });
     } catch (err) {
       setErrorMsg("Couldn't save the project — " + (err && err.message ? err.message : "unknown error"));
+    } finally {
+      setSavingProject(false);
+    }
+  }
+
+  // Project > Open from Google Drive…: `item` is one of the ZineNow folder's files. The project then remembers it, so Save to Drive goes back to it.
+  async function openFromDrive(item) {
+    setErrorMsg(null);
+    try {
+      const { text, info } = await readDriveProject(item.id);
+      await handleLoadProjectFile({ name: info.name, text: async () => text }, null, 0);
+      setDriveFile({ id: info.id, name: info.name, modifiedTime: info.modifiedTime });
+      return true;
+    } catch (err) {
+      setErrorMsg("Couldn't open it from Google Drive: " + (err && err.message ? err.message : "unknown error"));
+      return false;
+    }
+  }
+  // Project > Save to Google Drive…. `how`: "auto" (over the Drive file this came from, if nobody changed it since), "overwrite" (over it anyway) or
+  // "copy" (a new file). Returns "saved", "changed" (the Drive file changed: the dialog asks which of the other two), "failed".
+  async function saveToDrive(name, how = "auto") {
+    if (pages.length === 0 || savingProject) return "failed";
+    setErrorMsg(null);
+    setSavingProject(true);
+    try {
+      await runBackup();
+      const json = projectText([], editingTemplate);
+      let target = how === "copy" ? null : driveFile;
+      if (target && how === "auto") {
+        const verdict = driveConflict(target, await getInfo(target.id));
+        if (verdict === "changed") return "changed";
+        if (verdict === "gone") target = null;
+      }
+      const saved = await writeDriveProject(name, json, target ? target.id : undefined);
+      setDriveFile({ id: saved.id, name: saved.name, modifiedTime: saved.modifiedTime });
+      flashSaved();
+      return "saved";
+    } catch (err) {
+      setErrorMsg("Couldn't save to Google Drive: " + (err && err.message ? err.message : "unknown error"));
+      return "failed";
     } finally {
       setSavingProject(false);
     }
@@ -258,6 +303,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
       history.clearHistory();
       const useTemplate = mode === "use";
       setProjectFile(handle && !useTemplate ? { handle, name: handle.name } : null); // using a template never saves over it
+      setDriveFile(null);
       setEditingTemplate(Boolean(loaded.dataTemplate) && mode === "edit");
       setDocTitle(useTemplate ? stripTemplatePrefix(loaded.title || stripExtension(file.name)) : loaded.title || stripExtension(file.name));
       view.applySavedSettings(loaded.settings);
@@ -271,7 +317,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
   }
 
   return {
-    docTitle, setDocTitle, projectFile, justSaved, savingProject, projectInputRef,
+    docTitle, setDocTitle, projectFile, driveFile, openFromDrive, saveToDrive, justSaved, savingProject, projectInputRef,
     reloading, reloadKeepingWork, startupChecked,
     editingTemplate, templatePrompt, handleSaveDataTemplate,
     chooseTemplate: (mode) => { const p = templatePrompt; setTemplatePrompt(null); if (p && mode) handleLoadProjectFile(p.file, p.handle, p.pageIdx, mode); },

@@ -93,6 +93,7 @@ zeditor | ZEditor
     znow-file | The .znow file | structure, embedded images, reload snapshot
     backups | Automatic backups | IndexedDB, restore
     downloaded-files | Downloaded files | AI models and Chinese fonts kept on the device, delete
+    google-drive | Google Drive (optional) | open and save in a ZineNow folder, client ID, conflict check
     embed-fonts | Embed system fonts | Local Font Access API
     export-pdf | Export PDF | pdf-lib, fontkit, vector text
     export-images | Export PNG, JPG and SVG

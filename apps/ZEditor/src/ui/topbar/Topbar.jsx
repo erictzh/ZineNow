@@ -219,6 +219,20 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
               />
               <MenuItem
                 close={close}
+                label="Open from Google Drive…"
+                disabled={status.loading}
+                onClick={() => dialogs.openDrive("open")}
+                hint="Optional. Opens a project you saved to your Google Drive (the ZineNow folder). Nothing is sent to Google until you use this"
+              />
+              <MenuItem
+                close={close}
+                label="Save to Google Drive…"
+                disabled={pages.length === 0 || savingProject}
+                onClick={() => dialogs.openDrive("save")}
+                hint="Optional. Saves a copy of this project to your Google Drive (the ZineNow folder), to carry on from another device"
+              />
+              <MenuItem
+                close={close}
                 label="Restore backup…"
                 onClick={project.openBackups}
                 hint="A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"

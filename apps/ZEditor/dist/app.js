@@ -7735,7 +7735,7 @@
           top = prev.top + lineHeight;
         }
         let slot = null;
-        for (let guard = 0; guard < 4e3; guard++) {
+        for (let guard2 = 0; guard2 < 4e3; guard2++) {
           if (col >= columns) {
             top = H;
             break;
@@ -8558,7 +8558,7 @@
         }
       }
     }
-    return groups.sort((p, q) => p.bounds.y0 - q.bounds.y0 || p.bounds.x0 - q.bounds.x0);
+    return groups.sort((p, q2) => p.bounds.y0 - q2.bounds.y0 || p.bounds.x0 - q2.bounds.x0);
   }
   function groupMask(labels, ids) {
     const wanted = new Set(ids);
@@ -9340,9 +9340,9 @@
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const a = a1 + (a2 - a1) * t;
-      const channel2 = (p, q) => {
-        const premultiplied = p * a1 + (q * a2 - p * a1) * t;
-        return Math.round(a > 0 ? premultiplied / a : p + (q - p) * t);
+      const channel2 = (p, q2) => {
+        const premultiplied = p * a1 + (q2 * a2 - p * a1) * t;
+        return Math.round(a > 0 ? premultiplied / a : p + (q2 - p) * t);
       };
       stops.push({
         percent: start + (end - start) * t,
@@ -12381,6 +12381,7 @@ ${parts2.join("\n")}</g>`);
     const [newDocFromProject, setNewDocFromProject] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [layoutOpen, setLayoutOpen] = useState(false);
+    const [driveMode, setDriveMode] = useState(null);
     const [downloadsOpen, setDownloadsOpen] = useState(false);
     const [embedFontsOpen, setEmbedFontsOpen] = useState(false);
     const [embedFontsAskFirst, setEmbedFontsAskFirst] = useState(false);
@@ -12433,6 +12434,9 @@ ${parts2.join("\n")}</g>`);
       setShortcutsOpen,
       layoutOpen,
       setLayoutOpen,
+      driveMode,
+      openDrive: setDriveMode,
+      closeDrive: () => setDriveMode(null),
       downloadsOpen,
       openDownloads: () => setDownloadsOpen(true),
       closeDownloads: () => setDownloadsOpen(false),
@@ -13714,7 +13718,7 @@ ${parts2.join("\n")}</g>`);
         let x = sx, y = sy, dir = startDir;
         const points = [];
         let prevDir = -1;
-        for (let guard = 0; guard < all.length * 4; guard++) {
+        for (let guard2 = 0; guard2 < all.length * 4; guard2++) {
           out[y * gw + x] &= ~BIT[dir];
           if (dir !== prevDir) points.push(x, y);
           prevDir = dir;
@@ -13805,19 +13809,19 @@ ${parts2.join("\n")}</g>`);
   function smoothPathD2(poly, cornerAngle, tolerance = 1) {
     const n = poly.length;
     if (n < 3) return "";
-    const at = (p, q, len) => {
-      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-      return [p[0] + (q[0] - p[0]) * len / l, p[1] + (q[1] - p[1]) * len / l];
+    const at = (p, q2, len) => {
+      const l = Math.hypot(q2[0] - p[0], q2[1] - p[1]) || 1;
+      return [p[0] + (q2[0] - p[0]) * len / l, p[1] + (q2[1] - p[1]) * len / l];
     };
     const joins = poly.map((p, i) => {
       const prev = poly[(i + n - 1) % n], next = poly[(i + 1) % n];
       const bend = turnAngle(prev, p, next);
       if (bend > cornerAngle || bend === 0) return { corner: true, a: p, b: p };
       const reach = 2 * tolerance / Math.tan(bend * Math.PI / 180 / 4);
-      const arm = (q) => Math.min(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2, reach);
+      const arm = (q2) => Math.min(Math.hypot(q2[0] - p[0], q2[1] - p[1]) / 2, reach);
       return { corner: false, a: at(p, prev, arm(prev)), b: at(p, next, arm(next)) };
     });
-    const xy = (q) => num3(q[0]) + " " + num3(q[1]);
+    const xy = (q2) => num3(q2[0]) + " " + num3(q2[1]);
     let d = "M" + xy(joins[n - 1].b);
     for (let i = 0; i < n; i++) {
       const j = joins[i];
@@ -14018,17 +14022,17 @@ ${parts2.join("\n")}</g>`);
       edits.handleUpdateAnnotation(ann.id, { trace: settings });
       const needsTrace = ann.traceSource && Object.keys(patch).some((k) => !TRACE_DRAW_PROPS.includes(k));
       if (!needsTrace) return;
-      const token = ++tokenRef.current;
+      const token2 = ++tokenRef.current;
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(async () => {
         setBusyId(ann.id);
         try {
           const result2 = await runTrace(ann.traceSource, settings);
-          if (token === tokenRef.current) edits.handleUpdateAnnotation(ann.id, result2);
+          if (token2 === tokenRef.current) edits.handleUpdateAnnotation(ann.id, result2);
         } catch (err) {
           setError("Couldn't vectorize this image: " + (err && err.message ? err.message : err));
         } finally {
-          if (token === tokenRef.current) setBusyId(null);
+          if (token2 === tokenRef.current) setBusyId(null);
         }
       }, RETRACE_DELAY_MS);
     }
@@ -14380,7 +14384,7 @@ ${parts2.join("\n")}</g>`);
       return true;
     }
     async function start(ann, hit, quiet) {
-      const token = ++loadTokenRef.current;
+      const token2 = ++loadTokenRef.current;
       const mode = latest.current.settings.clickMode;
       const pageIdx = latest.current.doc.selectedIdx;
       const prev = sessionRef.current;
@@ -14394,7 +14398,7 @@ ${parts2.join("\n")}</g>`);
       if (prev) commit();
       if (!base) {
         const source = await loadImageElement(ann.src);
-        if (token !== loadTokenRef.current) return false;
+        if (token2 !== loadTokenRef.current) return false;
         const canvas2 = document.createElement("canvas");
         canvas2.width = width = ann.naturalWidth;
         canvas2.height = height = ann.naturalHeight;
@@ -15259,11 +15263,11 @@ ${parts2.join("\n")}</g>`);
       heapT.push(t);
       heapI.push(i);
       while (p > 0) {
-        const q = p - 1 >> 1;
-        if (heapT[q] <= t) break;
-        heapT[p] = heapT[q];
-        heapI[p] = heapI[q];
-        p = q;
+        const q2 = p - 1 >> 1;
+        if (heapT[q2] <= t) break;
+        heapT[p] = heapT[q2];
+        heapI[p] = heapI[q2];
+        p = q2;
       }
       heapT[p] = t;
       heapI[p] = i;
@@ -15723,8 +15727,8 @@ ${parts2.join("\n")}</g>`);
     const p0 = imagePixelAt(image, 0, 0), p1 = imagePixelAt(image, 1, 0), p2 = imagePixelAt(image, 0, 1);
     const k = (Math.hypot(p1.x - p0.x, p1.y - p0.y) + Math.hypot(p2.x - p0.x, p2.y - p0.y)) / 2 || 1;
     const map = ([x, y]) => {
-      const q = imagePixelAt(image, x, y);
-      return [q.x, q.y];
+      const q2 = imagePixelAt(image, x, y);
+      return [q2.x, q2.y];
     };
     if (area.strokes) return { strokes: area.strokes.map((s) => ({ erase: s.erase, size: s.size * k, points: s.points.map(map) })) };
     return { points: area.points.map(map) };
@@ -17014,6 +17018,131 @@ ${parts2.join("\n")}</g>`);
     bypassOnce = true;
   }
 
+  // shared/js/googleDrive.js
+  var DRIVE_CLIENT_KEY = "zinenow.drive.clientId";
+  var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  var DRIVE_FOLDER = "ZineNow";
+  var API = "https://www.googleapis.com/drive/v3/files";
+  var UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
+  function getClientId() {
+    try {
+      return localStorage.getItem(DRIVE_CLIENT_KEY) || "";
+    } catch (err) {
+      return "";
+    }
+  }
+  function setClientId(id) {
+    try {
+      const v = String(id || "").trim();
+      if (v) localStorage.setItem(DRIVE_CLIENT_KEY, v);
+      else localStorage.removeItem(DRIVE_CLIENT_KEY);
+    } catch (err) {
+    }
+  }
+  function returnAddress(base = location.href) {
+    return new URL("drive-return.html", base).href;
+  }
+  function signInUrl(clientId, redirect, state) {
+    const p = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, response_type: "token", scope: DRIVE_SCOPE, include_granted_scopes: "true", prompt: "select_account", state });
+    return "https://accounts.google.com/o/oauth2/v2/auth?" + p.toString();
+  }
+  function parseReturn(hash2) {
+    const p = new URLSearchParams(String(hash2 || "").replace(/^#/, ""));
+    if (p.get("error")) return { error: p.get("error") };
+    if (!p.get("access_token")) return null;
+    return { token: p.get("access_token"), expiresIn: Number(p.get("expires_in")) || 3600, state: p.get("state") || "" };
+  }
+  function driveConflict(known, remote) {
+    if (!remote) return "gone";
+    if (!known || !known.modifiedTime) return "changed";
+    return Date.parse(remote.modifiedTime) === Date.parse(known.modifiedTime) ? "same" : "changed";
+  }
+  var token = null;
+  function signedIn() {
+    return Boolean(token && token.until > Date.now() + 3e4);
+  }
+  function guard() {
+    if (airplaneOn()) throw new Error(airplaneNote() || "Airplane Mode is on. Turn it off in the gear menu to use Google Drive.");
+  }
+  function signIn() {
+    guard();
+    const id = getClientId();
+    if (!id) return Promise.reject(new Error("Paste your Google client ID first."));
+    const state = Math.random().toString(36).slice(2);
+    const win = window.open(signInUrl(id, returnAddress(), state), "zinenow-drive", "width=480,height=640");
+    if (!win) return Promise.reject(new Error("The sign-in window was blocked. Allow pop-ups for this site and try again."));
+    return new Promise((resolve, reject) => {
+      const done = (fn, v) => {
+        window.removeEventListener("message", on);
+        clearInterval(timer6);
+        fn(v);
+      };
+      const on = (e) => {
+        if (e.origin !== location.origin || !e.data || e.data.type !== "zinenow-drive-token") return;
+        const r = parseReturn(e.data.hash);
+        if (!r || r.error) return done(reject, new Error(r && r.error === "access_denied" ? "Sign-in was cancelled." : "Google did not sign you in" + (r && r.error ? " (" + r.error + ")" : "") + "."));
+        if (r.state !== state) return done(reject, new Error("The sign-in answer did not match. Try again."));
+        token = { value: r.token, until: Date.now() + r.expiresIn * 1e3 };
+        done(resolve);
+      };
+      window.addEventListener("message", on);
+      const timer6 = setInterval(() => {
+        if (win.closed) done(reject, new Error("Sign-in was cancelled."));
+      }, 600);
+    });
+  }
+  async function call(url, init = {}) {
+    guard();
+    if (!signedIn()) throw new Error("Not signed in to Google.");
+    const res = await fetch(url, { ...init, headers: { ...init.headers || {}, Authorization: "Bearer " + token.value } });
+    if (res.status === 401) {
+      token = null;
+      throw new Error("The Google sign-in ran out. Sign in again.");
+    }
+    if (!res.ok) {
+      let detail = "";
+      try {
+        detail = (await res.json()).error.message;
+      } catch (err) {
+      }
+      throw new Error("Google Drive said no (" + res.status + (detail ? ": " + detail : "") + ").");
+    }
+    return res;
+  }
+  var q = (s) => "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
+  async function folderId() {
+    const found = await (await call(API + "?fields=files(id)&q=" + encodeURIComponent("name = " + q(DRIVE_FOLDER) + " and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json();
+    if (found.files && found.files.length) return found.files[0].id;
+    const made = await (await call(API + "?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: "application/vnd.google-apps.folder" }) })).json();
+    return made.id;
+  }
+  async function listProjects() {
+    const dir = await folderId();
+    const r = await (await call(API + "?orderBy=modifiedTime desc&pageSize=100&fields=files(id,name,modifiedTime,size)&q=" + encodeURIComponent(q(dir) + " in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'"))).json();
+    return r.files || [];
+  }
+  async function getInfo(id) {
+    try {
+      return await (await call(API + "/" + encodeURIComponent(id) + "?fields=id,name,modifiedTime,trashed")).json().then((f) => f.trashed ? null : f);
+    } catch (err) {
+      if (/\(404/.test(err.message)) return null;
+      throw err;
+    }
+  }
+  async function readProject(id) {
+    const info = await getInfo(id);
+    if (!info) throw new Error("That file is no longer on Google Drive.");
+    const text = await (await call(API + "/" + encodeURIComponent(id) + "?alt=media")).text();
+    return { text, info };
+  }
+  async function writeProject(name, text, id) {
+    const meta = id ? { name } : { name, parents: [await folderId()] };
+    const boundary = "zinenow" + Math.random().toString(36).slice(2);
+    const body = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" + text + "\r\n--" + boundary + "--";
+    const url = (id ? UPLOAD + "/" + encodeURIComponent(id) : UPLOAD) + "?uploadType=multipart&fields=id,name,modifiedTime";
+    return (await call(url, { method: id ? "PATCH" : "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body })).json();
+  }
+
   // apps/ZEditor/src/state/useProject.js
   var { useEffect: useEffect7, useState: useState11, useRef: useRef10 } = React;
   function useProject({ doc, history, status, view, toolDefaults }) {
@@ -17022,6 +17151,7 @@ ${parts2.join("\n")}</g>`);
     const projectInputRef = useRef10(null);
     const [savingProject, setSavingProject] = useState11(false);
     const [projectFile, setProjectFile] = useState11(null);
+    const [driveFile, setDriveFile] = useState11(null);
     const [docTitle, setDocTitle] = useState11("");
     const [justSaved, setJustSaved] = useState11(false);
     const [backupsOpen, setBackupsOpen] = useState11(false);
@@ -17091,6 +17221,7 @@ ${parts2.join("\n")}</g>`);
     }
     function startNewDocument(title2) {
       setProjectFile(null);
+      setDriveFile(null);
       setEditingTemplate(false);
       setDocTitle(title2);
       view.setEmbedFonts(true);
@@ -17151,6 +17282,42 @@ ${parts2.join("\n")}</g>`);
         if (handle && handle !== "cancelled") setProjectFile({ handle, name: handle.name });
       } catch (err) {
         setErrorMsg("Couldn't save the project — " + (err && err.message ? err.message : "unknown error"));
+      } finally {
+        setSavingProject(false);
+      }
+    }
+    async function openFromDrive(item) {
+      setErrorMsg(null);
+      try {
+        const { text, info } = await readProject(item.id);
+        await handleLoadProjectFile({ name: info.name, text: async () => text }, null, 0);
+        setDriveFile({ id: info.id, name: info.name, modifiedTime: info.modifiedTime });
+        return true;
+      } catch (err) {
+        setErrorMsg("Couldn't open it from Google Drive: " + (err && err.message ? err.message : "unknown error"));
+        return false;
+      }
+    }
+    async function saveToDrive(name, how = "auto") {
+      if (pages.length === 0 || savingProject) return "failed";
+      setErrorMsg(null);
+      setSavingProject(true);
+      try {
+        await runBackup();
+        const json = projectText([], editingTemplate);
+        let target = how === "copy" ? null : driveFile;
+        if (target && how === "auto") {
+          const verdict = driveConflict(target, await getInfo(target.id));
+          if (verdict === "changed") return "changed";
+          if (verdict === "gone") target = null;
+        }
+        const saved = await writeProject(name, json, target ? target.id : void 0);
+        setDriveFile({ id: saved.id, name: saved.name, modifiedTime: saved.modifiedTime });
+        flashSaved();
+        return "saved";
+      } catch (err) {
+        setErrorMsg("Couldn't save to Google Drive: " + (err && err.message ? err.message : "unknown error"));
+        return "failed";
       } finally {
         setSavingProject(false);
       }
@@ -17238,6 +17405,7 @@ ${parts2.join("\n")}</g>`);
         history.clearHistory();
         const useTemplate = mode === "use";
         setProjectFile(handle && !useTemplate ? { handle, name: handle.name } : null);
+        setDriveFile(null);
         setEditingTemplate(Boolean(loaded.dataTemplate) && mode === "edit");
         setDocTitle(useTemplate ? stripTemplatePrefix(loaded.title || stripExtension(file.name)) : loaded.title || stripExtension(file.name));
         view.applySavedSettings(loaded.settings);
@@ -17257,6 +17425,9 @@ ${parts2.join("\n")}</g>`);
       docTitle,
       setDocTitle,
       projectFile,
+      driveFile,
+      openFromDrive,
+      saveToDrive,
       justSaved,
       savingProject,
       projectInputRef,
@@ -18322,7 +18493,7 @@ ${parts2.join("\n")}</g>`);
     const firstHidden = lines.find((l) => l.hidden);
     let text = firstHidden ? ann.text.slice(0, firstHidden.start) : ann.text;
     text = text.replace(/\s+$/, "");
-    for (let guard = 0; guard < 40 && text && measureTextBox({ ...ann, text }).overflow; guard++) {
+    for (let guard2 = 0; guard2 < 40 && text && measureTextBox({ ...ann, text }).overflow; guard2++) {
       text = text.slice(0, Math.max(0, text.lastIndexOf(" "))).replace(/\s+$/, "");
     }
     return text;
@@ -21550,6 +21721,71 @@ ${parts2.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement("svg", { width: "0", height: "0", style: { position: "absolute" }, "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-grayscale", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES })), /* @__PURE__ */ React.createElement("filter", { id: "ze-filter-duotone", colorInterpolationFilters: "sRGB" }, /* @__PURE__ */ React.createElement("feColorMatrix", { type: "matrix", values: LUMINANCE_MATRIX_VALUES }), /* @__PURE__ */ React.createElement("feComponentTransfer", null, /* @__PURE__ */ React.createElement("feFuncR", { type: "linear", slope: (light.r - dark.r) / 255, intercept: dark.r / 255 }), /* @__PURE__ */ React.createElement("feFuncG", { type: "linear", slope: (light.g - dark.g) / 255, intercept: dark.g / 255 }), /* @__PURE__ */ React.createElement("feFuncB", { type: "linear", slope: (light.b - dark.b) / 255, intercept: dark.b / 255 })))));
   }
 
+  // apps/ZEditor/src/ui/dialogs/DriveDialog.jsx
+  var { useState: useState24, useEffect: useEffect20 } = React;
+  function DriveDialog({ mode, onClose, project, title: title2 }) {
+    const [clientId, setId] = useState24("");
+    const [editingId, setEditingId] = useState24(false);
+    const [rows, setRows] = useState24(null);
+    const [name, setName] = useState24("");
+    const [busy, setBusy] = useState24(false);
+    const [error, setError] = useState24(null);
+    const [conflict, setConflict] = useState24(false);
+    const [, tick] = useState24(0);
+    useEffect20(() => {
+      if (!mode) return;
+      setId(getClientId());
+      setEditingId(!getClientId());
+      setRows(null);
+      setError(null);
+      setConflict(false);
+      setBusy(false);
+      setName(project.driveFile ? project.driveFile.name : titleToFileName(title2, ".znow"));
+    }, [mode]);
+    useEffect20(() => {
+      if (!mode) return void 0;
+      const esc = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      };
+      window.addEventListener("keydown", esc, true);
+      return () => window.removeEventListener("keydown", esc, true);
+    }, [mode]);
+    if (!mode) return null;
+    const run3 = async (fn) => {
+      setBusy(true);
+      setError(null);
+      try {
+        await fn();
+      } catch (err) {
+        setError(err.message || String(err));
+      } finally {
+        setBusy(false);
+        tick((n) => n + 1);
+      }
+    };
+    const connect = () => run3(async () => {
+      setClientId(clientId);
+      setEditingId(false);
+      await signIn();
+      if (mode === "open") setRows(await listProjects());
+    });
+    const refresh = () => run3(async () => setRows(await listProjects()));
+    const open = (row) => run3(async () => {
+      if (await project.openFromDrive(row)) onClose();
+    });
+    const save = (how) => run3(async () => {
+      const r = await project.saveToDrive(name.trim() || titleToFileName(title2, ".znow"), how);
+      if (r === "saved") onClose();
+      else if (r === "changed") setConflict(true);
+    });
+    const isIn = signedIn();
+    if (isIn && mode === "open" && rows === null && !busy && !error) refresh();
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-modal-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal", role: "dialog", "aria-label": "Google Drive", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "ze-modal-head ze-modal-head--with-close" }, /* @__PURE__ */ React.createElement("span", null, mode === "open" ? "Open from Google Drive" : "Save to Google Drive"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-modal-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-modal-body" }, airplaneOn() ? /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "Airplane Mode is on."), " Turn it off in the gear menu to use Google Drive.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, "Optional. Only the ", /* @__PURE__ */ React.createElement("strong", null, "ZineNow"), " folder on your Drive is used; ZEditor cannot see your other files. Nothing is sent to Google until you press a button here."), editingId ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, "Paste your own Google client ID once (it stays in this browser). Make it in Google Cloud: turn on the Drive API, then create an OAuth client of type ", /* @__PURE__ */ React.createElement("em", null, "Web application"), " and add this as an allowed redirect address:"), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("code", null, returnAddress())), /* @__PURE__ */ React.createElement("input", { type: "text", className: "ze-input", style: { width: "100%" }, placeholder: "1234-abcd.apps.googleusercontent.com", value: clientId, onChange: (e) => setId(e.target.value) }), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy || !clientId.trim(), onClick: connect }, busy ? "Waiting for Google…" : "Sign in with Google"))) : !isIn ? /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: connect }, busy ? "Waiting for Google…" : "Sign in with Google"), " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => setEditingId(true) }, "Change client ID")) : mode === "open" ? rows === null ? /* @__PURE__ */ React.createElement("p", null, "Reading your ZineNow folder…") : rows.length === 0 ? /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "The ZineNow folder is empty."), " Use Save to Google Drive first.") : /* @__PURE__ */ React.createElement("ul", { className: "ze-backup-list" }, rows.map((r) => /* @__PURE__ */ React.createElement("li", { key: r.id }, /* @__PURE__ */ React.createElement("div", { className: "ze-backup-text" }, /* @__PURE__ */ React.createElement("strong", null, r.name), /* @__PURE__ */ React.createElement("span", null, "saved ", new Date(r.modifiedTime).toLocaleString())), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => open(r) }, "Open")))) : conflict ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("strong", null, "This file changed on Google Drive"), " since you opened or saved it here (maybe from another device). What now?"), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => save("overwrite") }, "Overwrite it"), " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => save("copy") }, "Save as a copy"), " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: onClose }, "Cancel"))) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, "File name on Drive:"), /* @__PURE__ */ React.createElement("input", { type: "text", className: "ze-input", style: { width: "100%" }, value: name, onChange: (e) => setName(e.target.value) }), project.driveFile ? /* @__PURE__ */ React.createElement("p", null, "This project came from (or was last saved to) ", /* @__PURE__ */ React.createElement("strong", null, project.driveFile.name), " on Drive; saving goes back to it.") : null, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => save("auto") }, busy ? "Saving…" : "Save"), " ", project.driveFile ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", disabled: busy, onClick: () => save("copy") }, "Save as a new file") : null), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("small", null, "System fonts are not put inside the Drive copy."))), error ? /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "#b00020" } }, error) : null))));
+  }
+
   // shared/js/ai/faceModel.js
   var FACE_CACHE = "zinenow-ai-face-model";
   var FACE_MODEL = {
@@ -21825,20 +22061,20 @@ ${parts2.join("\n")}</g>`);
   var mbText = (mb) => mb < 0.1 ? "<0.1 MB" : mb < 10 ? mb.toFixed(1) + " MB" : Math.round(mb) + " MB";
 
   // apps/ZEditor/src/ui/dialogs/DownloadedFilesDialog.jsx
-  var { useState: useState24, useEffect: useEffect20 } = React;
+  var { useState: useState25, useEffect: useEffect21 } = React;
   function DownloadedFilesDialog({ open, onClose }) {
-    const [rows, setRows] = useState24(null);
-    const [busy, setBusy] = useState24(null);
-    const [sure, setSure] = useState24(false);
+    const [rows, setRows] = useState25(null);
+    const [busy, setBusy] = useState25(null);
+    const [sure, setSure] = useState25(false);
     const reload = async () => setRows(await listDownloads());
-    useEffect20(() => {
+    useEffect21(() => {
       if (open) {
         setRows(null);
         setSure(false);
         reload();
       }
     }, [open]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -21919,7 +22155,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/LayoutSettings.jsx
-  var { useState: useState25 } = React;
+  var { useState: useState26 } = React;
   var PREVIEW_W = 70;
   var PREVIEW_H = 99;
   function LayoutPreview({ layout, settings }) {
@@ -21939,7 +22175,7 @@ ${parts2.join("\n")}</g>`);
     }));
   }
   function LayoutSettings({ settings, onChange, onApply, hasPage }) {
-    const [where, setWhere] = useState25("new");
+    const [where, setWhere] = useState26("new");
     const target = hasPage ? where : "new";
     return /* @__PURE__ */ React.createElement("div", { className: "ze-layout-menu" }, /* @__PURE__ */ React.createElement("div", { className: "ze-layout-where", role: "group", "aria-label": "Where to add the layout" }, /* @__PURE__ */ React.createElement(
       "button",
@@ -21977,9 +22213,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/LayoutDialog.jsx
-  var { useEffect: useEffect21 } = React;
+  var { useEffect: useEffect22 } = React;
   function LayoutDialog({ open, onClose, settings, onChange, hasPage, onApply }) {
-    useEffect21(() => {
+    useEffect22(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -22006,7 +22242,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/NewDocumentDialog.jsx
-  var { useState: useState26 } = React;
+  var { useState: useState27 } = React;
   var MM_PER_INCH = 25.4;
   var ptToMm2 = (pts) => pts / POINTS_PER_INCH * MM_PER_INCH;
   var mmToPt2 = (mm) => mm / MM_PER_INCH * POINTS_PER_INCH;
@@ -22019,12 +22255,12 @@ ${parts2.join("\n")}</g>`);
     return Number.isFinite(v) && v > 0 ? Math.max(CUSTOM_MIN_MM, Math.min(CUSTOM_MAX_MM, v)) : fallback;
   };
   function NewDocumentDialog({ open, onCreate, onOpenPdf, onCancel }) {
-    const [presetKey, setPresetKey] = useState26("a5");
-    const [orientation, setOrientation] = useState26("portrait");
-    const [pageCountText, setPageCountText] = useState26("1");
-    const [bleedText, setBleedText] = useState26("0");
-    const [customWText, setCustomWText] = useState26("148");
-    const [customHText, setCustomHText] = useState26("210");
+    const [presetKey, setPresetKey] = useState27("a5");
+    const [orientation, setOrientation] = useState27("portrait");
+    const [pageCountText, setPageCountText] = useState27("1");
+    const [bleedText, setBleedText] = useState27("0");
+    const [customWText, setCustomWText] = useState27("148");
+    const [customHText, setCustomHText] = useState27("210");
     if (!open) return null;
     const noPaper = presetKey === "canvas";
     const custom = presetKey === "custom";
@@ -22093,9 +22329,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/DataTemplateDialog.jsx
-  var { useEffect: useEffect22 } = React;
+  var { useEffect: useEffect23 } = React;
   function DataTemplateDialog({ prompt, onChoose }) {
-    useEffect22(() => {
+    useEffect23(() => {
       if (!prompt) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -22111,9 +22347,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RestoreBackupDialog.jsx
-  var { useEffect: useEffect23 } = React;
+  var { useEffect: useEffect24 } = React;
   function RestoreBackupDialog({ open, backups, hasWork: hasWork2, onRestore, onDeleteAll, onClose }) {
-    useEffect23(() => {
+    useEffect24(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -22130,16 +22366,16 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/EmbedFontsDialog.jsx
-  var { useState: useState27, useEffect: useEffect24 } = React;
+  var { useState: useState28, useEffect: useEffect25 } = React;
   var STATUS = {
     uploaded: "Uploaded font: always inside the project",
     embedded: "Embedded in this project",
     generic: "Only a name (there is no font file)"
   };
   function EmbedFontsDialog({ open, startConfirm, onClose, pages, view }) {
-    const [rows, setRows] = useState27(null);
-    const [asking, setAsking] = useState27(false);
-    const [granted, setGranted] = useState27(true);
+    const [rows, setRows] = useState28(null);
+    const [asking, setAsking] = useState28(false);
+    const [granted, setGranted] = useState28(true);
     const supported = canReadSystemFonts();
     async function load2() {
       setRows(null);
@@ -22152,7 +22388,7 @@ ${parts2.join("\n")}</g>`);
       }
       setRows(await describeFaces(pages));
     }
-    useEffect24(() => {
+    useEffect25(() => {
       if (open) {
         setAsking(Boolean(startConfirm));
         load2();
@@ -22267,9 +22503,9 @@ ${parts2.join("\n")}</g>`);
   ];
 
   // apps/ZEditor/src/ui/dialogs/ShortcutsDialog.jsx
-  var { useEffect: useEffect25 } = React;
+  var { useEffect: useEffect26 } = React;
   function ShortcutsDialog({ open, onClose }) {
-    useEffect25(() => {
+    useEffect26(() => {
       if (!open) return;
       const closeOnEscape = (e) => {
         if (e.key === "Escape") onClose();
@@ -22282,14 +22518,14 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/WelcomeDialog.jsx
-  var { useEffect: useEffect26, useState: useState28 } = React;
+  var { useEffect: useEffect27, useState: useState29 } = React;
   var OPEN_KINDS = [
     { key: "project", label: "ZineNow project (.znow)", hint: "Keep editing a zine you saved." },
     { key: "pdf", label: "PDF file", hint: "Its pages become the zine's pages." }
   ];
   function WelcomeDialog({ open, onNewDocument, onOpenProject, onOpenPdf, onClose }) {
-    const [kind, setKind] = useState28("project");
-    useEffect26(() => {
+    const [kind, setKind] = useState29("project");
+    useEffect27(() => {
       if (!open) return void 0;
       const onKey = (e) => {
         if (e.key === "Escape") onClose();
@@ -22311,10 +22547,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/GuideFormat.jsx
-  var { useState: useState29 } = React;
+  var { useState: useState30 } = React;
   function GuideFormat({ guide, unit: unit2, guides }) {
     const shown = Math.round(ptToUnit(guide.pos, unit2) * 1e3) / 1e3;
-    const [text, setText] = useState29(String(shown));
+    const [text, setText] = useState30(String(shown));
     const commit = () => {
       const v = Number(text);
       if (Number.isFinite(v)) guides.update(guide.id, { pos: Math.round(unitToPt(v, unit2) * 100) / 100 });
@@ -22349,9 +22585,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/inputs.jsx
-  var { useState: useState30 } = React;
+  var { useState: useState31 } = React;
   function useDraftInputProps(value, commitText) {
-    const [draft, setDraft] = useState30(null);
+    const [draft, setDraft] = useState31(null);
     return {
       value: draft != null ? draft : value,
       onChange: (e) => {
@@ -22411,7 +22647,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/PanelSection.jsx
-  var { useState: useState31, useRef: useRef23, useEffect: useEffect27 } = React;
+  var { useState: useState32, useRef: useRef23, useEffect: useEffect28 } = React;
   var sectionOpenMemory = {};
   var ESSENTIAL_SECTIONS = /* @__PURE__ */ new Set([
     "text.basic",
@@ -22431,13 +22667,13 @@ ${parts2.join("\n")}</g>`);
     const isEssential = essential != null ? essential : ESSENTIAL_SECTIONS.has(id);
     const hasToggle = typeof onToggle === "function";
     const expandable = children != null && children !== false;
-    const [open, setOpenState] = useState31(() => id in sectionOpenMemory ? sectionOpenMemory[id] : defaultOpen);
+    const [open, setOpenState] = useState32(() => id in sectionOpenMemory ? sectionOpenMemory[id] : defaultOpen);
     const setOpen = (value) => {
       sectionOpenMemory[id] = value;
       setOpenState(value);
     };
     const wasChecked = useRef23(checked);
-    useEffect27(() => {
+    useEffect28(() => {
       if (checked && !wasChecked.current && expandable) setOpen(true);
       wasChecked.current = checked;
     }, [checked]);
@@ -22595,7 +22831,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/QrStyleSection.jsx
-  var { useEffect: useEffect28, useRef: useRef24 } = React;
+  var { useEffect: useEffect29, useRef: useRef24 } = React;
   function readLogo(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -22621,7 +22857,7 @@ ${parts2.join("\n")}</g>`);
     const text = ann.qrText || "";
     const fileRef = useRef24(null);
     const setStyle = (change) => patch(qrPatch(text, { ...style, ...change }));
-    useEffect28(() => {
+    useEffect29(() => {
       if (style.logo && !qrLogoReady(style.logo)) loadQrLogo(style.logo).then(() => patch(qrPatch(text, style)));
     }, []);
     const choosePreset = (preset) => patch(qrPatch(text, { ...CLASSIC, ec: style.ec, logo: style.logo, logoSize: style.logoSize, ...preset.style }));
@@ -22658,13 +22894,13 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiModel.js
-  var { useState: useState32, useEffect: useEffect29, useRef: useRef25, useCallback } = React;
+  var { useState: useState33, useEffect: useEffect30, useRef: useRef25, useCallback } = React;
   function useAiModel(which = "fill", modelKey = "u2netp") {
     const bg = which === "background";
-    const [state, setState] = useState32({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
+    const [state, setState] = useState33({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
     const abortRef = useRef25(null);
     const alive = useRef25(true);
-    useEffect29(() => () => {
+    useEffect30(() => () => {
       alive.current = false;
     }, []);
     const set = (patch) => {
@@ -22678,7 +22914,7 @@ ${parts2.join("\n")}</g>`);
         set({ phase: "none", error: e && e.message ? e.message : String(e) });
       }
     }, [modelKey]);
-    useEffect29(() => {
+    useEffect30(() => {
       set({ phase: "checking", error: null });
       refresh();
     }, [refresh]);
@@ -22707,10 +22943,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/RemoveBackgroundSection.jsx
-  var { useState: useState33 } = React;
+  var { useState: useState34 } = React;
   var DEFAULT_CUTOFF = 0.1;
   function DecimalBox({ value, onChange, min, max, step, label, disabled }) {
-    const [draft, setDraft] = useState33(null);
+    const [draft, setDraft] = useState34(null);
     return /* @__PURE__ */ React.createElement(
       NumberBox,
       {
@@ -22731,14 +22967,14 @@ ${parts2.join("\n")}</g>`);
     );
   }
   function RemoveBackgroundSection({ ann, onRemoveBackground, disabled }) {
-    const [modelKey, setModelKey] = useState33(BG_MODELS[0].key);
+    const [modelKey, setModelKey] = useState34(BG_MODELS[0].key);
     const info = bgModel(modelKey);
     const ai = useAiModel("background", modelKey);
-    const [dialog, setDialog] = useState33(null);
-    const [cutoff, setCutoff] = useState33(DEFAULT_CUTOFF);
-    const [soft, setSoft] = useState33(10);
-    const [busy, setBusy] = useState33("");
-    const [error, setError] = useState33("");
+    const [dialog, setDialog] = useState34(null);
+    const [cutoff, setCutoff] = useState34(DEFAULT_CUTOFF);
+    const [soft, setSoft] = useState34(10);
+    const [busy, setBusy] = useState34("");
+    const [error, setError] = useState34("");
     const ready2 = ai.phase === "ready";
     const run3 = async () => {
       setError("");
@@ -22787,10 +23023,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiFeatures.js
-  var { useState: useState34, useEffect: useEffect30 } = React;
+  var { useState: useState35, useEffect: useEffect31 } = React;
   function useAiFeatures() {
-    const [on, setOn] = useState34(aiFeaturesOn());
-    useEffect30(() => {
+    const [on, setOn] = useState35(aiFeaturesOn());
+    useEffect31(() => {
       const h = (e) => setOn(Boolean(e.detail && e.detail.aiFeatures));
       window.addEventListener("zn-display-prefs", h);
       setOn(aiFeaturesOn());
@@ -22800,7 +23036,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/ImageFormat.jsx
-  var { useState: useState35 } = React;
+  var { useState: useState36 } = React;
   var SHOW_AI_TOOLS_SECTION = false;
   function ImageFormat({ ann, onUpdate, croppingAnnId, onToggleCrop, onFlattenImage, onRemoveBackground, onOpenInAiTools, imageTrace }) {
     const aiOn = useAiFeatures();
@@ -22874,7 +23110,7 @@ ${parts2.join("\n")}</g>`);
     ));
   }
   function ImageTraceSection({ ann, imageTrace, disabled }) {
-    const [preset, setPreset] = useState35(DEFAULT_TRACE_PRESET);
+    const [preset, setPreset] = useState36(DEFAULT_TRACE_PRESET);
     const busy = imageTrace.busyId === ann.id;
     return /* @__PURE__ */ React.createElement(
       PanelSection,
@@ -22911,9 +23147,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/ShapeFormat.jsx
-  var { useState: useState36 } = React;
+  var { useState: useState37 } = React;
   function SizeFields({ ann, patch }) {
-    const [keepRatio, setKeepRatio] = useState36(false);
+    const [keepRatio, setKeepRatio] = useState37(false);
     const set = (change) => patch(resizedShape(ann, change, keepRatio));
     return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (px)"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-size-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "W"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.width), onChange: (v) => set({ width: v }), label: "Width (px)" })), /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "H"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.height), onChange: (v) => set({ height: v }), label: "Height (px)" }))), /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: keepRatio, onChange: (e) => setKeepRatio(e.target.checked) }), " Keep proportions"));
   }
@@ -23014,26 +23250,26 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState37, useRef: useRef26, useEffect: useEffect31, useMemo: useMemo4 } = React;
+  var { useState: useState38, useRef: useRef26, useEffect: useEffect32, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
-    const [query, setQuery] = useState37(value || "");
-    const [typed, setTyped] = useState37(false);
-    const [open, setOpen] = useState37(false);
-    const [highlight, setHighlight] = useState37(-1);
+    const [query, setQuery] = useState38(value || "");
+    const [typed, setTyped] = useState38(false);
+    const [open, setOpen] = useState38(false);
+    const [highlight, setHighlight] = useState38(-1);
     const previewFromRef = useRef26(null);
     const listRef = useRef26(null);
-    const [status, setStatus] = useState37(null);
-    const [loadingFonts, setLoadingFonts] = useState37(false);
+    const [status, setStatus] = useState38(null);
+    const [loadingFonts, setLoadingFonts] = useState38(false);
     const containerRef = useRef26(null);
     const uploadInputRef = useRef26(null);
-    const [localFamilies, setLocalFamilies] = useState37(() => /* @__PURE__ */ new Set());
-    useEffect31(() => {
+    const [localFamilies, setLocalFamilies] = useState38(() => /* @__PURE__ */ new Set());
+    useEffect32(() => {
       if (previewFromRef.current === null) {
         setQuery(value || "");
         setTyped(false);
       }
     }, [value]);
-    useEffect31(() => {
+    useEffect32(() => {
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) {
           cancelPreview();
@@ -23043,11 +23279,11 @@ ${parts2.join("\n")}</g>`);
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [value]);
     const filtered = useMemo4(() => {
-      const q = typed ? query.trim().toLowerCase() : "";
-      if (!q) return fontOptions;
-      return fontOptions.filter((f) => f.toLowerCase().includes(q) || isOnDemandFont(f) && ON_DEMAND_FONTS.find((d) => d.family === f).zh.includes(q));
+      const q2 = typed ? query.trim().toLowerCase() : "";
+      if (!q2) return fontOptions;
+      return fontOptions.filter((f) => f.toLowerCase().includes(q2) || isOnDemandFont(f) && ON_DEMAND_FONTS.find((d) => d.family === f).zh.includes(q2));
     }, [fontOptions, query, typed]);
-    useEffect31(() => {
+    useEffect32(() => {
       if (!open || highlight < 0 || !listRef.current) return;
       const item = listRef.current.children[highlight];
       if (item) item.scrollIntoView({ block: "nearest" });
@@ -23214,10 +23450,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPhotoFill.jsx
-  var { useState: useState38, useRef: useRef27 } = React;
+  var { useState: useState39, useRef: useRef27 } = React;
   function TextPhotoFill({ ann, patch }) {
     const inputRef = useRef27(null);
-    const [error, setError] = useState38(null);
+    const [error, setError] = useState39(null);
     const hasPhoto = Boolean(ann.fillSrc);
     async function handleChosen(e) {
       const file = e.target.files && e.target.files[0];
@@ -23248,10 +23484,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPlaceholder.jsx
-  var { useState: useState39 } = React;
+  var { useState: useState40 } = React;
   function TextPlaceholder({ ann, patch }) {
-    const [kind, setKind] = useState39("latin");
-    const [count, setCount] = useState39(3);
+    const [kind, setKind] = useState40("latin");
+    const [count, setCount] = useState40(3);
     const text = ann.text || "";
     const replace = () => patch({ text: placeholderText(kind, count), colorRuns: void 0 });
     const append = () => patch({ text: (text && !text.endsWith("\n") ? text + "\n" : text) + placeholderText(kind, count) });
@@ -23282,7 +23518,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextSpans.jsx
-  var { useState: useState40 } = React;
+  var { useState: useState41 } = React;
   var ALIGNS = [
     { key: "left", label: "Align left", path: "M4 6h16M4 12h10M4 18h13" },
     { key: "center", label: "Align center", path: "M4 6h16M7 12h10M5.5 18h13" },
@@ -23290,7 +23526,7 @@ ${parts2.join("\n")}</g>`);
     { key: "justify", label: "Justify", path: "M4 6h16M4 12h16M4 18h16" }
   ];
   function TextSpans({ ann, patch, fontOptions, setFontOptions }) {
-    const [message, setMessage] = useState40(null);
+    const [message, setMessage] = useState41(null);
     const keepFocus = (e) => e.preventDefault();
     const text = ann.text || "";
     const runs = ann.colorRuns;
@@ -23327,7 +23563,7 @@ ${parts2.join("\n")}</g>`);
       if (to < 0) to = text.length;
       patch({ colorRuns: setRunProps(runs, from, Math.max(to, from + 1), { align }) });
     }
-    const [sizeDraft, setSizeDraft] = useState40(null);
+    const [sizeDraft, setSizeDraft] = useState41(null);
     function applySize() {
       if (sizeDraft == null) return;
       const pt = Number(sizeDraft);
@@ -23361,11 +23597,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextStyles.jsx
-  var { useState: useState41 } = React;
+  var { useState: useState42 } = React;
   function TextStyles({ ann, patch, textStyles, onSaveStyle, onDeleteStyle, styleActions }) {
-    const [name, setName] = useState41("");
-    const [basedOn, setBasedOn] = useState41("");
-    const [message, setMessage] = useState41(null);
+    const [name, setName] = useState42("");
+    const [basedOn, setBasedOn] = useState42("");
+    const [message, setMessage] = useState42(null);
     const linkedName = ann.styleName || null;
     const linkedStyle = linkedName ? textStyles.find((s) => s.name === linkedName) : null;
     const overrideCount = (ann.styleOverrides || []).length;
@@ -23756,11 +23992,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState42, useRef: useRef28, useEffect: useEffect32, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState43, useRef: useRef28, useEffect: useEffect33, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
-    const [open, setOpen] = useState42(false);
+    const [open, setOpen] = useState43(false);
     const containerRef = useRef28(null);
-    useEffect32(() => {
+    useEffect33(() => {
       if (!open) return;
       function handleClickOutside(e) {
         if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
@@ -23831,16 +24067,16 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState43, useEffect: useEffect33, useRef: useRef29 } = React;
+  var { useState: useState44, useEffect: useEffect34, useRef: useRef29 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
   var More = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "13", height: "13", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "5", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1.9" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "19", r: "1.9" }));
   function GuideGroups({ guides, unit: unit2 }) {
-    const [menu, setMenu] = useState43(null);
-    const [folded, setFolded] = useState43({});
+    const [menu, setMenu] = useState44(null);
+    const [folded, setFolded] = useState44({});
     const menuRef = useRef29(null);
-    useEffect33(() => {
+    useEffect34(() => {
       if (!menu) return void 0;
       const close = (e) => {
         if (!menuRef.current || !menuRef.current.contains(e.target)) setMenu(null);
@@ -23947,7 +24183,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState44, useRef: useRef30, useEffect: useEffect34 } = React;
+  var { useState: useState45, useRef: useRef30, useEffect: useEffect35 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -24013,17 +24249,17 @@ ${parts2.join("\n")}</g>`);
     } })), /* @__PURE__ */ React.createElement("div", { className: "ze-layers-look-row" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Opacity"), /* @__PURE__ */ React.createElement(SliderNumberInput, { min: OPACITY_CONTROL.min, max: OPACITY_CONTROL.max, value: opacity, onChange: (v) => onSetLook({ opacity: v }) })));
   }
   function LayersPanel({ position, onMove, size, onResize, onSetLook, onMinimize, onClose, annotations, selectedIds, onSelect, onGroup, onUngroup, onDelete, onToggleFlag, onRename, onReorder, onRenameGroup, onSetGroupFlag, onToggleClip, onClip, onRelease, onExportGroup, onImportGroup, dataAvailable, onSetDataBlock, onSelectRange, onUpdateLayer, guides, rulerUnit }) {
-    const [renamingId, setRenamingId] = useState44(null);
-    const [menuOpen, setMenuOpen] = useState44(false);
+    const [renamingId, setRenamingId] = useState45(null);
+    const [menuOpen, setMenuOpen] = useState45(false);
     const menuRef = useRef30(null);
-    const [dropInfo, setDropInfo] = useState44(null);
-    const [, setCollapseTick] = useState44(0);
+    const [dropInfo, setDropInfo] = useState45(null);
+    const [, setCollapseTick] = useState45(0);
     const dragIdRef = useRef30(null);
     const listRef = useRef30(null);
     const panelRef = useRef30(null);
     const headRef = useRef30(null);
     const topFirst = annotations.slice().reverse();
-    const [colorEdit, setColorEdit] = useState44(null);
+    const [colorEdit, setColorEdit] = useState45(null);
     const colorProp = (a) => a.type === "rect" ? (a.fillType || "solid") === "solid" ? "fillColor" : null : a.type === "text" || a.type === "stroke" ? "color" : null;
     const colorOf = (a) => a && colorProp(a) ? a[colorProp(a)] || (a.type === "rect" ? "#d9d9d9" : "#1a1a1a") : null;
     const colorEditAnn = colorEdit ? annotations.find((a) => a.id === colorEdit.id) : null;
@@ -24043,9 +24279,9 @@ ${parts2.join("\n")}</g>`);
     const canUngroup = annotations.some((a) => a.groupId && selectedIds.includes(a.id));
     const canClip = clipTargets(annotations, selectedIds).length > 0;
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
-    const [rowMenu, setRowMenu] = useState44(null);
+    const [rowMenu, setRowMenu] = useState45(null);
     const rowMenuRef = useRef30(null);
-    useEffect34(() => {
+    useEffect35(() => {
       if (!menuOpen && !rowMenu) return;
       const close = () => {
         setMenuOpen(false);
@@ -24095,7 +24331,7 @@ ${parts2.join("\n")}</g>`);
         y: Math.max(0, Math.min(y, window.innerHeight - headRef.current.offsetHeight))
       };
     }
-    useEffect34(() => {
+    useEffect35(() => {
       if (!position) return;
       const keepInView = () => {
         const next = inView(position.x, position.y);
@@ -24140,7 +24376,7 @@ ${parts2.join("\n")}</g>`);
       handle.addEventListener("pointerup", up);
       handle.addEventListener("pointercancel", up);
     }
-    useEffect34(() => {
+    useEffect35(() => {
       const row = listRef.current && listRef.current.querySelector(".ze-layer-row.is-selected");
       if (row) row.scrollIntoView({ block: "nearest" });
     }, [selectedIds[0]]);
@@ -24531,7 +24767,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState45, useEffect: useEffect35, useRef: useRef32 } = React;
+  var { useState: useState46, useEffect: useEffect36, useRef: useRef32 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -24539,7 +24775,7 @@ ${parts2.join("\n")}</g>`);
   var needsLive = (p) => p.annotations && p.annotations.length > 0 || filterOn(p.filter);
   var revokeLater = (url) => setTimeout(() => URL.revokeObjectURL(url), 1500);
   function useLiveThumbs(pages, selectedKey) {
-    const [urls, setUrls] = useState45({});
+    const [urls, setUrls] = useState46({});
     const urlsRef = useRef32({});
     const madeFrom = useRef32(/* @__PURE__ */ new Map());
     const baseCache = useRef32(null);
@@ -24549,11 +24785,11 @@ ${parts2.join("\n")}</g>`);
     const lastEnd = useRef32(0);
     const lastMs = useRef32(0);
     const alive = useRef32(true);
-    const [on, setOn] = useState45(() => !document.documentElement.classList.contains("ze-static-thumbs"));
+    const [on, setOn] = useState46(() => !document.documentElement.classList.contains("ze-static-thumbs"));
     const onRef = useRef32(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
-    useEffect35(() => {
+    useEffect36(() => {
       const listener = (e) => setOn(!(e.detail && e.detail.staticThumbs));
       window.addEventListener("zn-display-prefs", listener);
       return () => window.removeEventListener("zn-display-prefs", listener);
@@ -24610,7 +24846,7 @@ ${parts2.join("\n")}</g>`);
       running.current = false;
       if (!alive.current || !onRef.current) return;
       madeFrom.current.set(p.key, from);
-      if (blob && latest.current.pages.some((q) => q.key === p.key)) {
+      if (blob && latest.current.pages.some((q2) => q2.key === p.key)) {
         const old = urlsRef.current[p.key];
         urlsRef.current = { ...urlsRef.current, [p.key]: URL.createObjectURL(blob) };
         setUrls(urlsRef.current);
@@ -24618,7 +24854,7 @@ ${parts2.join("\n")}</g>`);
       }
       schedule();
     }
-    useEffect35(() => {
+    useEffect36(() => {
       const wanted = new Set(on ? pages.filter(needsLive).map((p) => p.key) : []);
       let next = null;
       for (const k of Object.keys(urlsRef.current)) {
@@ -24634,7 +24870,7 @@ ${parts2.join("\n")}</g>`);
       }
       schedule();
     }, [pages, selectedKey, on]);
-    useEffect35(() => {
+    useEffect36(() => {
       alive.current = true;
       return () => {
         alive.current = false;
@@ -24669,13 +24905,13 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/ThumbMenu.jsx
-  var { useState: useState46, useRef: useRef33, useEffect: useEffect36 } = React;
+  var { useState: useState47, useRef: useRef33, useEffect: useEffect37 } = React;
   function ThumbMenu({ idx, onDuplicate, onDownloadImage }) {
-    const [at, setAt] = useState46(null);
+    const [at, setAt] = useState47(null);
     const buttonRef = useRef33(null);
     const menuRef = useRef33(null);
     const close = () => setAt(null);
-    useEffect36(() => {
+    useEffect37(() => {
       if (!at) return;
       const away = (e) => {
         if (!(menuRef.current && menuRef.current.contains(e.target)) && !(buttonRef.current && buttonRef.current.contains(e.target))) close();
@@ -24798,7 +25034,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState47, useRef: useRef34, useEffect: useEffect37 } = React;
+  var { useState: useState48, useRef: useRef34, useEffect: useEffect38 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -24811,7 +25047,7 @@ ${parts2.join("\n")}</g>`);
     const bodyRef = useRef34(null);
     const scrollDirRef = useRef34(0);
     const rafRef = useRef34(null);
-    const [dragOverInfo, setDragOverInfo] = useState47(null);
+    const [dragOverInfo, setDragOverInfo] = useState48(null);
     function startAutoScroll() {
       if (rafRef.current) return;
       const step = () => {
@@ -24830,7 +25066,7 @@ ${parts2.join("\n")}</g>`);
       }
       scrollDirRef.current = 0;
     }
-    useEffect37(() => stopAutoScroll, []);
+    useEffect38(() => stopAutoScroll, []);
     function handleContainerDragOver(e) {
       const el = bodyRef.current;
       if (!el) return;
@@ -24966,25 +25202,25 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/TouchBar.jsx
-  var { useState: useState48, useEffect: useEffect38 } = React;
+  var { useState: useState49, useEffect: useEffect39 } = React;
   function pressKey(key, mods) {
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
   var Icon = ({ children }) => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, children);
   function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen }) {
-    const [shift, setShift] = useState48(false);
-    const [alt, setAlt] = useState48(false);
-    const [ctrl, setCtrl] = useState48(false);
-    useEffect38(() => {
+    const [shift, setShift] = useState49(false);
+    const [alt, setAlt] = useState49(false);
+    const [ctrl, setCtrl] = useState49(false);
+    useEffect39(() => {
       setTouchModifier("shift", shift);
     }, [shift]);
-    useEffect38(() => {
+    useEffect39(() => {
       setTouchModifier("alt", alt);
     }, [alt]);
-    useEffect38(() => {
+    useEffect39(() => {
       setTouchModifier("ctrl", ctrl);
     }, [ctrl]);
-    useEffect38(() => () => {
+    useEffect39(() => () => {
       setTouchModifier("shift", false);
       setTouchModifier("alt", false);
       setTouchModifier("ctrl", false);
@@ -25672,14 +25908,14 @@ ${parts2.join("\n")}</g>`);
         have.y = Math.min(have.y, y);
       }
     }
-    const list = [...found.values()].sort((p, q) => p.y - q.y || p.x - q.x);
+    const list = [...found.values()].sort((p, q2) => p.y - q2.y || p.x - q2.x);
     const rows = [];
     for (const item of list) {
       const row = rows[rows.length - 1];
       if (row && item.y - row.y <= ROW_TOLERANCE) row.items.push(item);
       else rows.push({ y: item.y, items: [item] });
     }
-    return rows.flatMap((r) => r.items.sort((p, q) => p.x - q.x)).map((i) => i.key);
+    return rows.flatMap((r) => r.items.sort((p, q2) => p.x - q2.x)).map((i) => i.key);
   }
   function groupRecords(records, column) {
     if (!column) return [{ value: "", records }];
@@ -26089,11 +26325,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect39, useMemo: useMemo5, useRef: useRef35, useState: useState49 } = React;
+  var { useDeferredValue, useEffect: useEffect40, useMemo: useMemo5, useRef: useRef35, useState: useState50 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
-    const [recordNo, setRecordNo] = useState49(0);
-    const [message, setMessage] = useState49("");
+    const [recordNo, setRecordNo] = useState50(0);
+    const [message, setMessage] = useState50("");
     const parsed = useMemo5(() => view.dataSource ? parseCsv(view.dataSource.text) : null, [view.dataSource]);
     const fileHeaders = parsed ? parsed.headers : [];
     const idColumn = fileHeaders.find((h) => h.trim().toLowerCase() === "id") || null;
@@ -26106,8 +26342,8 @@ ${parts2.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
-    const [logoTick, setLogoTick] = useState49(0);
-    useEffect39(() => {
+    const [logoTick, setLogoTick] = useState50(0);
+    useEffect40(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
       if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
@@ -26194,18 +26430,18 @@ ${parts2.join("\n")}</g>`);
       setMessage("");
     }
     function insertField(name) {
-      const token = "{{" + name + "}}";
+      const token2 = "{{" + name + "}}";
       const ann = page && (page.annotations || []).find((a) => a.id === selection.selectedAnnId);
       if (ann && ann.type === "text") {
         const text = ann.text || "";
-        edits.handleUpdateAnnotation(ann.id, { text: text + (text && !/\s$/.test(text) ? " " : "") + token, colorRuns: void 0 });
+        edits.handleUpdateAnnotation(ann.id, { text: text + (text && !/\s$/.test(text) ? " " : "") + token2, colorRuns: void 0 });
         endTextEditing();
         return;
       }
       if (!page) return;
       const id = nextAnnIdRef.current;
       edits.handleAddText(60, 60, 320, 0);
-      edits.handleUpdateAnnotation(id, { text: token });
+      edits.handleUpdateAnnotation(id, { text: token2 });
       selection.setEditingAnnId(null);
       selection.setTool("select");
     }
@@ -26339,11 +26575,11 @@ ${parts2.join("\n")}</g>`);
     const exportGroups = useMemo5(() => templatePage ? recordGroups(pages, templatePage.key) : [], [pages, templatePage && templatePage.key]);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
-    const [exporting, setExporting] = useState49(false);
-    const [exportFormat, setExportFormat] = useState49("pdf");
-    const [perZip, setPerZip] = useState49(250);
-    const [perPrint, setPerPrint] = useState49(100);
-    const [startPart, setStartPart] = useState49("");
+    const [exporting, setExporting] = useState50(false);
+    const [exportFormat, setExportFormat] = useState50("pdf");
+    const [perZip, setPerZip] = useState50(250);
+    const [perPrint, setPerPrint] = useState50(100);
+    const [startPart, setStartPart] = useState50("");
     const cancelRef = useRef35(false);
     const cancelExport = () => {
       cancelRef.current = true;
@@ -26392,7 +26628,7 @@ ${parts2.join("\n")}</g>`);
         setExporting(false);
       }
     }
-    const [spaceWarning, setSpaceWarning] = useState49(null);
+    const [spaceWarning, setSpaceWarning] = useState50(null);
     async function sampleRecordBytes(format) {
       const g = exportGroups[0];
       if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
@@ -26939,9 +27175,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect40 } = React;
+  var { useEffect: useEffect41 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect40(() => {
+    useEffect41(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -26959,10 +27195,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
-  var { useState: useState50 } = React;
+  var { useState: useState51 } = React;
   var SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
   function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onAdd, onRemove }) {
-    const [draft, setDraft] = useState50(null);
+    const [draft, setDraft] = useState51(null);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
@@ -27019,7 +27255,7 @@ ${parts2.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef36, useState: useState51 } = React;
+  var { useRef: useRef36, useState: useState52 } = React;
   var SHOW_GRID_HELPER = false;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
@@ -27056,23 +27292,23 @@ ${parts2.join("\n")}</g>`);
       }
       if (v === "sheet") merge.chooseSheet("name-card");
     }
-    const [fileOpen, setFileOpen] = useState51(false);
-    const [tab, setTab] = useState51(view.dataAdvanced ? "advanced" : "basic");
+    const [fileOpen, setFileOpen] = useState52(false);
+    const [tab, setTab] = useState52(view.dataAdvanced ? "advanced" : "basic");
     const chooseTab = (t) => {
       setTab(t);
       view.setDataAdvanced(t === "advanced");
     };
-    const [pasting, setPasting] = useState51(false);
-    const [pasted, setPasted] = useState51("");
-    const [range, setRange] = useState51({ from: "", to: "" });
-    const [hideTemplate, setHideTemplate] = useState51(true);
-    const [confirming, setConfirming] = useState51(false);
-    const [exportOpen, setExportOpen] = useState51(false);
-    const [workbook, setWorkbook] = useState51(null);
-    const [grid, setGrid] = useState51({ cols: 2, rows: 5, gap: 0, preset: "" });
+    const [pasting, setPasting] = useState52(false);
+    const [pasted, setPasted] = useState52("");
+    const [range, setRange] = useState52({ from: "", to: "" });
+    const [hideTemplate, setHideTemplate] = useState52(true);
+    const [confirming, setConfirming] = useState52(false);
+    const [exportOpen, setExportOpen] = useState52(false);
+    const [workbook, setWorkbook] = useState52(null);
+    const [grid, setGrid] = useState52({ cols: 2, rows: 5, gap: 0, preset: "" });
     const panelRef = useRef36(null), headRef = useRef36(null);
-    const [position, setPositionState] = useState51(rememberedPlace.position);
-    const [size, setSizeState] = useState51(rememberedPlace.size);
+    const [position, setPositionState] = useState52(rememberedPlace.position);
+    const [size, setSizeState] = useState52(rememberedPlace.size);
     const setPosition = (v) => {
       rememberedPlace.position = v;
       setPositionState(v);
@@ -27094,8 +27330,8 @@ ${parts2.join("\n")}</g>`);
       const t = (check.photoCount === 0 ? "A picture uses “" + p.column + "”, but no photos are chosen yet (Advanced → Pictures)." : "") + (check.photoCount > 0 && p.notFound.length > 0 ? p.notFound.length + " photo name" + (p.notFound.length === 1 ? "" : "s") + " in “" + p.column + "” not found: " + p.notFound.slice(0, 3).join(", ") + (p.notFound.length > 3 ? "…" : "") + ". " : "") + (check.photoCount > 0 && p.empty > 0 ? p.empty + " row" + (p.empty === 1 ? " has" : "s have") + " no photo name." : "");
       if (t) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "p" + p.column, className: "ze-data-warn" }, t));
     });
-    check.qrs.filter((q) => q.tooLong > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "ql" + q.text, className: "ze-data-warn" }, q.tooLong, " of the chosen rows give a QR code that is too long (more than the code can hold at its error-correction level), so it is left out.")));
-    check.qrs.filter((q) => q.empty > 0).forEach((q) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "q" + q.text, className: "ze-data-warn" }, q.text === "" ? "A QR code on the page has no text yet, so it is left out." : q.empty + " of the chosen rows give an empty QR code for “" + q.text + "”, so it is left out.")));
+    check.qrs.filter((q2) => q2.tooLong > 0).forEach((q2) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "ql" + q2.text, className: "ze-data-warn" }, q2.tooLong, " of the chosen rows give a QR code that is too long (more than the code can hold at its error-correction level), so it is left out.")));
+    check.qrs.filter((q2) => q2.empty > 0).forEach((q2) => warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "q" + q2.text, className: "ze-data-warn" }, q2.text === "" ? "A QR code on the page has no text yet, so it is left out." : q2.empty + " of the chosen rows give an empty QR code for “" + q2.text + "”, so it is left out.")));
     if (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0 && hasPage) warnNodes.push(/* @__PURE__ */ React.createElement("p", { key: "unused", className: "ze-data-warn" }, "No field is used on this page yet."));
     async function onFile(e) {
       const file = e.target.files && e.target.files[0];
@@ -27221,13 +27457,13 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState52 } = React;
+  var { useState: useState53 } = React;
   function PageSizeSettings({ page, onApply }) {
     const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState52("custom");
-    const [landscape, setLandscape] = useState52(current3.width > current3.height);
-    const [wText, setWText] = useState52(String(current3.width));
-    const [hText, setHText] = useState52(String(current3.height));
+    const [presetKey, setPresetKey] = useState53("custom");
+    const [landscape, setLandscape] = useState53(current3.width > current3.height);
+    const [wText, setWText] = useState53(String(current3.width));
+    const [hText, setHText] = useState53(String(current3.height));
     const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
     const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
     const choose = (key) => {
@@ -27244,9 +27480,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState53 } = React;
+  var { useState: useState54 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState53(String(currentMm || 0));
+    const [text, setText] = useState54(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -27323,9 +27559,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState54 } = React;
+  var { useState: useState55 } = React;
   function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState54(null);
+    const [customizing, setCustomizing] = useState55(null);
     const active = rows.find((r) => r.key === customizing);
     if (active) {
       return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
@@ -27345,7 +27581,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "546fb80"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "95bd8e7"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -27518,6 +27754,24 @@ ${parts2.join("\n")}</g>`);
         disabled: pages.length === 0 || savingProject,
         onClick: () => project.handleSaveProject({ saveAs: true }),
         hint: "Saves this project to a new file, and keeps saving there"
+      }
+    ), /* @__PURE__ */ React.createElement(
+      MenuItem,
+      {
+        close,
+        label: "Open from Google Drive…",
+        disabled: status.loading,
+        onClick: () => dialogs.openDrive("open"),
+        hint: "Optional. Opens a project you saved to your Google Drive (the ZineNow folder). Nothing is sent to Google until you use this"
+      }
+    ), /* @__PURE__ */ React.createElement(
+      MenuItem,
+      {
+        close,
+        label: "Save to Google Drive…",
+        disabled: pages.length === 0 || savingProject,
+        onClick: () => dialogs.openDrive("save"),
+        hint: "Optional. Saves a copy of this project to your Google Drive (the ZineNow folder), to carry on from another device"
       }
     ), /* @__PURE__ */ React.createElement(
       MenuItem,
@@ -27738,7 +27992,7 @@ ${parts2.join("\n")}</g>`);
       },
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
-    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || exporter.textWarning);
+    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || exporter.textWarning);
     useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
@@ -27993,7 +28247,7 @@ ${parts2.join("\n")}</g>`);
         onOpenPdf: files.handleLoadClick,
         onClose: () => setWelcomeDismissed(true)
       }
-    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(DownloadedFilesDialog, { open: dialogs.downloadsOpen, onClose: dialogs.closeDownloads }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(DriveDialog, { mode: dialogs.driveMode, onClose: dialogs.closeDrive, project, title: project.docTitle }), /* @__PURE__ */ React.createElement(DownloadedFilesDialog, { open: dialogs.downloadsOpen, onClose: dialogs.closeDownloads }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
         step: dialogs.confirmAction ? dialogs.confirmStep : 0,

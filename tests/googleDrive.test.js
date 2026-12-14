@@ -1,0 +1,15 @@
+import { signInUrl, parseReturn, driveConflict, returnAddress } from "../shared/js/googleDrive.js";
+const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(m + ": " + JSON.stringify(a)); };
+const u = new URL(signInUrl("abc.apps.googleusercontent.com", "https://x.test/apps/ZEditor/drive-return.html", "st1"));
+eq(u.origin, "https://accounts.google.com", "origin");
+eq(u.searchParams.get("scope"), "https://www.googleapis.com/auth/drive.file", "narrow scope");
+eq(u.searchParams.get("response_type"), "token", "type");
+eq(u.searchParams.get("redirect_uri"), "https://x.test/apps/ZEditor/drive-return.html", "redirect");
+eq(parseReturn("#access_token=T&expires_in=3599&state=s&token_type=Bearer"), { token: "T", expiresIn: 3599, state: "s" }, "token");
+eq(parseReturn("#error=access_denied"), { error: "access_denied" }, "denied");
+eq(parseReturn(""), null, "empty");
+eq(driveConflict({ modifiedTime: "2026-01-01T10:00:00.000Z" }, { modifiedTime: "2026-01-01T10:00:00Z" }), "same", "same time");
+eq(driveConflict({ modifiedTime: "2026-01-01T10:00:00Z" }, { modifiedTime: "2026-01-02T10:00:00Z" }), "changed", "changed");
+eq(driveConflict(null, { modifiedTime: "2026-01-02T10:00:00Z" }), "changed", "unknown");
+eq(driveConflict({ modifiedTime: "x" }, null), "gone", "gone");
+eq(returnAddress("https://x.test/apps/ZEditor/index.html?a=1"), "https://x.test/apps/ZEditor/drive-return.html", "return");
