@@ -9,7 +9,7 @@
 - **First page shows number:** the number the first numbered page gets. Use 5, for instance, if your zine continues another.
 - **Position:** the four corners, centres top or bottom, or **Bottom / Top, outer corner**.
 - **Style:** `1`, `– 1 –` or `Page 1`.
-- **Size** (4–48 pt), **Distance from edge** (inches) and **Color**.
+- **Size** (4–48 pt), **Distance from edge** (millimetres; saved in inches inside the file, so older projects keep their value) and **Color**.
 
 The number shows live on the page, and is printed by Export PDF, the image exports and Send to ZineArranger.
 
