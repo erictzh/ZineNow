@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Signing in…</title>
+<p style="font-family:sans-serif">Signing in… this window closes by itself.</p>
+<script>
+  // Google sent the person back here with the answer in the address after "#". Pass it to the app window and close.
+  try { if (window.opener) window.opener.postMessage({ type: "zinenow-drive-token", hash: location.hash }, location.origin); } catch (e) {}
+  history.replaceState(null, "", location.pathname); // do not leave the token in the address bar
+  setTimeout(() => window.close(), 200);
+</script>
