@@ -1,6 +1,7 @@
 // Searchable font picker, with system fonts and font upload.
 
 import { addCustomFontFile } from "../../io/customFonts.js";
+import { airplaneNote } from "../../../../../shared/js/airplane.js";
 import { isEmbeddableFamily } from "../../io/fontFiles.js";
 import { ON_DEMAND_FONTS, isOnDemandFont, isOnDemandReady, ensureOnDemandFont } from "../../io/onDemandFonts.js";
 const { useState, useRef, useEffect, useMemo } = React;
@@ -63,7 +64,7 @@ export function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
       setStatus({ type: "success", message: `Downloading ${font}… (a few MB, only the first time)` });
       setOpen(false);
       const ok = await ensureOnDemandFont(font);
-      if (!ok) { setStatus({ type: "error", message: `Couldn't download ${font}. Check your connection and try again.` }); setQuery(value || ""); return; }
+      if (!ok) { setStatus({ type: "error", message: airplaneNote() || `Couldn't download ${font}. Check your connection and try again.` }); setQuery(value || ""); return; }
       setStatus({ type: "success", message: `${font} downloaded. It is kept on this device for next time.` });
     }
     onChange(font);

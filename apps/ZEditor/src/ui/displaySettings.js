@@ -21,6 +21,7 @@ export function installZeditorDisplaySettings() {
   display = installDisplaySettings({
     storageKey: "zeditor.displayPrefs",
     about: ABOUT, // where the source code is (a small line in the gear pop-up)
+    airplane: true, // the Airplane Mode box (shared/js/airplane.js)
     mount: false, // App.jsx places it next to the touch bar once that's rendered
     sliders: [
       { key: "uiScale", label: "Interface size", min: 75, max: 175, step: 5, initial: desktopDefault(100, 100), unit: "%", cssVar: "--zn-ui-zoom", cssValue: (v) => String(v / 100) },

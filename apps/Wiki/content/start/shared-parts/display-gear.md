@@ -59,3 +59,12 @@ const tidy = (v) => Math.round(v * 1000) / 1000;
 ```
 
 **The Logic:** it returns a **Promise** that resolves `true` on OK and `false` on Cancel, Escape or an outside click; the Escape listener is registered in the **capture** phase so it runs before others, and removed in `done`. The check box code uses it: `askConfirm(c.confirm).then(ok => { if (ok) set({ [c.key]: true }); })`, so the setting only turns on if confirmed.
+
+### Airplane Mode (the Network check box)
+
+```js file=shared/js/airplane.js fn=isOutsideRequest
+```
+
+**The Logic:** one switch, saved under `zinenow.airplane` in `localStorage`, shared by every ZineNow app on the site. While it is on, two layers refuse any request to **another website** (`http`/`https` whose origin differs from the page's): the **service worker** (`sw-core.js`) answers such requests from a cache or with a 503, and **page guards** make `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` and `EventSource` throw "Airplane Mode is on". Files from the app's own site and anything already cached keep working, and no reload is needed. Downloads (AI models, Chinese fonts) show a friendly "turn it off in the gear menu" message.
+
+**Honest limit:** this is a promise made by the app, not by the device. Only the device's own airplane mode cuts the network for certain.

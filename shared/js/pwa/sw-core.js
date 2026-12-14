@@ -133,10 +133,36 @@ function startZineNowServiceWorker({ app, version, files, cdn = [] }) {
     return refresh();
   }
 
+  // ---- Airplane Mode (shared/js/airplane.js): while on, a request to another website is answered from the cache or refused, never sent.
+  // The switch lives in the page's localStorage; the page tells this worker, and the worker keeps its own copy in the cache so it
+  // still knows after being stopped and restarted. null = not read yet.
+  let airplane = null;
+  const FLAG_CACHE = "zinenow-flags";
+  const flagReady = caches.open(FLAG_CACHE).then((c) => c.match("airplane")).then((r) => (r ? r.text() : "0")).then((v) => { airplane = v === "1"; }).catch(() => { airplane = false; });
+  async function setAirplane(on) {
+    airplane = on;
+    try { await (await caches.open(FLAG_CACHE)).put("airplane", new Response(on ? "1" : "0")); } catch (_) { /* kept for this run only */ }
+  }
+  async function outsideRequest(event, url) {
+    const { request } = event;
+    await flagReady;
+    if (airplane) {
+      const hit = request.method === "GET" ? await caches.match(request.url) : undefined;
+      return hit || new Response("Airplane Mode is on: this request to another website was not sent.", { status: 503, statusText: "Airplane Mode" });
+    }
+    if (request.method === "GET" && !request.headers.has("range") && isCdn(url)) return fromCdn(event, url);
+    return fetch(request);
+  }
+
   self.addEventListener("fetch", (event) => {
     const { request } = event;
-    if (request.method !== "GET" || request.headers.has("range")) return;
     const url = new URL(request.url);
+    // Another website: handled here while Airplane Mode is on (or not yet known); otherwise left as before.
+    if (!isSameOrigin(url) && (url.protocol === "http:" || url.protocol === "https:") && airplane !== false) {
+      event.respondWith(outsideRequest(event, url));
+      return;
+    }
+    if (request.method !== "GET" || request.headers.has("range")) return;
     if (isSameOrigin(url)) event.respondWith(networkFirst(event));
     else if (isCdn(url)) event.respondWith(fromCdn(event, url));
     // anything else: not intercepted
@@ -144,6 +170,7 @@ function startZineNowServiceWorker({ app, version, files, cdn = [] }) {
 
   self.addEventListener("message", (event) => {
     const data = event.data;
+    if (data && data.type === "zinenow-airplane") { event.waitUntil(setAirplane(Boolean(data.on))); return; }
     if (!data || data.type !== "zinenow-cache-urls" || !Array.isArray(data.urls)) return;
     event.waitUntil((async () => {
       const cache = await caches.open(CACHE);

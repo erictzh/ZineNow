@@ -1,6 +1,7 @@
 // The AI model's state for the Marquee panel: is it on this device, downloading it (with Cancel), deleting it.
 // The downloading itself is shared/js/ai/manager.js; nothing downloads until the user confirms in the dialog (ui/dialogs/AiModelDialog.jsx).
 
+import { airplaneNote } from "../../../../shared/js/airplane.js";
 import { aiSaved, bgPlan, bgSaved, deleteAi, deleteBg, downloadAi, downloadPlan } from "../../../../shared/js/ai/manager.js";
 
 const { useState, useEffect, useRef, useCallback } = React;
@@ -31,7 +32,7 @@ export function useAiModel(which = "fill", modelKey = "u2netp") {
       await refresh();
     } catch (e) {
       await refresh();
-      if (!(e && e.name === "AbortError")) set({ error: "The download didn't finish: " + (e && e.message ? e.message : e) });
+      if (!(e && e.name === "AbortError")) set({ error: airplaneNote() || "The download didn't finish: " + (e && e.message ? e.message : e) });
     } finally { abortRef.current = null; }
   }
   const cancel = () => { if (abortRef.current) abortRef.current.abort(); };
