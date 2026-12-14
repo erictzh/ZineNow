@@ -159,3 +159,5 @@
     font-size: 15px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
+[data-ze-input="touch"] .ze-line-end { width: 16px; height: 16px; }
+[data-ze-input="touch"] .ze-line-end::after { content: ""; position: absolute; inset: -12px; }
