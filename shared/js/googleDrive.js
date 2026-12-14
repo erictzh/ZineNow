@@ -15,7 +15,10 @@ export const DRIVE_FOLDER = "ZineNow";
 const API = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
-export function getClientId() { try { return localStorage.getItem(DRIVE_CLIENT_KEY) || ""; } catch (err) { return ""; } }
+// ZineNow's own client ID, built in so Drive is one button. A client ID is not a secret (it only works for the addresses listed with Google);
+// "Change client ID" in the Drive window still lets someone use their own.
+export const DEFAULT_CLIENT_ID = "725669428992-nm0v46ts5jvij8aeba6lfq8klkfb4d1h.apps.googleusercontent.com";
+export function getClientId() { try { return localStorage.getItem(DRIVE_CLIENT_KEY) || DEFAULT_CLIENT_ID; } catch (err) { return DEFAULT_CLIENT_ID; } }
 export function setClientId(id) { try { const v = String(id || "").trim(); if (v) localStorage.setItem(DRIVE_CLIENT_KEY, v); else localStorage.removeItem(DRIVE_CLIENT_KEY); } catch (err) { /* blocked storage */ } }
 // Where Google sends the person back to: the return page beside the app. This exact address must be listed in the client's redirect URIs.
 export function returnAddress(base = location.href) { return new URL("drive-return.html", base).href; }

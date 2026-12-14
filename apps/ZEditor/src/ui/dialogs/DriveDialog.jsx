@@ -53,10 +53,10 @@ export function DriveDialog({ mode, onClose, project, title }) {
               <p>Optional. Only the <strong>ZineNow</strong> folder on your Drive is used; ZEditor cannot see your other files. Nothing is sent to Google until you press a button here.</p>
               {editingId ? (
                 <>
-                  <p>Paste your own Google client ID once (it stays in this browser). Make it in Google Cloud: turn on the Drive API, then create an OAuth client of type <em>Web application</em> and add this as an allowed redirect address:</p>
+                  <p>Paste a Google client ID (it stays in this browser; leave it empty to use the built-in one). To make your own, in Google Cloud: turn on the Drive API, then create an OAuth client of type <em>Web application</em> and add this as an allowed redirect address:</p>
                   <p><code>{returnAddress()}</code></p>
                   <input type="text" className="ze-input" style={{ width: "100%" }} placeholder="1234-abcd.apps.googleusercontent.com" value={clientId} onChange={(e) => setId(e.target.value)} />
-                  <p><button type="button" className="ze-btn" disabled={busy || !clientId.trim()} onClick={connect}>{busy ? "Waiting for Google…" : "Sign in with Google"}</button></p>
+                  <p><button type="button" className="ze-btn" disabled={busy} onClick={connect}>{busy ? "Waiting for Google…" : "Sign in with Google"}</button></p>
                 </>
               ) : !isIn ? (
                 <p>
