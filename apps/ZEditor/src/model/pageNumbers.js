@@ -32,3 +32,7 @@ export function pageNumberSpec(settings, pageIdx, pageCount) {
   const [vertical, horizontal] = place.split("-");
   return { text, vertical, horizontal, size: settings.size, color: settings.color, marginIn: settings.marginIn };
 }
+
+// The distance from the page edge is stored in inches (`marginIn`, so older projects keep working) and shown in millimetres.
+export const marginInToMm = (inches) => Math.round(inches * 25.4 * 10) / 10;
+export const mmToMarginIn = (mm) => Math.max(0, Number(mm) || 0) / 25.4;

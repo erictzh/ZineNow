@@ -1,7 +1,7 @@
 // Page-number settings.
 
 import { ColorPickerButton } from "../controls/ColorPicker.jsx";
-import { PAGE_NUMBER_FORMATS, PAGE_NUMBER_POSITIONS } from "../../model/pageNumbers.js";
+import { PAGE_NUMBER_FORMATS, PAGE_NUMBER_POSITIONS, marginInToMm, mmToMarginIn } from "../../model/pageNumbers.js";
 import { SelectInput } from "../controls/inputs.jsx";
 import { NumberBox } from "../../../../../shared/js/NumberBox.jsx";
 
@@ -36,8 +36,8 @@ export function PageNumbersSettings({ settings, pageCount, onChange }) {
         <NumberBox className="ze-format-number" min="4" max="48" value={settings.size} onChange={(e) => onChange({ size: Math.min(48, whole(e.target.value, 10, 4)) })} />
       </label>
       <label className="ze-format-field">
-        <span className="ze-format-label">Distance from edge (in)</span>
-        <NumberBox className="ze-format-number" min="0" max="3" step="0.05" value={settings.marginIn} onChange={(e) => onChange({ marginIn: Math.max(0, Number(e.target.value) || 0) })} />
+        <span className="ze-format-label">Distance from edge (mm)</span>
+        <NumberBox className="ze-format-number" min="0" max="75" step="0.5" value={marginInToMm(settings.marginIn)} onChange={(e) => onChange({ marginIn: Math.min(3, mmToMarginIn(e.target.value)) })} />
       </label>
       <div className="ze-format-field">
         <span className="ze-format-label">Color</span>
