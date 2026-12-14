@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZineNow privacy</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 16px 3rem; color: #1c1c1e; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { color: #e8e8ea; background: #1b1b1d; } a { color: #8ab4ff; } }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+</style>
+</head>
+<body>
+<h1>ZineNow privacy</h1>
+<p>Last updated: 14 December 2026.</p>
+
+<p>ZineNow (ZEditor, Zine Arranger, Markdown to PDF and the other apps on this site) runs entirely in your browser. There is no ZineNow server, no account, no analytics and no advertising. The people who make ZineNow never receive your documents, pictures, text or spreadsheets.</p>
+
+<h2>Your work stays on your device</h2>
+<p>Projects, images, spreadsheets and exports are processed on your own device. Automatic backups and settings are kept in your browser's own storage on that device. You can see and delete downloaded files in ZEditor under Project &rarr; Downloaded files&hellip;</p>
+
+<h2>Google Drive (optional)</h2>
+<p>ZEditor can open and save projects in your Google Drive, but only when you press <em>Open from Google Drive</em> or <em>Save to Google Drive</em>. Nothing is sent to Google before that.</p>
+<ul>
+  <li><strong>Permission asked:</strong> only <code>drive.file</code>, the narrow one. ZEditor can see and change only the files it created itself, which live in a folder called <em>ZineNow</em>. It cannot see the rest of your Drive.</li>
+  <li><strong>Where data goes:</strong> directly between your browser and Google. It does not pass through any ZineNow server, because there is none.</li>
+  <li><strong>Sign-in token:</strong> held in the page's memory only, for about an hour. It is not stored and is gone when you close or reload the tab.</li>
+  <li><strong>What we keep:</strong> nothing. We never receive your Google account details or your files.</li>
+  <li><strong>Stop at any time:</strong> remove ZineNow at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. You can delete the <em>ZineNow</em> folder from your Drive yourself.</li>
+</ul>
+<p>ZineNow's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements. The data is used only to open and save your projects at your request: it is not sold, not used for advertising, not shared, and not read by people.</p>
+
+<h2>Other websites the apps may contact</h2>
+<p>Loading the apps and some optional features does contact other hosts, and those hosts see the usual technical details of a request (your IP address and browser type), as with any website:</p>
+<ul>
+  <li>this site's host (GitHub Pages) when you open the apps;</li>
+  <li>public code libraries (cdn.jsdelivr.net, unpkg.com) the apps load;</li>
+  <li>huggingface.co, when you choose to download an AI model;</li>
+  <li>Google, only when you use Google Drive as described above.</li>
+</ul>
+<p>Your documents are not part of any of these requests. <strong>Airplane Mode</strong> (the gear menu) blocks all requests to other websites while it is on.</p>
+
+<h2>Children, changes, contact</h2>
+<p>ZineNow collects no personal information, from children or anyone else. If this page changes, the date above changes. Questions: open an issue at <a href="https://github.com/erictzh/ZineNow/issues">github.com/erictzh/ZineNow/issues</a>.</p>
+
+<p><a href="./">Back to ZineNow</a></p>
+</body>
+</html>
