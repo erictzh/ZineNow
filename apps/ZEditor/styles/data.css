@@ -114,3 +114,6 @@
 .ze-data-chip.is-used { border-color: var(--ui-accent-text, var(--ui-accent)); color: var(--ui-accent-text, var(--ui-accent)); }
 .ze-dp-ok { margin: 4px 0; color: #5cc28a; font-size: 12px; }
 .ze-dp-make { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ze-dp-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.ze-dp-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ui-fg-muted); }
+.ze-dp-fields input { width: 100%; box-sizing: border-box; }
