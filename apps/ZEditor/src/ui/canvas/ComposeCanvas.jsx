@@ -3,7 +3,7 @@
 import { MAIN_SCALE } from "../../constants.js";
 import { withGroupMates } from "../../model/annotations.js";
 import { clipBaseIndex, isClipped } from "../../model/clipping.js";
-import { blendOf } from "../../model/controls.js";
+import { angleOf, blendOf } from "../../model/controls.js";
 import { dragBox } from "../../model/geometry.js";
 import { DEFAULT_RECT_SIZE } from "../../model/rect.js";
 import { constrainTo45, snapToGuides } from "../../model/rulers.js";
@@ -406,9 +406,21 @@ export function ComposeCanvas({
 
   // The shared press on any item: select it, then drag to move the
   // whole selection. `onPlainClick` runs if the press never became a drag.
+  const pressCountRef = useRef({ id: null, time: 0, x: 0, y: 0, n: 0 });
   function pressAnnotation(e, ann, onPlainClick) {
     e.preventDefault();
     e.stopPropagation();
+    // Three quick presses on a picture open its crop (as the C key does); Enter, or C again, applies it. Counted here by time and place, not by the
+    // browser's click count, which a touch screen does not give. A turned picture can't be cropped.
+    const now = Date.now(), last = pressCountRef.current;
+    const again = last.id === ann.id && now - last.time < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 10;
+    pressCountRef.current = { id: ann.id, time: now, x: e.clientX, y: e.clientY, n: again ? last.n + 1 : 1 };
+    if (ann.type === "image" && pressCountRef.current.n >= 3 && tool === "select" && croppingAnnId !== ann.id && !angleOf(ann) && !ann.locked) {
+      pressCountRef.current = { id: null, time: 0, x: 0, y: 0, n: 0 };
+      onSelectAnnotation(ann.id, false, true); // just this picture, even if it is in a group
+      onToggleCrop(ann.id);
+      return;
+    }
     // A layer picked in the Layers panel keeps priority: pressing where it lies, under another layer, works
     // on it (drags it) instead of selecting the one on top. Ctrl/Cmd + press picks the top layer as usual.
     if (priorityAnnId !== null && ann.id !== priorityAnnId && !e.ctrlKey && !e.metaKey) {
