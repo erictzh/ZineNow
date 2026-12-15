@@ -89,3 +89,11 @@ A **data template** is a design someone else can fill with their own spreadsheet
 `gridCopies` lays out the grid of copies (`makeGrid` in the hook measures the block with `annotationBounds`; mm to pixels is mm / 25.4 x 72 x 1.1).
 
 `state/useDataMerge.js` keeps the parsed rows, the order and the preview row. Made pages carry `mergedFrom` (the designed page's key) and `mergeRow`; that is how a re-merge finds the pages to replace. The preview is only drawn (`ComposeCanvas` `mergeRecord`); the page's own text is never changed by it.
+
+## Only photos, no spreadsheet
+
+If you just have a folder of pictures, press **Use a folder of photos…** on the Data panel's first screen (or **Make one row per photo** under Advanced → Pictures once photos are chosen). Each photo becomes one row, in file-name order (numbers count as numbers, so `img2` comes before `img10`). The messy names don't matter: you never type them anywhere.
+
+Then design one card with a picture on it, select the picture and choose `photo` under **Advanced → Pictures → Selected picture shows the photo named in**. Photos are cropped to fill the picture box. With a sheet of cards (for example 12 or 20 to a page), 72 photos make 6 or 4 pages; the last page is only partly filled.
+
+This replaces a connected spreadsheet. Photos are shrunk to 1600 px and kept inside the project.
