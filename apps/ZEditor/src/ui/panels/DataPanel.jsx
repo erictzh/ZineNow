@@ -53,7 +53,8 @@ export function DataPanel({ merge, view, hasPage }) {
     if (v === "sheet") merge.chooseSheet("name-card");
   }
   const [fileOpen, setFileOpen] = useState(false);
-  const [step, setStep] = useState(0); // 0..3: Data, Layout, Link, Make
+  const [step, setStepNow] = useState(0); // 0..3: Data, Layout, Link, Make
+  const setStep = (n) => { setStepNow(n); if (merge.message) merge.setMessage(""); }; // a note from the last action does not follow you to another step
   const [goal, setGoalState] = useState(rememberedPlace.goal);
   const [info, setInfo] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -295,7 +296,7 @@ export function DataPanel({ merge, view, hasPage }) {
                   <Tile icon="flow" label="Flow" on={placement === "flow"} disabled={!hasPage} onClick={() => setPlacement("flow")} />
                   <Tile icon="cards" label="Cards" on={placement === "sheet"} disabled={!hasPage} onClick={() => setPlacement("sheet")} />
                 </TileGrid>
-                <p className="ze-data-help">{placement === "hand" ? "One record per page, or place the data blocks by hand." : placement === "flow" ? "The blocks stack down the page (directory, list)." : "Several cards or labels on each sheet."}</p>
+                <p className="ze-data-help">{placement === "hand" ? "One record per page, or place copies of a data block by hand: each takes the next record." : placement === "flow" ? "The data blocks stack down the page, with a new page when one does not fit (directory, list)." : "Several cards or labels on each sheet."}</p>
                 {placement === "sheet" && (
                   <>
                     <Sub>Sheet</Sub>
@@ -341,7 +342,7 @@ export function DataPanel({ merge, view, hasPage }) {
                     )}
                   </>
                 )}
-                {placement !== "sheet" && <p className="ze-data-help">Design one data block (for example a name and a phone number), select its items and press <strong>Make data block</strong>. Place as many copies on the page as you like by hand: each takes the next record. Or choose <strong>Flow</strong> and the app stacks them down the page for you.</p>}
+                {placement !== "sheet" && <p className="ze-data-help">Design one data block, select its items and press <strong>Make data block</strong>.</p>}
                 {placement !== "sheet" && (
                   <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
                     {merge.selected.isBlock ? "Not a data block" : "Make data block"}
