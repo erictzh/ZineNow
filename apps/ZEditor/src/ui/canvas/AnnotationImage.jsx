@@ -187,9 +187,7 @@ export function AnnotationImage({ ann, tool, isSelected, showHandles, isCropping
       style={boxOuterStyle(ann)}
       onMouseDown={(e) => {
         if (tool !== "select") return;
-        onPress(e, ann);
-        // Triple-click opens the crop (as the C key does); a turned picture can't be cropped. Enter, or C again, applies it.
-        if (e.detail >= 3 && !isCropping && !angleOf(ann)) onToggleCrop(ann.id);
+        onPress(e, ann); // (three quick presses open the crop: counted in ComposeCanvas's pressAnnotation)
       }}
     >
       {/* Shadow sits on this wrapper, outside the edge clip so the clip
