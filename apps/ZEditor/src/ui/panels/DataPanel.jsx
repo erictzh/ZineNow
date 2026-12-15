@@ -34,7 +34,7 @@ function Sec({ id, title, open: defaultOpen, children }) {
 let rememberedPlace = { position: null, size: null };
 
 export function DataPanel({ merge, view, hasPage }) {
-  const fileRef = useRef(null), photoRef = useRef(null), photoFilesRef = useRef(null);
+  const fileRef = useRef(null), photoRef = useRef(null), photoFilesRef = useRef(null), startPhotoRef = useRef(null);
   // How the data blocks are placed: by hand, flowing down the page, or on a ready-made sheet.
   const tp = merge.templatePage;
   const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
@@ -196,6 +196,9 @@ export function DataPanel({ merge, view, hasPage }) {
             <p className="ze-data-help">Fill pages from a spreadsheet: one page for each row. Choose a CSV or Excel (.xlsx) file whose first row holds the column names. It stays on your device and its rows are saved inside this project.</p>
             <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onFile} />
             <button type="button" className="ze-btn ze-data-wide" onClick={() => fileRef.current && fileRef.current.click()}>Choose spreadsheet…</button>
+            <input ref={startPhotoRef} type="file" accept="image/*" multiple webkitdirectory="" directory="" hidden onChange={(e) => { const files = [...(e.target.files || [])]; e.target.value = ""; if (files.length) merge.startFromPhotos(files); }} />
+            <p className="ze-data-help">No spreadsheet? Just have a folder of pictures, one per card or page?</p>
+            <button type="button" className="ze-btn ze-data-wide" onClick={() => startPhotoRef.current && startPhotoRef.current.click()}>Use a folder of photos…</button>
             {workbook && (
               <div className="ze-data-calc-form">
                 <p className="ze-data-help"><strong>{workbook.file}</strong> has {workbook.sheets.length} sheets. Which one holds your rows?</p>
@@ -404,6 +407,12 @@ export function DataPanel({ merge, view, hasPage }) {
                 <button type="button" className="ze-data-link" onClick={() => photoFilesRef.current && photoFilesRef.current.click()}>Or choose photo files</button>
                 <p className="ze-data-help">{view.dataPhotos.length === 0 ? "No photos chosen yet." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px)."}
                   {view.dataPhotos.length > 0 && <>{" "}<button type="button" className="ze-data-link" onClick={() => view.setDataPhotos([])}>Remove all</button></>}</p>
+                {view.dataPhotos.length > 0 && (
+                  <>
+                    <button type="button" className="ze-btn ze-data-wide" onClick={merge.rowsFromPhotos}>Make one row per photo</button>
+                    <p className="ze-data-help">No spreadsheet needed: each photo becomes one card, in file-name order. Replaces a connected file.</p>
+                  </>
+                )}
                 {merge.selected.isPicture && !merge.selected.isQr && (
                   <label className="ze-data-row">Selected picture shows the photo named in{" "}
                     <select value={merge.selected.picField} onChange={(e) => merge.setPicField(e.target.value)}>

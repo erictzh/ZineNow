@@ -28,6 +28,7 @@ import { bleedPt } from "../model/bleed.js";
 import { makeBlankThumb } from "../render/pageRender.js";
 import { translatedAnnotation } from "../model/annotations.js";
 import { selectRecords, sortRecords } from "../model/dataMerge/records.js";
+import { PHOTO_COLUMN, photoRowsCsv } from "../model/dataMerge/photoRows.js";
 
 import { MAIN_SCALE } from "../constants.js";
 const { useDeferredValue, useEffect, useMemo, useRef, useState } = React;
@@ -415,6 +416,22 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     view.setDataPhotos([...kept, ...added]);
     setMessage(added.length + (added.length === 1 ? " photo" : " photos") + " added.");
   }
+  // No spreadsheet: one row per kept photo, in file-name order, and the selected pictures (if any) show them. Replaces a connected file.
+  function rowsFromPhotos() {
+    if (!view.dataPhotos.length) { setMessage("Choose the photos first."); return; }
+    if (!connect("Photos", photoRowsCsv(view.dataPhotos))) return;
+    if (selectedIds.length) edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" && a.qrText === undefined ? { ...a, picField: PHOTO_COLUMN } : a)));
+    setMessage(view.dataPhotos.length + " rows made, one per photo, in file-name order. Select a picture on the card and choose “" + PHOTO_COLUMN + "” below.");
+  }
+  // The start screen's "use only photos": keep the chosen photos and make the rows from them in one go.
+  async function startFromPhotos(files) {
+    setMessage("Reading photos…");
+    const added = await readPhotos(files);
+    if (!added.length) { setMessage("No pictures found there (JPEG, PNG, WebP or GIF)."); return; }
+    view.setDataPhotos(added);
+    if (!connect("Photos", photoRowsCsv(added))) return;
+    setMessage(added.length + " rows made, one per photo, in file-name order. Select a picture on the card, then choose “" + PHOTO_COLUMN + "” under Advanced → Pictures.");
+  }
   function setPicField(column) {
     edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, picField: column || undefined, qrText: column ? undefined : a.qrText } : a)));
   }
@@ -576,7 +593,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, rowsFromPhotos, startFromPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };

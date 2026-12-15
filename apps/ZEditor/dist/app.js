@@ -16660,8 +16660,8 @@ ${parts2.join("\n")}</g>`);
       byName2.set(base(photo.name), photo);
       if (!byStem.has(stem(photo.name))) byStem.set(stem(photo.name), photo);
     }
-    return (cell2) => {
-      const name = base(cell2);
+    return (cell3) => {
+      const name = base(cell3);
       if (!name) return null;
       return byName2.get(name) || (/\.[^.]+$/.test(name) ? null : byStem.get(name)) || null;
     };
@@ -16689,10 +16689,10 @@ ${parts2.join("\n")}</g>`);
       const notFound = [];
       for (const r of records) {
         const key = columnFor(r, column) || column;
-        const cell2 = String(r[key] === void 0 ? "" : r[key]).trim();
-        if (!cell2) empty++;
-        else if (!find || !find(cell2)) {
-          if (!notFound.includes(cell2)) notFound.push(cell2);
+        const cell3 = String(r[key] === void 0 ? "" : r[key]).trim();
+        if (!cell3) empty++;
+        else if (!find || !find(cell3)) {
+          if (!notFound.includes(cell3)) notFound.push(cell3);
         }
       }
       return { column, empty, notFound };
@@ -25975,10 +25975,10 @@ ${parts2.join("\n")}</g>`);
   }
   function splitRows(text, delimiter) {
     const rows = [];
-    let row = [], cell2 = "", i = 0, quoted = false, wasQuoted = false;
+    let row = [], cell3 = "", i = 0, quoted = false, wasQuoted = false;
     const endCell = () => {
-      row.push(cell2);
-      cell2 = "";
+      row.push(cell3);
+      cell3 = "";
       wasQuoted = false;
     };
     const endRow = () => {
@@ -25991,7 +25991,7 @@ ${parts2.join("\n")}</g>`);
       if (quoted) {
         if (ch === '"') {
           if (text[i + 1] === '"') {
-            cell2 += '"';
+            cell3 += '"';
             i += 2;
             continue;
           }
@@ -25999,11 +25999,11 @@ ${parts2.join("\n")}</g>`);
           i++;
           continue;
         }
-        cell2 += ch;
+        cell3 += ch;
         i++;
         continue;
       }
-      if (ch === '"' && cell2 === "" && !wasQuoted) {
+      if (ch === '"' && cell3 === "" && !wasQuoted) {
         quoted = true;
         wasQuoted = true;
         i++;
@@ -26024,10 +26024,10 @@ ${parts2.join("\n")}</g>`);
         i++;
         continue;
       }
-      cell2 += ch;
+      cell3 += ch;
       i++;
     }
-    if (cell2 !== "" || row.length > 0 || wasQuoted) endRow();
+    if (cell3 !== "" || row.length > 0 || wasQuoted) endRow();
     return rows;
   }
   function cleanHeaders(raw) {
@@ -26403,32 +26403,32 @@ ${parts2.join("\n")}</g>`);
 
   // apps/ZEditor/src/model/dataMerge/sheet.js
   var sheetCellOf = (annotations) => (annotations || []).find((a) => a.sheetCell && a.type === "rect") || null;
-  var centerInside = (a, cell2) => {
+  var centerInside = (a, cell3) => {
     const w = a.width || 0, h = a.height || 0;
     const cx = a.x + w / 2, cy = a.y + h / 2;
-    return cx >= cell2.x && cx <= cell2.x + cell2.width && cy >= cell2.y && cy <= cell2.y + cell2.height;
+    return cx >= cell3.x && cx <= cell3.x + cell3.width && cy >= cell3.y && cy <= cell3.y + cell3.height;
   };
   function splitSheet(annotations) {
-    const cell2 = sheetCellOf(annotations);
-    if (!cell2) return { cell: null, card: [], others: annotations || [] };
+    const cell3 = sheetCellOf(annotations);
+    if (!cell3) return { cell: null, card: [], others: annotations || [] };
     const card = [], others = [];
     for (const a of annotations) {
-      if (a === cell2) continue;
-      (centerInside(a, cell2) ? card : others).push(a);
+      if (a === cell3) continue;
+      (centerInside(a, cell3) ? card : others).push(a);
     }
-    return { cell: cell2, card, others };
+    return { cell: cell3, card, others };
   }
   var moved = (a, dx, dy) => {
     if (a.type === "stroke") return { ...a, points: a.points.map(([px, py]) => [px + dx, py + dy]) };
     return { ...a, x: a.x + dx, y: a.y + dy };
   };
   function moveFrameWithCard(annotations, x, y) {
-    const { cell: cell2, card } = splitSheet(annotations);
-    if (!cell2) return annotations;
-    const dx = x - cell2.x, dy = y - cell2.y;
+    const { cell: cell3, card } = splitSheet(annotations);
+    if (!cell3) return annotations;
+    const dx = x - cell3.x, dy = y - cell3.y;
     if (!dx && !dy) return annotations;
     const inCard = new Set(card);
-    return annotations.map((a) => a === cell2 ? { ...a, x, y } : inCard.has(a) ? moved(a, dx, dy) : a);
+    return annotations.map((a) => a === cell3 ? { ...a, x, y } : inCard.has(a) ? moved(a, dx, dy) : a);
   }
   var MIN_MARGIN_MM = 6;
   function sheetLayout(preset, gapMm, pageMm) {
@@ -26449,12 +26449,12 @@ ${parts2.join("\n")}</g>`);
     for (let row = 0; row < layout.rows; row++) for (let col = 0; col < layout.cols; col++) out.push({ dx: col * layout.pitchX * k, dy: row * layout.pitchY * k });
     return out;
   }
-  function cutMarkRects(layout, originMm, cell2, pageMm, { length = 3, offset = 1.5, thickness = 0.25 } = {}) {
+  function cutMarkRects(layout, originMm, cell3, pageMm, { length = 3, offset = 1.5, thickness = 0.25 } = {}) {
     const left = originMm.x, top = originMm.y;
-    const right = left + (layout.cols - 1) * layout.pitchX + cell2.w, bottom = top + (layout.rows - 1) * layout.pitchY + cell2.h;
+    const right = left + (layout.cols - 1) * layout.pitchX + cell3.w, bottom = top + (layout.rows - 1) * layout.pitchY + cell3.h;
     const xs = [], ys = [];
-    for (let c = 0; c < layout.cols; c++) for (const x of [left + c * layout.pitchX, left + c * layout.pitchX + cell2.w]) if (!xs.some((v) => Math.abs(v - x) < 0.01)) xs.push(x);
-    for (let r = 0; r < layout.rows; r++) for (const y of [top + r * layout.pitchY, top + r * layout.pitchY + cell2.h]) if (!ys.some((v) => Math.abs(v - y) < 0.01)) ys.push(y);
+    for (let c = 0; c < layout.cols; c++) for (const x of [left + c * layout.pitchX, left + c * layout.pitchX + cell3.w]) if (!xs.some((v) => Math.abs(v - x) < 0.01)) xs.push(x);
+    for (let r = 0; r < layout.rows; r++) for (const y of [top + r * layout.pitchY, top + r * layout.pitchY + cell3.h]) if (!ys.some((v) => Math.abs(v - y) < 0.01)) ys.push(y);
     const out = [];
     const inPage = (r) => r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= pageMm.w + 0.01 && r.y + r.h <= pageMm.h + 0.01;
     for (const x of xs) for (const r of [{ x: x - thickness / 2, y: top - offset - length, w: thickness, h: length }, { x: x - thickness / 2, y: bottom + offset, w: thickness, h: length }]) if (inPage(r)) out.push(r);
@@ -26462,14 +26462,14 @@ ${parts2.join("\n")}</g>`);
     return out;
   }
   function mergeSheetPage(annotations, plan, { offsets, marks, drawOutline, newId: newId2, newGroupId, lang, repeatOthers, findPhoto, makeQr } = {}) {
-    const { cell: cell2, card, others } = splitSheet(annotations);
+    const { cell: cell3, card, others } = splitSheet(annotations);
     const vars = { ...plan.groupRecord, "page in group": String(plan.pageInGroup), "pages in group": String(plan.pagesInGroup), "records in group": String(plan.recordsInGroup) };
     const missing = [], out = [];
     const place2 = () => {
       plan.slotRecords.forEach((record, k) => {
         if (!record) return;
         const { dx, dy } = offsets[k] || { dx: 0, dy: 0 };
-        const items = drawOutline ? [{ ...cell2, sheetCell: void 0, id: cell2.id }] : [];
+        const items = drawOutline ? [{ ...cell3, sheetCell: void 0, id: cell3.id }] : [];
         for (const a of card) {
           const filled = fillItem(a, record, { lang, findPhoto, makeQr });
           for (const f of filled.missing) if (!missing.includes(f)) missing.push(f);
@@ -26478,10 +26478,10 @@ ${parts2.join("\n")}</g>`);
         out.push(...remapItems(items.map((a) => moved(a, dx, dy)), newId2, newGroupId));
       });
     };
-    const firstCardIndex = annotations.findIndex((a) => a === cell2 || card.includes(a));
+    const firstCardIndex = annotations.findIndex((a) => a === cell3 || card.includes(a));
     let placed = false;
     annotations.forEach((a, i) => {
-      if (a === cell2 || card.includes(a)) {
+      if (a === cell3 || card.includes(a)) {
         if (!placed && i >= firstCardIndex) {
           placed = true;
           place2();
@@ -26514,6 +26514,17 @@ ${parts2.join("\n")}</g>`);
   }
   function sheetMarkItems(rects, k, shift = 0) {
     return rects.map((r, i) => ({ id: i + 1, type: "rect", fillType: "solid", fillColor: "#000000", fillAlpha: 100, name: "Cut mark", x: r.x * k + shift, y: r.y * k + shift, width: Math.max(1, r.w * k), height: Math.max(1, r.h * k) }));
+  }
+
+  // apps/ZEditor/src/model/dataMerge/photoRows.js
+  var PHOTO_COLUMN = "photo";
+  var collator2 = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
+  function photoNamesInOrder(photos) {
+    return (photos || []).map((p) => p.name).sort((a, b) => collator2.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0));
+  }
+  var cell2 = (t) => /[",\r\n]/.test(t) || /^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  function photoRowsCsv(photos) {
+    return [PHOTO_COLUMN, ...photoNamesInOrder(photos).map(cell2)].join("\n");
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
@@ -26912,6 +26923,26 @@ ${parts2.join("\n")}</g>`);
       view.setDataPhotos([...kept, ...added]);
       setMessage(added.length + (added.length === 1 ? " photo" : " photos") + " added.");
     }
+    function rowsFromPhotos() {
+      if (!view.dataPhotos.length) {
+        setMessage("Choose the photos first.");
+        return;
+      }
+      if (!connect("Photos", photoRowsCsv(view.dataPhotos))) return;
+      if (selectedIds.length) edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => selectedIds.includes(a.id) && a.type === "image" && a.qrText === void 0 ? { ...a, picField: PHOTO_COLUMN } : a));
+      setMessage(view.dataPhotos.length + " rows made, one per photo, in file-name order. Select a picture on the card and choose “" + PHOTO_COLUMN + "” below.");
+    }
+    async function startFromPhotos(files) {
+      setMessage("Reading photos…");
+      const added = await readPhotos(files);
+      if (!added.length) {
+        setMessage("No pictures found there (JPEG, PNG, WebP or GIF).");
+        return;
+      }
+      view.setDataPhotos(added);
+      if (!connect("Photos", photoRowsCsv(added))) return;
+      setMessage(added.length + " rows made, one per photo, in file-name order. Select a picture on the card, then choose “" + PHOTO_COLUMN + "” under Advanced → Pictures.");
+    }
     function setPicField(column) {
       edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => selectedIds.includes(a.id) && a.type === "image" ? { ...a, picField: column || void 0, qrText: column ? void 0 : a.qrText } : a));
     }
@@ -27040,12 +27071,12 @@ ${parts2.join("\n")}</g>`);
       const k = 72 / 25.4 * MAIN_SCALE;
       const bleed = bleedPt(templatePage) * MAIN_SCALE;
       const next = resizedPage(templatePage, size.w, size.h);
-      const cell2 = { x: preset.origin.x * k + bleed, y: preset.origin.y * k + bleed, width: preset.cell.w * k, height: preset.cell.h * k };
+      const cell3 = { x: preset.origin.x * k + bleed, y: preset.origin.y * k + bleed, width: preset.cell.w * k, height: preset.cell.h * k };
       const newId2 = nextAnnIdRef.current++;
       setPages((prev) => prev.map((p) => {
         if (p.key !== templatePage.key) return p;
         const anns = p.annotations || [];
-        const frame = { type: "rect", fillType: "solid", fillColor: "#ffffff", fillAlpha: 0, stroke: true, strokes: [{ color: "#8a8f98", thickness: 1, position: "inside" }], name: "Card frame", sheetCell: true, ...cell2 };
+        const frame = { type: "rect", fillType: "solid", fillColor: "#ffffff", fillAlpha: 0, stroke: true, strokes: [{ color: "#8a8f98", thickness: 1, position: "inside" }], name: "Card frame", sheetCell: true, ...cell3 };
         const has = anns.some((a) => a.sheetCell);
         return {
           ...p,
@@ -27053,7 +27084,7 @@ ${parts2.join("\n")}</g>`);
           height: next.height,
           dataSheet: key,
           dataUrl: makeBlankThumb(next.width, next.height, p.rotation),
-          annotations: has ? moveFrameWithCard(anns, cell2.x, cell2.y).map((a) => a.sheetCell ? { ...a, width: cell2.width, height: cell2.height } : a) : [...anns, { ...frame, id: newId2 }]
+          annotations: has ? moveFrameWithCard(anns, cell3.x, cell3.y).map((a) => a.sheetCell ? { ...a, width: cell3.width, height: cell3.height } : a) : [...anns, { ...frame, id: newId2 }]
         };
       }));
       setMessage("The page is now " + size.w + " × " + size.h + " mm. Design one card inside the dashed frame; every cell of the sheet gets a copy with the next row.");
@@ -27126,6 +27157,8 @@ ${parts2.join("\n")}</g>`);
       startPart,
       setStartPart,
       addPhotos,
+      rowsFromPhotos,
+      startFromPhotos,
       setPicField,
       setQrText,
       setFlowText,
@@ -27473,7 +27506,7 @@ ${parts2.join("\n")}</g>`);
   }
   var rememberedPlace = { position: null, size: null };
   function DataPanel({ merge, view, hasPage }) {
-    const fileRef = useRef36(null), photoRef = useRef36(null), photoFilesRef = useRef36(null);
+    const fileRef = useRef36(null), photoRef = useRef36(null), photoFilesRef = useRef36(null), startPhotoRef = useRef36(null);
     const tp = merge.templatePage;
     const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
     function setPlacement(v) {
@@ -27616,7 +27649,11 @@ ${parts2.join("\n")}</g>`);
       },
       /* @__PURE__ */ React.createElement("div", { className: "ze-format-panel-head ze-layers-head", ref: headRef, onMouseDown: startDrag }, /* @__PURE__ */ React.createElement("span", null, "Data"), /* @__PURE__ */ React.createElement("span", { className: "ze-layers-head-actions", onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-guides-settings-btn", title: "Minimize to the bottom right", "aria-label": "Minimize the Data panel", onMouseDown: (e) => e.stopPropagation(), onClick: () => view.setDataMinimized(true) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M5 10h10" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-guides-settings-btn", title: "Close (remembers its place and size)", "aria-label": "Close the Data panel", onMouseDown: (e) => e.stopPropagation(), onClick: () => view.setDataPanelOpen(false) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M5 5l10 10M15 5L5 15" }))))),
       parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-pinned" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-file ze-data-file-btn", "aria-expanded": fileOpen, title: view.dataSource.name, onClick: () => setFileOpen(!fileOpen) }, /* @__PURE__ */ React.createElement("strong", null, view.dataSource.name), /* @__PURE__ */ React.createElement("span", null, count, " ", count === 1 ? "row" : "rows", " ", fileOpen ? "▾" : "▸")), fileOpen && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: merge.disconnect }, "Remove this data"), /* @__PURE__ */ React.createElement("div", { className: "ze-data-stepper" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", "aria-label": "Previous row", disabled: merge.recordNo <= 0, onClick: () => merge.setRecordNo(merge.recordNo - 1) }, "◀"), /* @__PURE__ */ React.createElement("span", null, "row ", merge.recordNo + 1, " of ", count), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", "aria-label": "Next row", disabled: merge.recordNo >= count - 1, onClick: () => merge.setRecordNo(merge.recordNo + 1) }, "▶")), /* @__PURE__ */ React.createElement("div", { className: "ze-data-tabs", role: "tablist" }, [["preview", "Preview"], ["basic", "Basic"], ["advanced", "Advanced"]].map(([k, label]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", role: "tab", "aria-selected": tab === k, className: "ze-data-tab" + (tab === k ? " is-active" : ""), onClick: () => chooseTab(k) }, label)))),
-      /* @__PURE__ */ React.createElement("div", { className: "ze-data-body" }, !parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-section" }, view.dataTemplateColumns.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, "This template needs a CSV with these columns:"), " ", view.dataTemplateColumns.join(", "), "."), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, "New to mail merge?"), " You design one page, put the words that change in it, and ZEditor makes a copy for every row of your spreadsheet."), /* @__PURE__ */ React.createElement("ol", { className: "ze-data-help ze-data-steps" }, /* @__PURE__ */ React.createElement("li", null, "Choose your spreadsheet (a CSV or Excel .xlsx file) below."), /* @__PURE__ */ React.createElement("li", null, "Click a column name to put it in a text box on your page, for example the name."), /* @__PURE__ */ React.createElement("li", null, "Step through the rows to preview, then press ", /* @__PURE__ */ React.createElement("strong", null, "Make pages"), ".")), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Fill pages from a spreadsheet: one page for each row. Choose a CSV or Excel (.xlsx) file whose first row holds the column names. It stays on your device and its rows are saved inside this project."), /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: ".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", hidden: true, onChange: onFile }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => fileRef.current && fileRef.current.click() }, "Choose spreadsheet…"), workbook && /* @__PURE__ */ React.createElement("div", { className: "ze-data-calc-form" }, /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, workbook.file), " has ", workbook.sheets.length, " sheets. Which one holds your rows?"), /* @__PURE__ */ React.createElement("select", { value: workbook.pick, onChange: (e) => setWorkbook({ ...workbook, pick: Number(e.target.value) }) }, workbook.sheets.map((sh, i) => /* @__PURE__ */ React.createElement("option", { key: sh.name, value: i }, sh.name, " (", sh.rows, " ", sh.rows === 1 ? "row" : "rows", ")"))), /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", onClick: () => {
+      /* @__PURE__ */ React.createElement("div", { className: "ze-data-body" }, !parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-section" }, view.dataTemplateColumns.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, "This template needs a CSV with these columns:"), " ", view.dataTemplateColumns.join(", "), "."), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, "New to mail merge?"), " You design one page, put the words that change in it, and ZEditor makes a copy for every row of your spreadsheet."), /* @__PURE__ */ React.createElement("ol", { className: "ze-data-help ze-data-steps" }, /* @__PURE__ */ React.createElement("li", null, "Choose your spreadsheet (a CSV or Excel .xlsx file) below."), /* @__PURE__ */ React.createElement("li", null, "Click a column name to put it in a text box on your page, for example the name."), /* @__PURE__ */ React.createElement("li", null, "Step through the rows to preview, then press ", /* @__PURE__ */ React.createElement("strong", null, "Make pages"), ".")), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Fill pages from a spreadsheet: one page for each row. Choose a CSV or Excel (.xlsx) file whose first row holds the column names. It stays on your device and its rows are saved inside this project."), /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: ".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", hidden: true, onChange: onFile }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => fileRef.current && fileRef.current.click() }, "Choose spreadsheet…"), /* @__PURE__ */ React.createElement("input", { ref: startPhotoRef, type: "file", accept: "image/*", multiple: true, webkitdirectory: "", directory: "", hidden: true, onChange: (e) => {
+        const files = [...e.target.files || []];
+        e.target.value = "";
+        if (files.length) merge.startFromPhotos(files);
+      } }), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "No spreadsheet? Just have a folder of pictures, one per card or page?"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => startPhotoRef.current && startPhotoRef.current.click() }, "Use a folder of photos…"), workbook && /* @__PURE__ */ React.createElement("div", { className: "ze-data-calc-form" }, /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, /* @__PURE__ */ React.createElement("strong", null, workbook.file), " has ", workbook.sheets.length, " sheets. Which one holds your rows?"), /* @__PURE__ */ React.createElement("select", { value: workbook.pick, onChange: (e) => setWorkbook({ ...workbook, pick: Number(e.target.value) }) }, workbook.sheets.map((sh, i) => /* @__PURE__ */ React.createElement("option", { key: sh.name, value: i }, sh.name, " (", sh.rows, " ", sh.rows === 1 ? "row" : "rows", ")"))), /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary", onClick: () => {
         const sh = workbook.sheets[workbook.pick];
         if (merge.connect(workbook.file + " – " + sh.name, sh.csv)) setWorkbook(null);
       } }, "Use this sheet"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => setWorkbook(null) }, "Cancel"))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => setPasting(!pasting) }, pasting ? "Hide" : "Or paste the rows here"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => merge.connect(SAMPLE_NAME, SAMPLE_CSV) }, "Or try it with sample data (32 made-up rows)"), pasting && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("textarea", { className: "ze-data-paste", rows: 6, placeholder: "name,city\nAna,Penang\nBen,Ipoh", value: pasted, onChange: (e) => setPasted(e.target.value) }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", disabled: !pasted.trim(), onClick: () => {
@@ -27644,7 +27681,7 @@ ${parts2.join("\n")}</g>`);
         const files = [...e.target.files || []];
         e.target.value = "";
         if (files.length) merge.addPhotos(files);
-      } }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => photoRef.current && photoRef.current.click() }, "Choose photo folder…"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => photoFilesRef.current && photoFilesRef.current.click() }, "Or choose photo files"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, view.dataPhotos.length === 0 ? "No photos chosen yet." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px).", view.dataPhotos.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => view.setDataPhotos([]) }, "Remove all"))), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Selected picture shows the photo named in", " ", /* @__PURE__ */ React.createElement("select", { value: merge.selected.picField, onChange: (e) => merge.setPicField(e.target.value) }, merge.selected.picField === "\0" && /* @__PURE__ */ React.createElement("option", { value: "\0" }, "Mixed"), /* @__PURE__ */ React.createElement("option", { value: "" }, "Nothing (an ordinary picture)"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("div", { className: "ze-data-title", style: { marginTop: 14 } }, "QR codes"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "A QR code can show a different value on each page, such as a link or a ticket number. Add one, then choose the column it should show."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", disabled: !hasPage, onClick: merge.addQr }, "Add QR code"), merge.selected.isPicture && merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "This QR code shows", " ", /* @__PURE__ */ React.createElement("select", { value: qrColumn, onChange: (e) => e.target.value && merge.setQrText("{{" + e.target.value + "}}") }, /* @__PURE__ */ React.createElement("option", { value: "" }, merge.selected.qrText ? "Custom text (below)" : "Choose a column…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Or text", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Mix words and columns, for example https://example.com/", "{{id}}", ". Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).")), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Make the selected picture a QR code of", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })))))), merge.message && /* @__PURE__ */ React.createElement("p", { className: "ze-data-note", role: "status" }, merge.message)),
+      } }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: () => photoRef.current && photoRef.current.click() }, "Choose photo folder…"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => photoFilesRef.current && photoFilesRef.current.click() }, "Or choose photo files"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, view.dataPhotos.length === 0 ? "No photos chosen yet." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px).", view.dataPhotos.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", onClick: () => view.setDataPhotos([]) }, "Remove all"))), view.dataPhotos.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", onClick: merge.rowsFromPhotos }, "Make one row per photo"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "No spreadsheet needed: each photo becomes one card, in file-name order. Replaces a connected file.")), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Selected picture shows the photo named in", " ", /* @__PURE__ */ React.createElement("select", { value: merge.selected.picField, onChange: (e) => merge.setPicField(e.target.value) }, merge.selected.picField === "\0" && /* @__PURE__ */ React.createElement("option", { value: "\0" }, "Mixed"), /* @__PURE__ */ React.createElement("option", { value: "" }, "Nothing (an ordinary picture)"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("div", { className: "ze-data-title", style: { marginTop: 14 } }, "QR codes"), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "A QR code can show a different value on each page, such as a link or a ticket number. Add one, then choose the column it should show."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-data-wide", disabled: !hasPage, onClick: merge.addQr }, "Add QR code"), merge.selected.isPicture && merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "This QR code shows", " ", /* @__PURE__ */ React.createElement("select", { value: qrColumn, onChange: (e) => e.target.value && merge.setQrText("{{" + e.target.value + "}}") }, /* @__PURE__ */ React.createElement("option", { value: "" }, merge.selected.qrText ? "Custom text (below)" : "Choose a column…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h)))), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Or text", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "Mix words and columns, for example https://example.com/", "{{id}}", ". Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).")), merge.selected.isPicture && !merge.selected.isQr && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, "Make the selected picture a QR code of", " ", /* @__PURE__ */ React.createElement("textarea", { className: "ze-qr-multiline", rows: 2, placeholder: "https://example.com/{{id}}", value: merge.selected.qrText, onChange: (e) => merge.setQrText(e.target.value) })))))), merge.message && /* @__PURE__ */ React.createElement("p", { className: "ze-data-note", role: "status" }, merge.message)),
       parsed && /* @__PURE__ */ React.createElement("div", { className: "ze-data-foot" }, /* @__PURE__ */ React.createElement("div", { className: "ze-data-row" }, "Make pages for rows", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: "1", "aria-label": "From row", value: range.from, onChange: (e) => setRange({ ...range, from: e.target.value }) }), " ", "to", " ", /* @__PURE__ */ React.createElement("input", { className: "ze-data-num", type: "number", min: "1", max: count, placeholder: String(count), "aria-label": "To row", value: range.to, onChange: (e) => setRange({ ...range, to: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: hideTemplate, onChange: (e) => setHideTemplate(e.target.checked) }), " Hide the page you designed (skipped when exporting)"), warnNodes.length > 0 && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link ze-data-warn", onClick: () => chooseTab("preview") }, warnNodes.length, " thing", warnNodes.length === 1 ? "" : "s", " to check: see Preview"), merge.earlierCount > 0 && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, merge.earlierCount, " page", merge.earlierCount === 1 ? "" : "s", " made from this page earlier will be replaced."), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn ze-btn-primary ze-data-wide", disabled: !hasPage || chosenCount < 1 || check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0, onClick: make }, confirming ? "Replace " + merge.earlierCount + " and make " + chosenCount + " — click to confirm" : "Make " + chosenCount + " page" + (chosenCount === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-data-link", disabled: merge.exportGroups.length === 0, title: merge.exportGroups.length === 0 ? "Make pages first (data blocks put several records on a page, so they cannot be split by record)" : "One PDF for each record, with all of its pages", onClick: () => setExportOpen(true) }, "Export records (files, zips, print PDFs)…"), merge.onGeneratedPage && /* @__PURE__ */ React.createElement("p", { className: "ze-data-help" }, "This page was made by a merge. Edit the page you designed, then make the pages again.")),
       EDGES.map((edge) => /* @__PURE__ */ React.createElement("div", { key: edge.key, className: "ze-layers-resize ze-layers-resize--" + edge.key, "aria-hidden": "true", onPointerDown: (e) => startResize(e, edge) }))
     ), /* @__PURE__ */ React.createElement(RecordExportDialog, { open: exportOpen, onClose: () => setExportOpen(false), merge, view }));
@@ -27775,7 +27812,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "9389102"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "cdb849d"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
