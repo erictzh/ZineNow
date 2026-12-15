@@ -117,3 +117,5 @@
 .ze-dp-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .ze-dp-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ui-fg-muted); }
 .ze-dp-fields input { width: 100%; box-sizing: border-box; }
+.ze-dp-pinned .ze-data-rowtick { padding: 2px 0 6px; margin: 0; }
+.ze-dp-pinned .ze-data-stepper, .ze-dp-nav { margin: 4px 0 0; }
