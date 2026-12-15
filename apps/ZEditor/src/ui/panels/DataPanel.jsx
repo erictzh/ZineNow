@@ -518,7 +518,7 @@ export function DataPanel({ merge, view, hasPage }) {
         <div className="ze-data-foot">
           {warnNodes.length > 0 && step !== 3 && <button type="button" className="ze-data-link ze-data-warn" onClick={() => setStep(3)}>⚠ {warnNodes.length} thing{warnNodes.length === 1 ? "" : "s"} to check: see step 4</button>}
           {merge.earlierCount > 0 && <p className="ze-data-help">{merge.earlierCount} page{merge.earlierCount === 1 ? "" : "s"} made from this page earlier will be replaced.</p>}
-          <button type="button" className="ze-btn ze-btn-primary ze-data-wide ze-dp-make" disabled={!hasPage || chosenCount < 1 || (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0)} onClick={make}>
+          <button type="button" className="btn-solid ze-data-wide ze-dp-make" disabled={!hasPage || chosenCount < 1 || (check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0)} onClick={make}>
             <Ico name="play" size={18} />{confirming ? "Replace " + merge.earlierCount + " and make " + chosenCount + " — click to confirm" : "Make " + chosenCount + " page" + (chosenCount === 1 ? "" : "s")}
           </button>
           {merge.onGeneratedPage && <p className="ze-data-help">This page was made by a merge. Edit the page you designed, then make the pages again.</p>}

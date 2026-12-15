@@ -35,7 +35,6 @@ All colours come from `shared/styles/tokens.css`. Never write a colour value in 
 
 - **Normal buttons are hollow:** dark card background, a thin border, muted text; brighter on hover.
 - **One primary action per screen** is filled with the accent gradient (`btn-solid`): Export, Create, Insert.
-  *Known gap:* the Data panel's **Make pages** button is `ze-btn ze-btn-primary`, which has no filled style, so it looks like a normal button. It should be `btn-solid`.
 - **Links** (small underlined accent text, `ze-data-link`) are for secondary, rarely used actions: "Remove this data", "Export each record as a PDF…". They are not for the main path.
 - **Icon buttons** in panel title bars (minimise, close) are small (12px icons, `ze-guides-settings-btn`).
 - **A disabled button says why.** Put a short reason next to it ("Select the items of one data block first"). Never leave a greyed button unexplained.
