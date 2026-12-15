@@ -6,7 +6,7 @@ import { CalcColumns } from "./CalcColumns.jsx";
 import { Ico, Tile, TileGrid, Sub, StepTabs, Fold } from "./dataBits.jsx";
 import { SAMPLE_CSV, SAMPLE_NAME } from "../../model/dataMerge/sampleData.js";
 import { SHOW_ON } from "../../model/dataMerge/groups.js";
-import { GRID_PRESETS, presetByKey } from "../../model/dataMerge/layout.js";
+import { GRID_PRESETS, presetByKey, customCountFor, customOverflows } from "../../model/dataMerge/layout.js";
 import { trackPointerDrag } from "../pointer.js";
 const { useRef, useState } = React;
 
@@ -101,6 +101,7 @@ export function DataPanel({ merge, view, hasPage }) {
   const noLink = check.used.length === 0 && check.pictures.length === 0 && check.qrs.length === 0;
   const stepStatus = ["ok", "ok", noLink ? "warn" : "ok", warnNodes.length > 0 || noLink ? "warn" : "ok"];
   const sel = merge.selected;
+  const usedHere = (h) => (sel.isText ? sel.textFields.includes(h) : check.used.includes(h));
   const selKind = sel.count === 0 ? "" : sel.isQr ? "QR code" : sel.isPicture ? "Picture" : sel.isText ? "Text" : "Items";
   async function onFile(e) {
     const file = e.target.files && e.target.files[0];
@@ -163,6 +164,14 @@ export function DataPanel({ merge, view, hasPage }) {
     handle.addEventListener("pointercancel", up);
   }
 
+  // Edits to the "My own" sheet: a new width or height suggests the count that fits; the count can then be changed by hand.
+  function setCustom(key, value) {
+    const cs = merge.customSheet;
+    if (!cs) return;
+    let next = { ...cs, [key]: Number(value) };
+    if (key === "w" || key === "h") { const fit = customCountFor(next.w, next.h); next = { ...next, cols: fit.cols || 1, rows: fit.rows || 1 }; }
+    merge.chooseSheet("custom", next);
+  }
   // Where the data comes from: a spreadsheet, a folder of photos, the sample, or pasted rows. Used on the first screen and in step 1.
   const sources = (
     <>
@@ -292,7 +301,27 @@ export function DataPanel({ merge, view, hasPage }) {
                     <Sub>Sheet</Sub>
                     <TileGrid>
                       {GRID_PRESETS.map((p) => <Tile key={p.key} icon={SHEET_LOOK[p.key] ? SHEET_LOOK[p.key][0] : "b_own"} size={50} label={SHEET_LOOK[p.key] ? SHEET_LOOK[p.key][1] : p.label} sub={p.cols * p.rows + " per page"} title={p.label} on={merge.templatePage && merge.templatePage.dataSheet === p.key} disabled={!hasPage} onClick={() => merge.chooseSheet(p.key)} />)}
+                      <Tile icon="b_own" size={50} label="My own" sub="your size" on={Boolean(merge.customSheet)} disabled={!hasPage} onClick={() => !merge.customSheet && merge.chooseSheet("custom")} />
                     </TileGrid>
+                    {merge.customSheet && (
+                      <>
+                        <Sub>My own</Sub>
+                        <TileGrid cols={2}>
+                          <Tile icon="auto" label="Set size and count" on />
+                          <Tile icon="copy" label="I place them" sub="no sheet" title="Leave the sheet and place the data blocks yourself" onClick={() => setPlacement("hand")} />
+                        </TileGrid>
+                        <div className="ze-dp-fields">
+                          {[["w", "Card width (mm)"], ["h", "Height (mm)"], ["cols", "Across"], ["rows", "Down"]].map(([k, label]) => (
+                            <label key={k + merge.customSheet[k]}>{label}
+                              <input type="number" min="1" step={k === "w" || k === "h" ? "0.5" : "1"} defaultValue={merge.customSheet[k]} aria-label={label}
+                                onBlur={(e) => setCustom(k, e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+                            </label>
+                          ))}
+                        </div>
+                        <p className="ze-data-help">{merge.customSheet.cols * merge.customSheet.rows} per A4 page. Changing the width or height suggests how many fit; you can change the count.</p>
+                        {customOverflows(merge.customSheet) && <p className="ze-data-warn">That many cards do not fit on an A4 page. Make them smaller or use fewer.</p>}
+                      </>
+                    )}
                     <p className="ze-data-help">Design <strong>one data block</strong> inside the dashed frame. Making pages repeats it in every cell, each with the next row, so you never copy or place anything.</p>
                     {merge.sheetMode && (
                       <>
@@ -404,9 +433,9 @@ export function DataPanel({ merge, view, hasPage }) {
                     <Sub>{selKind === "Text" ? "Put a column in it" : "Columns"}</Sub>
                     <p className="ze-data-help">{hasPage ? (selKind === "Text" ? "Click a column to put it in the selected text box." : "Click a column to put it in a new text box on the page.") : "Open a page first."}</p>
                     <div className="ze-data-chips">
-                      {headers.map((h) => <button key={h} type="button" className={"ze-data-chip" + (check.used.includes(h) ? " is-used" : "")} disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{check.used.includes(h) ? "✓ " : ""}{h}</button>)}
+                      {headers.map((h) => <button key={h} type="button" className={"ze-data-chip" + (usedHere(h) ? " is-used" : "")} disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{usedHere(h) ? "✓ " : ""}{h}</button>)}
                     </div>
-                    <p className="ze-data-help">✓ = used on this page.</p>
+                    <p className="ze-data-help">{selKind === "Text" ? "✓ = already in this text." : "✓ = used on this page."}</p>
                   </>
                 )}
                 {selKind === "Picture" && (
@@ -449,9 +478,11 @@ export function DataPanel({ merge, view, hasPage }) {
                 )}
                 <Sub>Not on the page yet?</Sub>
                 <TileGrid>
+                  <Tile icon="text" label="+ Text" disabled={!hasPage} onClick={merge.addText} />
+                  <Tile icon="photo" label="+ Picture" disabled={!hasPage} onClick={merge.addPicture} />
                   <Tile icon="qr" label="+ QR code" disabled={!hasPage} onClick={merge.addQr} />
                 </TileGrid>
-                <p className="ze-data-help">A QR code can show a different value on each page, such as a link or a ticket number. For a picture, add it with the Image tool, then select it here.</p>
+                <p className="ze-data-help">Add an item, then select it and choose its column above. A QR code can show a different value on each page, such as a link or a ticket number.</p>
               </>
             )}
             {step === 3 && (

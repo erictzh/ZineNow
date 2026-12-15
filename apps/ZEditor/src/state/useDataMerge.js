@@ -21,7 +21,7 @@ import { fillTextItem } from "../model/dataMerge/build.js";
 import { flowBoxOf, mergeFlowPage, planFlowPages } from "../model/dataMerge/flow.js";
 import { groupRecords } from "../model/dataMerge/groups.js";
 import { cloneItems, dataSlots, gridCopies, mergeGroupPage, sheetGrid, planPages, previewAnnotations } from "../model/dataMerge/groups.js";
-import { PAGE_SIZES_MM, presetByKey, sheetsFor } from "../model/dataMerge/layout.js";
+import { PAGE_SIZES_MM, presetByKey, sheetsFor, customPreset, CUSTOM_SHEET_KEY } from "../model/dataMerge/layout.js";
 import { cutMarkRects, layoutOffsets, mergeSheetPage, moveFrameWithCard, sheetCellOf, sheetLayout, sheetMarkItems, sheetPreviewExtras, splitSheet } from "../model/dataMerge/sheet.js";
 import { resizedPage } from "../model/pageSize.js";
 import { bleedPt } from "../model/bleed.js";
@@ -71,7 +71,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const nextSlotCount = continuationPage ? dataSlots(continuationPage.annotations || []).length : 0; // 0: no continuation design (or none in it)
   // Flowing list: an entry group and an area on the designed page (model/dataMerge/list.js). It comes before data blocks and letters.
   // Cards or labels on a sheet: the page names a ready-made sheet and has a cell rectangle (model/dataMerge/sheet.js). It comes first.
-  const sheetPreset = templatePage && templatePage.dataSheet ? presetByKey(templatePage.dataSheet) : null;
+  const sheetPreset = templatePage && templatePage.dataSheet ? (templatePage.dataSheet === CUSTOM_SHEET_KEY ? customPreset(templatePage.dataSheetCustom) : presetByKey(templatePage.dataSheet)) : null;
   const sheetMode = Boolean(sheetPreset && sheetCellOf(templatePage.annotations));
   // Where the cells lie (the sheet's own spacing, or the gap typed in) and the cutting marks in the margins.
   const sheetPx = 72 / 25.4 * MAIN_SCALE; // pixels per mm
@@ -266,7 +266,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
           : mergeAnnotations(templatePage.annotations || [], records[item], { newId, newGroupId, lang: "en", findPhoto, makeQr: qrDataUrl });
       // `mergeRecord`: the row this page was made from, kept so Export each record as a PDF can name and group the pages (not for data blocks: a page holds several rows).
       const record = flowPlans ? item.record : plans ? null : records[item]; // (list and data block pages hold several rows)
-      const copy = { ...templatePage, key: nextKeyRef.current++, annotations: merged.annotations, mergedFrom: templatePage.key, dataSheet: undefined, dataFlow: undefined, mergeRow: flowPlans ? item.recordNo : plans ? n + 1 : item + 1, ...(record ? { mergeRecord: record } : {}), hidden: undefined };
+      const copy = { ...templatePage, key: nextKeyRef.current++, annotations: merged.annotations, mergedFrom: templatePage.key, dataSheet: undefined, dataSheetCustom: undefined, dataFlow: undefined, mergeRow: flowPlans ? item.recordNo : plans ? n + 1 : item + 1, ...(record ? { mergeRecord: record } : {}), hidden: undefined };
       if (templatePage.guides) copy.guides = templatePage.guides.map((g) => ({ ...g }));
       return copy;
     });
@@ -401,6 +401,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     isRect: selectedItems.length === 1 && selectedItems[0].type === "rect",
     isListArea: selectedItems.length === 1 && Boolean(selectedItems[0].listArea),
     isText: selectedItems.length === 1 && selectedItems[0].type === "text",
+    textFields: selectedItems.length === 1 && selectedItems[0].type === "text" ? [...String(selectedItems[0].text || "").matchAll(/\{\{(.+?)\}\}/g)].map((m) => m[1]) : [],
     flowText: selectedItems.length === 1 && Boolean(selectedItems[0].flowText),
     isPicture: selectedItems.length > 0 && selectedItems.every((a) => a.type === "image"),
     isQr: selectedItems.length > 0 && selectedItems.every((a) => a.type === "image" && a.qrText !== undefined),
@@ -537,14 +538,15 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   // The selected text box is the long text: it continues onto the next page when it is full. One per page.
   // The Sheet choice: the page becomes that sheet's paper size (a blank page only), its first cell is drawn as a dashed rectangle at the sheet's
   // first position, and the merge repeats whatever is designed inside it. "" turns the sheet off (the rectangle stays as an ordinary one).
-  function chooseSheet(key) {
+  function chooseSheet(key, custom) {
     if (!templatePage) return;
     if (!key) {
       history.recordUndoCheckpoint();
-      setPages((prev) => prev.map((p) => (p.key === templatePage.key ? { ...p, dataSheet: undefined, annotations: (p.annotations || []).map((a) => (a.sheetCell ? { ...a, sheetCell: undefined } : a)) } : p)));
+      setPages((prev) => prev.map((p) => (p.key === templatePage.key ? { ...p, dataSheet: undefined, dataSheetCustom: undefined, annotations: (p.annotations || []).map((a) => (a.sheetCell ? { ...a, sheetCell: undefined } : a)) } : p)));
       return;
     }
-    const preset = presetByKey(key), size = PAGE_SIZES_MM[preset.page];
+    const preset = key === CUSTOM_SHEET_KEY ? customPreset(custom || templatePage.dataSheetCustom) : presetByKey(key);
+    const size = preset && PAGE_SIZES_MM[preset.page];
     if (!preset || !templatePage.isBlank || templatePage.isCanvas) { setMessage("A sheet needs a blank page (not a page from a PDF)."); return; }
     history.recordUndoCheckpoint();
     const k = 72 / 25.4 * MAIN_SCALE;
@@ -558,7 +560,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
       const frame = { type: "rect", fillType: "solid", fillColor: "#ffffff", fillAlpha: 0, stroke: true, strokes: [{ color: "#8a8f98", thickness: 1, position: "inside" }], name: "Card frame", sheetCell: true, ...cell };
       const has = anns.some((a) => a.sheetCell);
       return {
-        ...p, width: next.width, height: next.height, dataSheet: key, dataUrl: makeBlankThumb(next.width, next.height, p.rotation),
+        ...p, width: next.width, height: next.height, dataSheet: key, dataSheetCustom: key === CUSTOM_SHEET_KEY ? { w: preset.cell.w, h: preset.cell.h, cols: preset.cols, rows: preset.rows } : undefined, dataUrl: makeBlankThumb(next.width, next.height, p.rotation),
         annotations: has ? moveFrameWithCard(anns, cell.x, cell.y).map((a) => (a.sheetCell ? { ...a, width: cell.width, height: cell.height } : a)) : [...anns, { ...frame, id: newId }],
       };
     }));
@@ -599,6 +601,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   return {
     parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicFit, rowsFromPhotos, startFromPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
+    addText: () => { if (page) edits.handleAddText(60, 60, 320, 0); }, addPicture: edits.handleImageToolClick, customSheet: sheetPreset && sheetPreset.key === CUSTOM_SHEET_KEY ? { w: sheetPreset.cell.w, h: sheetPreset.cell.h, cols: sheetPreset.cols, rows: sheetPreset.rows } : null,
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };
 }

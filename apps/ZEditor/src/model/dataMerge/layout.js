@@ -14,6 +14,23 @@ export const GRID_PRESETS = [
 ];
 export const presetByKey = (key) => GRID_PRESETS.find((p) => p.key === key) || null;
 
+// "My own" sheet: the person gives the card size (mm) and how many fit across and down an A4 page; the grid is centred on the page.
+export const CUSTOM_SHEET_KEY = "custom";
+export const DEFAULT_CUSTOM = { w: 50, h: 40, cols: 4, rows: 5 };
+export function customPreset(custom) {
+  const c = { ...DEFAULT_CUSTOM, ...(custom || {}) };
+  const page = PAGE_SIZES_MM.a4;
+  const w = Math.max(5, Math.min(page.w, Number(c.w) || DEFAULT_CUSTOM.w)), h = Math.max(5, Math.min(page.h, Number(c.h) || DEFAULT_CUSTOM.h));
+  const cols = Math.max(1, Math.min(20, Math.floor(Number(c.cols)) || 1)), rows = Math.max(1, Math.min(30, Math.floor(Number(c.rows)) || 1));
+  return { key: CUSTOM_SHEET_KEY, label: "My own", page: "a4", cell: { w, h }, cols, rows, origin: { x: (page.w - cols * w) / 2, y: (page.h - rows * h) / 2 }, gap: { x: 0, y: 0 } };
+}
+// How many cards of this size fit on A4 with a 10 mm margin (used to suggest the count when the size changes).
+export function customCountFor(w, h) {
+  return fitGrid(PAGE_SIZES_MM.a4, { w: Math.max(5, Number(w) || 5), h: Math.max(5, Number(h) || 5) }, { x: 10, y: 10 }, { x: 0, y: 0 });
+}
+// True when the grid is wider or taller than the page.
+export const customOverflows = (c) => { const p = customPreset(c); return p.cols * p.cell.w > PAGE_SIZES_MM.a4.w + 1e-6 || p.rows * p.cell.h > PAGE_SIZES_MM.a4.h + 1e-6; };
+
 // The cells of one sheet, reading order (left to right, then down): [{ col, row, x, y, w, h }] in mm from the sheet's top-left corner.
 // layout: { cell: { w, h }, cols, rows, origin: { x, y }, gap: { x, y } }
 export function gridCells(layout) {
