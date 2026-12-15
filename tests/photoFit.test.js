@@ -1,0 +1,14 @@
+import { fillPictureItem, fitBox, makePhotoFinder } from "../apps/ZEditor/src/model/dataMerge/build.js";
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+const find = makePhotoFinder([{ name: "w.jpg", src: "w", width: 800, height: 400 }, { name: "t.jpg", src: "t", width: 400, height: 800 }]);
+const frame = { type: "image", picField: "p", x: 100, y: 50, width: 200, height: 200, angle: 0 };
+let r = fillPictureItem(frame, { p: "w.jpg" }, find).ann;
+ok(r.width === 200 && r.height === 200 && near(r.cropW, 400) && near(r.cropX, 200), "fill crops the wide photo's sides");
+r = fillPictureItem({ ...frame, picFit: "fit" }, { p: "w.jpg" }, find).ann;
+ok(near(r.width, 200) && near(r.height, 100) && near(r.x, 100) && near(r.y, 100), "fit whole: wide photo 200x100, centred");
+ok(r.cropW === 800 && r.cropH === 400 && r.cropX === 0, "fit whole keeps the whole photo");
+r = fillPictureItem({ ...frame, picFit: "fit" }, { p: "t.jpg" }, find).ann;
+ok(near(r.width, 100) && near(r.height, 200) && near(r.x, 150) && near(r.y, 50), "fit whole: tall photo 100x200, centred");
+const b = fitBox(100, 100, { x: 0, y: 0, width: 300, height: 100 });
+ok(near(b.width, 100) && near(b.x, 100), "square in a wide frame");

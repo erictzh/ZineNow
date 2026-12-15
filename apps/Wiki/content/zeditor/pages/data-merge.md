@@ -97,3 +97,7 @@ If you just have a folder of pictures, press **Use a folder of photos…** on th
 Then design one card with a picture on it, select the picture and choose `photo` under **Advanced → Pictures → Selected picture shows the photo named in**. Photos are cropped to fill the picture box. With a sheet of cards (for example 12 or 20 to a page), 72 photos make 6 or 4 pages; the last page is only partly filled.
 
 This replaces a connected spreadsheet. Photos are shrunk to 1600 px and kept inside the project.
+
+### Fill or fit whole
+
+Select the picture and, below the column choice, use **Photo in the box**. **Fill** (the default) covers the whole box and crops the overflow, centred. **Fit whole** shows the entire photo, centred, and leaves gaps on the short sides, so wide, tall and square photos all keep their shape. Small photos are enlarged to fit and can look soft either way.

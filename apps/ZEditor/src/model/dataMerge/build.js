@@ -50,13 +50,22 @@ export function fillCrop(natW, natH, frameW, frameH) {
   return { cropX: 0, cropY: (natH - h) / 2, cropW: natW, cropH: h };
 }
 
+// The box a whole photo takes inside a frame, centred, its own proportions kept (gaps are left on the short sides).
+export function fitBox(natW, natH, frame) {
+  const k = Math.min(frame.width / natW, frame.height / natH), width = natW * k, height = natH * k;
+  return { x: frame.x + (frame.width - width) / 2, y: frame.y + (frame.height - height) / 2, width, height };
+}
+
 // A picture item for one record: { handled: false } if it is not a picture field; otherwise { handled: true, ann } with the photo in place, or
 // ann null when the cell is empty or names no photo (the item is left out rather than showing someone else's picture).
 export function fillPictureItem(ann, record, find) {
   if (ann.type !== "image" || !ann.picField) return { handled: false, ann };
   const photo = find ? find(record[columnFor(record, ann.picField) || ann.picField]) : null;
   if (!photo) return { handled: true, ann: null };
-  return { handled: true, ann: { ...ann, src: photo.src, naturalWidth: photo.width, naturalHeight: photo.height, ...fillCrop(photo.width, photo.height, ann.width, ann.height) } };
+  const base = { ...ann, src: photo.src, naturalWidth: photo.width, naturalHeight: photo.height };
+  // "Fit whole" (picFit "fit") shows the whole photo, centred in the box; the default fills the box and crops the overflow.
+  if (ann.picFit === "fit") return { handled: true, ann: { ...base, ...fitBox(photo.width, photo.height, ann), cropX: 0, cropY: 0, cropW: photo.width, cropH: photo.height } };
+  return { handled: true, ann: { ...base, ...fillCrop(photo.width, photo.height, ann.width, ann.height) } };
 }
 
 // The picture columns a page uses, and per column how many of the records leave the picture out: { column, empty, notFound: [names] }.
@@ -82,7 +91,7 @@ export function remapItems(chosen, newId, newGroupId) {
   const ids = new Map(), groups = new Map();
   for (const a of chosen) ids.set(a.id, newId());
   return chosen.map((a) => {
-    const copy = { ...a, id: ids.get(a.id), dataBlock: undefined, showOn: undefined, picField: undefined, qrText: undefined, qrType: undefined, qrValues: undefined, flowText: undefined, listEntry: undefined, listHeading: undefined, listArea: undefined };
+    const copy = { ...a, id: ids.get(a.id), dataBlock: undefined, showOn: undefined, picField: undefined, picFit: undefined, qrText: undefined, qrType: undefined, qrValues: undefined, flowText: undefined, listEntry: undefined, listHeading: undefined, listArea: undefined };
     if (copy.groupId) {
       if (!groups.has(copy.groupId)) groups.set(copy.groupId, newGroupId());
       copy.groupId = groups.get(copy.groupId);
