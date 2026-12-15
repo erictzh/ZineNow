@@ -422,6 +422,15 @@ export function DataPanel({ merge, view, hasPage }) {
                     </select>
                   </label>
                 )}
+                {merge.selected.isPicture && !merge.selected.isQr && merge.selected.picField && merge.selected.picField !== "\u0000" && (
+                  <label className="ze-data-row">Photo in the box{" "}
+                    <select aria-label="Photo fit" value={merge.selected.picFit} onChange={(e) => merge.setPicFit(e.target.value)}>
+                      {merge.selected.picFit === "\u0000" && <option value={"\u0000"}>Mixed</option>}
+                      <option value="fill">Fill (crop the overflow)</option>
+                      <option value="fit">Fit whole (leave gaps)</option>
+                    </select>
+                  </label>
+                )}
                 <div className="ze-data-title" style={{ marginTop: 14 }}>QR codes</div>
                 <p className="ze-data-help">A QR code can show a different value on each page, such as a link or a ticket number. Add one, then choose the column it should show.</p>
                 <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage} onClick={merge.addQr}>Add QR code</button>

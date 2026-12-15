@@ -405,6 +405,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     isPicture: selectedItems.length > 0 && selectedItems.every((a) => a.type === "image"),
     isQr: selectedItems.length > 0 && selectedItems.every((a) => a.type === "image" && a.qrText !== undefined),
     qrText: selectedItems.length > 0 && selectedItems.every((a) => (a.qrText || "") === (selectedItems[0].qrText || "")) ? selectedItems[0].qrText || "" : "",
+    picFit: selectedItems.length > 0 && selectedItems.every((a) => (a.picFit || "fill") === (selectedItems[0].picFit || "fill")) ? selectedItems[0].picFit || "fill" : "\u0000",
     picField: selectedItems.length > 0 && selectedItems.every((a) => (a.picField || "") === (selectedItems[0].picField || "")) ? selectedItems[0].picField || "" : "\u0000",
   };
   // Photos for picture fields: choose a folder (or files); each is shrunk and kept in the project.
@@ -431,6 +432,9 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     view.setDataPhotos(added);
     if (!connect("Photos", photoRowsCsv(added))) return;
     setMessage(added.length + " rows made, one per photo, in file-name order. Select a picture on the card, then choose “" + PHOTO_COLUMN + "” under Advanced → Pictures.");
+  }
+  function setPicFit(fit) {
+    edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, picFit: fit === "fit" ? "fit" : undefined } : a)));
   }
   function setPicField(column) {
     edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, picField: column || undefined, qrText: column ? undefined : a.qrText } : a)));
@@ -593,7 +597,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   }
 
   return {
-    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, rowsFromPhotos, startFromPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
+    parsed, headers, fileHeaders, records, count, idColumn, recordNo: shownNo, setRecordNo: stepRecord, previewFill, slotCount, blockMode, groupBy, selected, continuationPage, nextSlotCount, addContinuationDesign, removeContinuationDesign, goToContinuationDesign, pageSlotCount: page ? dataSlots(page.annotations || []).length : 0, onContinuationPage: Boolean(page && page.dataFor !== undefined), markDataBlock, setGroupDataBlock, makeGrid, exportGroups, exportNames, exportPattern, exporting, exportRecords, exportPrint, spaceWarning, closeSpaceWarning: () => setSpaceWarning(null), cancelExport, exportFormat, setExportFormat, perZip, setPerZip, perPrint, setPerPrint, startPart, setStartPart, addPhotos, setPicFit, rowsFromPhotos, startFromPhotos, setPicField, setQrText, setFlowText, addQr: edits.handleAddQr, letterMode, flowProblem, sheetMode, sheetPreset, sheetPerPage, sheetGeo, sheetMarksCount: sheetMarkRects.length, chooseSheet, setSheetGap, listMode, listColumns, listTooWide, listHasHeading: Boolean(templatePage && listHeadingItems(templatePage.annotations).length), setListEntry, setListHeading, setListArea, flowBlocks, setFlowBlocks, listOverflow: listMode && plannedPagesNow().some((p) => p.overflow), listHasEntry: Boolean(templatePage && listEntryItems(templatePage.annotations).length), listHasArea: Boolean(templatePage && listAreaOf(templatePage.annotations)), setShowOn, plannedPages, message, setMessage,
     templatePage, earlierCount: earlierPages.length, onGeneratedPage: Boolean(page && page.mergedFrom !== undefined),
     connect, disconnect, addCalc, removeCalc, insertField, usedCheck, createPages,
   };
