@@ -448,7 +448,7 @@ export function ComposeCanvas({
       if (moved) return;
       if (shiftDeselect) { onSelectAnnotation(ann.id, true); return; } // Shift + tap: out of the selection
       // Clicking one member of a group, without dragging, narrows to it.
-      if (wasSelected && !e.shiftKey && !single && current.length > 1) onSelectAnnotation(ann.id, false);
+      if (wasSelected && !e.shiftKey && !single && current.length > 1) onSelectAnnotation(ann.id, false, true);
       if (onPlainClick) onPlainClick();
     });
   }

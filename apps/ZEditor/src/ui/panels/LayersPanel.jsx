@@ -335,10 +335,10 @@ export function LayersPanel({ position, onMove, size, onResize, onSetLook, onMin
         <div
           className={"ze-layer-row" + (selectedIds.includes(ann.id) ? " is-selected" : "") + (ann.hidden ? " is-hidden" : "") + (ann.clipToBelow ? " is-clipped" : "") + (inGroup ? " is-grouped is-in-group" : "")}
           style={inGroup ? { "--ze-group-color": groupColor(ann.groupId) } : undefined}
-          title={inGroup ? "In a group — Alt + click selects just this layer" : undefined}
+          title={inGroup ? "In a group — click selects just this layer; click the group row to select all of it" : undefined}
           data-layer-id={ann.id}
           draggable={!isRenaming}
-          onClick={(e) => { if (!ann.hidden && !ann.locked) pickLayer(ann, e, withTouchModifier("alt", e)); }}
+          onClick={(e) => { if (!ann.hidden && !ann.locked) pickLayer(ann, e, true); }} /* a layer inside a group is picked on its own; the group's own row picks the whole group */
           onDoubleClick={() => setRenamingId(ann.id)}
           {...dragHandlersFor(ann.id, ann.id, row, row + 1)}
         >
