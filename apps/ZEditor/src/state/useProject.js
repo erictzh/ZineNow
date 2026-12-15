@@ -163,7 +163,10 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
       // end in .json, which made "Zine.znow.json".
       const handle = await saveFile(json, editingTemplate ? templateFileName(docTitle) : titleToFileName(docTitle, ".znow"), "application/json", editingTemplate ? "ZEditor data template" : "ZEditor project file", [".znow"], "application/octet-stream");
       if (handle !== "cancelled") flashSaved();
-      if (handle && handle !== "cancelled") setProjectFile({ handle, name: handle.name });
+      if (handle && handle !== "cancelled") {
+        setProjectFile({ handle, name: handle.name });
+        if (!editingTemplate && handle.name) setDocTitle(stripExtension(handle.name)); // the title box shows the saved file's name, not the default one
+      }
     } catch (err) {
       setErrorMsg("Couldn't save the project — " + (err && err.message ? err.message : "unknown error"));
     } finally {
@@ -201,6 +204,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
       }
       const saved = await writeDriveProject(name, json, target ? target.id : undefined);
       setDriveFile({ id: saved.id, name: saved.name, modifiedTime: saved.modifiedTime });
+      if (!editingTemplate && saved.name) setDocTitle(stripExtension(saved.name)); // the title box shows the Drive file's name
       flashSaved();
       return "saved";
     } catch (err) {
@@ -305,7 +309,7 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
       setProjectFile(handle && !useTemplate ? { handle, name: handle.name } : null); // using a template never saves over it
       setDriveFile(null);
       setEditingTemplate(Boolean(loaded.dataTemplate) && mode === "edit");
-      setDocTitle(useTemplate ? stripTemplatePrefix(loaded.title || stripExtension(file.name)) : loaded.title || stripExtension(file.name));
+      setDocTitle(useTemplate ? stripTemplatePrefix(loaded.title || stripExtension(file.name)) : stripExtension(file.name) || loaded.title);
       view.applySavedSettings(loaded.settings);
       if (useTemplate) { view.setDataTemplateColumns(loaded.dataTemplate.columns); view.setDataPanelOpen(true); view.setDataMinimized(false); }
       announceDocumentOpened(); // the page in the middle of the view at 100%

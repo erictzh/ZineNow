@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data panel prototype</title>
+<style>
+  :root { --bg:#181412; --panel:#221d1a; --panel2:#2a2420; --line:#3a322d; --text:#ece6e1; --dim:#a79d95; --acc:#e8571f; --ok:#5cc28a; --warn:#f0b04a; --bad:#ef6a5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; }
+  .stage { display:flex; gap:24px; padding:16px; align-items:flex-start; flex-wrap:wrap; }
+  .page { flex:1 1 320px; min-width:300px; background:#2b2623; border:1px solid var(--line); border-radius:8px; padding:16px; min-height:420px; }
+  .page h3 { margin:0 0 8px; font-size:13px; color:var(--dim); font-weight:600; }
+  .sheet { background:#fff; color:#222; width:100%; max-width:300px; aspect-ratio:210/297; margin:8px 0; position:relative; border-radius:2px; }
+  .card { position:absolute; border:1px dashed #999; display:flex; align-items:center; justify-content:center; font-size:11px; color:#555; }
+  .card.sel { outline:2px solid var(--acc); }
+  .sim { margin-top:10px; font-size:12px; color:var(--dim); }
+  .sim label { display:block; margin:4px 0; }
+  .panel { width:360px; max-width:100%; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; max-height:88vh; }
+  .head { padding:10px 14px; font-weight:700; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .pinned { padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel2); }
+  .file { display:flex; justify-content:space-between; width:100%; background:none; border:0; color:var(--text); padding:0; cursor:pointer; font:inherit; }
+  .stepper { display:flex; align-items:center; justify-content:space-between; margin:8px 0 4px; }
+  .body { overflow:auto; flex:1; }
+  button.btn { background:#332b26; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; font:inherit; }
+  button.btn:hover { border-color:var(--acc); }
+  button.btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button.btn:disabled { opacity:.45; cursor:not-allowed; }
+  button.wide { width:100%; margin:6px 0; }
+  button.link { background:none; border:0; color:var(--acc); text-decoration:underline; cursor:pointer; padding:2px 0; font:inherit; text-align:left; }
+  .step { border-bottom:1px solid var(--line); }
+  .step > .bar { display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; }
+  .step > .bar:hover { background:var(--panel2); }
+  .num { width:24px; height:24px; border-radius:50%; background:#3a322d; display:grid; place-items:center; font-size:12px; font-weight:700; flex:none; }
+  .num.ok { background:var(--ok); color:#10261a; }
+  .num.warn { background:var(--warn); color:#33240a; }
+  .num.cur { background:var(--acc); color:#fff; }
+  .bar .t { font-weight:600; }
+  .bar .s { font-size:12px; color:var(--dim); }
+  .bar .grow { flex:1; min-width:0; }
+  .bar .s { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .content { padding:4px 14px 14px 48px; }
+  .help { color:var(--dim); font-size:12.5px; margin:6px 0; }
+  .miss { color:var(--warn); font-size:12.5px; margin:6px 0; }
+  .row { display:flex; align-items:center; gap:8px; margin:8px 0; flex-wrap:wrap; }
+  select, input[type=number], input[type=text], textarea { background:#1a1512; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 7px; font:inherit; max-width:100%; }
+  input[type=number] { width:70px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .chip { background:#332b26; border:1px solid var(--line); border-radius:999px; padding:3px 10px; cursor:pointer; font-size:12.5px; }
+  .chip:hover { border-color:var(--acc); }
+  .more { margin:10px 0 2px; border-top:1px dashed var(--line); padding-top:6px; }
+  .more > summary { cursor:pointer; color:var(--dim); font-size:13px; }
+  .goal { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
+  .goal button { text-align:left; background:#332b26; border:1px solid var(--line); border-radius:8px; padding:10px; color:var(--text); cursor:pointer; font:inherit; }
+  .goal button:hover { border-color:var(--acc); }
+  .goal b { display:block; margin-bottom:2px; }
+  .goal span { font-size:12px; color:var(--dim); }
+  .foot { padding:10px 14px; border-top:1px solid var(--line); background:var(--panel2); }
+  .warn-line { color:var(--warn); font-size:12.5px; margin:4px 0; display:flex; gap:6px; }
+  .warn-line button { font-size:12.5px; }
+  .ok-line { color:var(--ok); font-size:12.5px; margin:4px 0; }
+  .note { background:#2e2a1f; border:1px solid #5a4a22; color:#e9d9a8; border-radius:6px; padding:8px 10px; font-size:12.5px; margin:10px 14px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="page">
+    <h3>The page (pretend)</h3>
+    <div class="sheet" id="sheet"></div>
+    <div class="sim">
+      <strong>Prototype controls</strong> (these stand in for clicking on the page)
+      <label><input type="checkbox" id="simPic"> A picture is selected on the page</label>
+      <label><input type="checkbox" id="simBlock"> Some items are selected on the page</label>
+      <label><input type="checkbox" id="simEarlier"> Pages were made from this earlier</label>
+      <button class="btn" id="reset" style="margin-top:6px">Start over (first screen)</button>
+    </div>
+    <p class="help">This is a mock-up of the layout only. Nothing is saved, nothing is made. Try: pick a goal, open the steps, tick "A picture is selected", pick the layout, and watch the Make button's message.</p>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+<script>
+const S = { loaded:false, goal:"", open:1, fileOpen:false, order:"file", photos:0, rows:0, source:"", layout:"hand", sheet:"gallery", gap:"", marks:true, outline:false,
+  cols:1, group:"", linked:"", fit:"fill", qrAdded:false, blocks:false, hide:true, from:"", to:"", show:true, rowNo:1, moreOpen:{}, calc:[], chips:["photo","name","city"] };
+const $ = (s) => document.querySelector(s);
+const sim = () => ({ pic:$("#simPic").checked, block:$("#simBlock").checked, earlier:$("#simEarlier").checked });
+
+function load(source, rows, goal) {
+  S.loaded = true; S.source = source; S.rows = rows; S.goal = goal || S.goal;
+  if (source === "Photos") { S.photos = rows; S.chips = ["photo"]; } else { S.chips = ["name","city","photo"]; }
+  if (goal === "sheet" || goal === "photo") S.layout = "sheet"; else if (goal === "list") S.layout = "flow"; else S.layout = "hand";
+  S.open = 1; render();
+}
+function pages() {
+  if (!S.loaded) return 0;
+  if (S.layout === "sheet") { const per = S.sheet === "gallery" ? 12 : S.sheet === "name" ? 10 : S.sheet === "label" ? 21 : 4; return Math.ceil(S.rows / per); }
+  if (S.layout === "flow") return Math.ceil(S.rows / 18);
+  return S.rows;
+}
+function perSheet() { return S.sheet === "gallery" ? 12 : S.sheet === "name" ? 10 : S.sheet === "label" ? 21 : 4; }
+
+// What is missing, in plain words, each with the step to fix it.
+function problems() {
+  const p = [], q = sim();
+  if (!S.rows) p.push({ step:1, text:"No data yet. Choose a spreadsheet or a folder of photos." });
+  if (S.linked === "" && !S.chipUsed && !S.qrAdded) p.push({ step:3, text: S.photos ? "No picture is linked to a column yet. Select a picture on the page, then choose “photo”." : "No field is used on the page yet. Click a column name to put it on the page." });
+  if (S.linked && !S.photos) p.push({ step:1, text:"A picture uses “"+S.linked+"”, but no photos are chosen yet." });
+  if (S.layout === "hand" && S.blocks === false && S.linked && false) p.push({});
+  return p;
+}
+function status(n) {
+  const pr = problems();
+  if (n === 1) return S.rows ? "ok" : "warn";
+  if (n === 2) return S.layout ? "ok" : "warn";
+  if (n === 3) return pr.some(x => x.step === 3) ? "warn" : "ok";
+  if (n === 4) return pr.length ? "warn" : "ok";
+}
+function summary(n) {
+  if (n === 1) return S.rows ? S.source + " · " + S.rows + " rows" + (S.photos && S.source !== "Photos" ? " · " + S.photos + " photos" : "") : "Nothing chosen";
+  if (n === 2) return S.layout === "sheet" ? "Cards on a sheet · " + perSheet() + " per page" : S.layout === "flow" ? "Flowing list" : "One per page, or by hand";
+  if (n === 3) return S.linked ? "Picture shows “" + S.linked + "” · " + (S.fit === "fill" ? "Fill" : "Fit whole") : S.chipUsed ? "Fields placed" : "Nothing linked yet";
+  if (n === 4) return problems().length ? problems().length + " thing" + (problems().length === 1 ? "" : "s") + " to fix" : "Ready: " + pages() + " page" + (pages() === 1 ? "" : "s");
+}
+
+function stepHtml(n, title, inner) {
+  const st = status(n), isOpen = S.open === n;
+  const cls = isOpen && st !== "ok" ? "cur" : st;
+  return `<div class="step"><div class="bar" data-step="${n}"><div class="num ${cls}">${st === "ok" && !isOpen ? "✓" : n}</div>
+    <div class="grow"><div class="t">${title}</div><div class="s">${summary(n)}</div></div><div>${isOpen ? "▾" : "▸"}</div></div>
+    ${isOpen ? `<div class="content">${inner}</div>` : ""}</div>`;
+}
+function more(id, title, inner) { return `<details class="more" data-more="${id}" ${S.moreOpen[id] ? "open" : ""}><summary>${title}</summary>${inner}</details>`; }
+
+function step1() {
+  return `
+    <div class="row"><button class="btn" data-act="pickfile">Choose spreadsheet…</button><button class="btn" data-act="pickphotos">Choose photo folder…</button></div>
+    ${S.rows ? `<p class="help">${S.source} · ${S.rows} rows. <button class="link" data-act="remove">Remove this data</button></p>` : `<p class="miss">Choose a spreadsheet, or just a folder of photos.</p>`}
+    <p class="help">Or <button class="link" data-act="sample">try sample data</button> · <button class="link" data-act="paste">paste the rows</button></p>
+    ${S.rows ? `<label class="row">Order <select data-bind="order"><option value="file">As in the file</option><option value="id">By “id”, lowest first</option></select></label>` : ""}
+    <p class="help">${S.photos ? S.photos + " photos kept in this project (shrunk to 1600 px). " : "No photos chosen yet. "}${S.photos ? '<button class="link" data-act="clearphotos">Remove all</button>' : ""}</p>
+    ${S.photos && S.source !== "Photos" ? `<button class="btn wide" data-act="rowsfromphotos">Make one row per photo</button><p class="help">No spreadsheet needed: each photo becomes one row, in file-name order. Replaces the connected file.</p>` : ""}
+    ${more("calc","Calculated columns", `<p class="help">Add a column made from other columns (numbering, joined words, initials, case, dates).</p>${S.calc.map(c => `<div class="row">${c} <button class="link" data-act="rmcalc" data-name="${c}">Remove</button></div>`).join("")}<button class="btn wide" data-act="addcalc">+ New column</button>`)}`;
+}
+function step2() {
+  const sheetOpts = S.layout === "sheet" ? `
+    <label class="row">Sheet <select data-bind="sheet"><option value="name">Name card 90×55 mm (10 on A4)</option><option value="gallery">Picture gallery, 3×4 on A4 (12)</option><option value="label">Address label 3×7 (21)</option><option value="invite">Invitation A6 (4)</option></select></label>
+    <label class="row">Space between blocks (mm) <input type="number" data-bind="gap" placeholder="sheet's own" value="${S.gap}"></label>
+    <p class="help">${perSheet()} blocks on each sheet.</p>
+    <label class="row"><input type="checkbox" data-bind="marks" ${S.marks ? "checked" : ""}> Print cutting marks in the margins</label>
+    <label class="row"><input type="checkbox" data-bind="outline" ${S.outline ? "checked" : ""}> Print the outline of each block</label>
+    <p class="help">Design <b>one</b> card inside the dashed frame; every cell gets a copy with the next row.</p>` : "";
+  const flowOpts = S.layout === "flow" ? `
+    <button class="btn wide">Use the selected rectangle as the container (optional)</button>
+    <label class="row">Columns <select data-bind="cols"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    <label class="row">Space between blocks (mm) <input type="number" value="4"></label>
+    <button class="btn wide">Make heading (optional)</button>` : "";
+  const handOpts = S.layout === "hand" ? `
+    <button class="btn wide" ${sim().block ? "" : "disabled"} data-act="mkblock">Make data block</button>
+    ${sim().block ? "" : `<p class="miss">Select the items of one data block on the page first.</p>`}
+    <p class="help">${S.blocks ? "1 data block on this page: it takes the next record." : "No data blocks: one record per page."}</p>` : "";
+  return `
+    <label class="row">Place blocks <select data-bind="layout"><option value="hand">One per page, or by hand</option><option value="flow">Let them flow (directory, list)</option><option value="sheet">On a sheet of cards or labels</option></select></label>
+    ${sheetOpts}${flowOpts}${handOpts}
+    ${more("lay","More layout options", `
+      <label class="row">Group by <select><option>No grouping</option><option>city</option></select></label>
+      <button class="btn wide">Add continuation design</button>
+      <label class="row"><input type="checkbox"> Repeat non-data items on the other pages</label>
+      <p class="help"><b>Long letters:</b> mark a text box that carries on to the next page when full.</p>
+      <label class="row"><input type="checkbox"> The selected text box continues on the next page</label>`)}`;
+}
+function step3() {
+  const q = sim();
+  const picHtml = q.pic
+    ? `<label class="row">Selected picture shows the photo named in <select data-bind="linked"><option value="">Nothing (an ordinary picture)</option>${S.chips.map(c => `<option ${S.linked === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+       ${S.linked ? `<label class="row">Photo in the box <select data-bind="fit"><option value="fill" ${S.fit === "fill" ? "selected" : ""}>Fill (crop the overflow)</option><option value="fit" ${S.fit === "fit" ? "selected" : ""}>Fit whole (leave gaps)</option></select></label>` : ""}`
+    : `<p class="miss">To show a photo: click a picture on the page. Its choices appear here.</p>`;
+  return `
+    <p class="help"><b>Words:</b> click a column to put it in the selected text box, or in a new one.</p>
+    <div class="chips">${S.chips.map(c => `<span class="chip" data-chip="${c}">${c}</span>`).join("")}</div>
+    <p class="help"><b>Pictures:</b></p>${picHtml}
+    <p class="help"><b>QR codes:</b></p>
+    <button class="btn wide" data-act="addqr">Add QR code</button>
+    ${S.qrAdded ? `<label class="row">This QR code shows <select><option>Choose a column…</option>${S.chips.map(c => `<option>${c}</option>`).join("")}</select></label>` : ""}
+    ${S.layout !== "sheet" && S.layout !== "hand" || sim().block ? `<label class="row">Selected item shows on <select><option>Every page</option><option>First page only</option><option>Not the first page</option></select></label>` : ""}
+    ${more("qr","More", `<label class="row">Make the selected picture a QR code of <textarea rows="2" placeholder="https://example.com/{{id}}"></textarea></label>`)}`;
+}
+function step4() {
+  const pr = problems(), q = sim(), n = pages();
+  const why = pr.length ? pr[0].text : "";
+  return `
+    <div class="row">Make pages for rows <input type="number" placeholder="1" data-bind="from" value="${S.from}"> to <input type="number" placeholder="${S.rows || ""}" data-bind="to" value="${S.to}"></div>
+    <label class="row"><input type="checkbox" data-bind="hide" ${S.hide ? "checked" : ""}> Hide the page you designed (skipped when exporting)</label>
+    ${S.rows ? `<p class="help"><b>Row ${S.rowNo}:</b> ${S.chips.map(c => c + " = " + (c === "photo" ? "IMG_" + String(S.rowNo).padStart(4, "0") + ".jpg" : c === "name" ? "Ana" : "Penang")).join(" · ")}</p>` : ""}
+    ${pr.length ? pr.map(x => `<div class="warn-line">⚠ <span>${x.text} <button class="link" data-goto="${x.step}">Fix in step ${x.step}</button></span></div>`).join("") : `<div class="ok-line">✓ Nothing to fix. ${n} page${n === 1 ? "" : "s"} will be made.</div>`}
+    ${q.earlier ? `<p class="help">3 pages made from this page earlier will be replaced.</p>` : ""}`;
+}
+function render() {
+  const el = $("#panel");
+  const q = sim();
+  if (!S.loaded) {
+    el.innerHTML = `<div class="head"><span>Data</span><span>– ×</span></div><div class="body"><div class="content" style="padding:14px">
+      <b>What are you making?</b>
+      <div class="goal">
+        <button data-goal="row"><b>One page per row</b><span>Letters, certificates, tickets</span></button>
+        <button data-goal="sheet"><b>Cards or labels on a sheet</b><span>Name cards, labels, gallery</span></button>
+        <button data-goal="photo"><b>Photo cards</b><span>A folder of pictures, one per card</span></button>
+        <button data-goal="list"><b>A list or directory</b><span>Entries flow down the pages</span></button>
+        <button data-goal="letter"><b>Long letters</b><span>Text that runs onto page 2</span></button>
+        <button data-goal="other"><b>Not sure</b><span>Show me all the choices</span></button>
+      </div>
+      <p class="help">Picking one only sets sensible starting choices. You can change everything afterwards.</p>
+      <p class="help"><b>Then bring in your data:</b></p>
+      <div class="row"><button class="btn" data-act="pickfile">Choose spreadsheet…</button><button class="btn" data-act="pickphotos">Use a folder of photos…</button></div>
+      <p class="help"><button class="link" data-act="sample">Try sample data</button> · <button class="link" data-act="paste">Paste the rows</button></p>
+    </div></div>`;
+    drawSheet(); return;
+  }
+  el.innerHTML = `<div class="head"><span>Data</span><span>– ×</span></div>
+    <div class="pinned">
+      <button class="file" data-act="fileopen"><strong>${S.source}</strong><span>${S.rows} rows ${S.fileOpen ? "▾" : "▸"}</span></button>
+      ${S.fileOpen ? `<button class="link" data-act="remove">Remove this data</button>` : ""}
+      <div class="stepper"><button class="btn" data-act="prev">◀</button><span>row ${S.rowNo} of ${S.rows}</span><button class="btn" data-act="next">▶</button></div>
+      <label><input type="checkbox" data-bind="show" ${S.show ? "checked" : ""}> Show this row's words on the page</label>
+    </div>
+    <div class="body">
+      ${stepHtml(1, "Data", step1())}${stepHtml(2, "Layout", step2())}${stepHtml(3, "Link fields", step3())}${stepHtml(4, "Make pages", step4())}
+      <div class="note">Mock-up only. Each step can be opened in any order.</div>
+    </div>
+    <div class="foot">
+      ${(() => { const pr = problems(); const n = pages();
+        return `${pr.length ? `<div class="warn-line">⚠ <span>${pr[0].text}</span></div>` : ""}
+        ${q.earlier ? `<p class="help" style="margin:2px 0">3 earlier pages will be replaced.</p>` : ""}
+        <button class="btn primary wide" ${pr.length ? "disabled" : ""}>Make ${n} page${n === 1 ? "" : "s"}</button>
+        <button class="link">Export records (files, zips, print PDFs)…</button>`; })()}
+    </div>`;
+  drawSheet();
+}
+function drawSheet() {
+  const sh = $("#sheet"); sh.innerHTML = "";
+  const add = (l, t, w, h, txt, sel) => { const d = document.createElement("div"); d.className = "card" + (sel ? " sel" : ""); d.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; d.textContent = txt; sh.appendChild(d); };
+  if (S.loaded && S.layout === "sheet") { const cols = S.sheet === "gallery" ? 3 : S.sheet === "name" ? 2 : S.sheet === "label" ? 3 : 2, rows = S.sheet === "gallery" ? 4 : S.sheet === "name" ? 5 : S.sheet === "label" ? 7 : 2;
+    const w = 90 / cols - 3, h = 90 / rows - 3; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) add(5 + c * (w + 3), 5 + r * (h + 3), w, h, r === 0 && c === 0 ? "▣ photo" : "", r === 0 && c === 0 && sim().pic); }
+  else if (S.loaded) add(10, 10, 80, 30, "designed page", sim().pic);
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-step],[data-act],[data-goal],[data-chip],[data-goto]"); if (!t) return;
+  if (t.dataset.step) { const n = Number(t.dataset.step); S.open = S.open === n ? 0 : n; return render(); }
+  if (t.dataset.goto) { S.open = Number(t.dataset.goto); return render(); }
+  if (t.dataset.goal) { S.goal = t.dataset.goal; $("#panel").querySelectorAll("[data-goal]").forEach(b => b.style.borderColor = b === t ? "var(--acc)" : ""); return; }
+  if (t.dataset.chip) { S.chipUsed = true; return render(); }
+  const a = t.dataset.act;
+  if (a === "pickfile" || a === "sample" || a === "paste") load(a === "sample" ? "Sample data" : "Names.csv", 32, S.goal);
+  else if (a === "pickphotos") { S.photos = 80; load("Photos", 80, S.goal === "row" || !S.goal ? "photo" : S.goal); }
+  else if (a === "rowsfromphotos") { S.source = "Photos"; S.rows = S.photos; S.chips = ["photo"]; render(); }
+  else if (a === "fileopen") { S.fileOpen = !S.fileOpen; render(); }
+  else if (a === "remove") { S.loaded = false; S.rows = 0; S.photos = S.photos; render(); }
+  else if (a === "clearphotos") { S.photos = 0; render(); }
+  else if (a === "prev") { S.rowNo = Math.max(1, S.rowNo - 1); render(); }
+  else if (a === "next") { S.rowNo = Math.min(S.rows, S.rowNo + 1); render(); }
+  else if (a === "addqr") { S.qrAdded = true; render(); }
+  else if (a === "mkblock") { S.blocks = !S.blocks; render(); }
+  else if (a === "addcalc") { S.calc.push("Number " + (S.calc.length + 1)); S.moreOpen.calc = true; render(); }
+  else if (a === "rmcalc") { S.calc = S.calc.filter(c => c !== t.dataset.name); render(); }
+});
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset.bind; if (!k) return;
+  S[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+  if (k === "layout") S.layout = e.target.value;
+  render();
+});
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.dataset && d.dataset.more) S.moreOpen[d.dataset.more] = d.open; }, true);
+["#simPic", "#simBlock", "#simEarlier"].forEach(s => $(s).addEventListener("change", render));
+$("#reset").addEventListener("click", () => { Object.assign(S, { loaded:false, goal:"", open:1, photos:0, rows:0, linked:"", chipUsed:false, qrAdded:false, blocks:false, calc:[] }); $("#simPic").checked = $("#simBlock").checked = $("#simEarlier").checked = false; render(); });
+render();
+</script>
+</body>
+</html>

@@ -75,3 +75,42 @@
 .ze-backup-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ze-backup-text span { font-size: 11px; color: var(--ui-fg-muted); }
 .ze-dl-group { margin: 14px 0 4px; font-weight: 600; opacity: 0.8; }
+
+/* Data panel, four steps: big icon buttons (icon above, short word below), step tabs, folds for rare options. */
+.ze-data-panel { width: 340px; }
+.ze-dp-ico { display: block; margin: 0 auto; }
+.ze-dp-grid { display: grid; gap: 8px; }
+.ze-dp-cols2 { grid-template-columns: repeat(2, 1fr); } .ze-dp-cols3 { grid-template-columns: repeat(3, 1fr); } .ze-dp-cols4 { grid-template-columns: repeat(4, 1fr); }
+.ze-dp-tilewrap { position: relative; display: flex; }
+.ze-dp-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 12px 4px 9px; background: var(--ui-bg-alt); color: var(--ui-fg); border: 1px solid var(--ui-border); border-radius: 10px; font: inherit; font-size: 12px; line-height: 1.25; text-align: center; cursor: pointer; }
+.ze-dp-tile:hover:not(:disabled) { border-color: var(--ui-fg-muted); }
+.ze-dp-tile:disabled { opacity: .45; cursor: default; }
+.ze-dp-tile.is-on { border-color: var(--ui-accent-text, var(--ui-accent)); }
+.ze-dp-tile.is-on .ze-dp-ico { color: var(--ui-accent-text, var(--ui-accent)); }
+.ze-dp-tile-sub { display: block; color: var(--ui-fg-muted); font-size: 10.5px; margin-top: -3px; }
+.ze-dp-info { position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--ui-fg-muted); background: none; color: var(--ui-fg-muted); font: italic 700 10px/14px Georgia, serif; cursor: pointer; }
+.ze-dp-info.is-open { background: var(--ui-accent-text, var(--ui-accent)); border-color: var(--ui-accent-text, var(--ui-accent)); color: var(--ui-bg); }
+.ze-dp-pop { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--ui-accent-text, var(--ui-accent)); border-radius: 10px; font-size: 12px; line-height: 1.45; }
+.ze-dp-pop strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.ze-dp-pop em { display: block; margin-top: 4px; font-style: normal; color: var(--ui-fg-muted); }
+.ze-dp-q { font-weight: 700; font-size: 15px; margin: 0 0 10px; }
+.ze-dp-sub { margin: 14px 0 6px; color: var(--ui-fg-muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.ze-dp-pad { padding: 10px 12px 14px; }
+.ze-dp-first { padding: 12px 0 8px; }
+.ze-dp-pinned { padding-bottom: 0; }
+.ze-dp-nav { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 2px; font-size: 12px; }
+.ze-dp-steps { display: flex; margin: 6px -12px 0; border-top: 1px solid var(--ui-border); }
+.ze-dp-step { position: relative; flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 0 7px; color: var(--ui-fg-muted); font: inherit; font-size: 11.5px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ze-dp-step.is-on { color: var(--ui-accent-text, var(--ui-accent)); border-bottom-color: var(--ui-accent); }
+.ze-dp-step.is-ok { color: #5cc28a; } .ze-dp-step.is-warn { color: #e0a040; }
+.ze-dp-step.is-on.is-ok, .ze-dp-step.is-on.is-warn { border-bottom-color: currentColor; }
+.ze-dp-step .ze-dp-ico { color: var(--ui-fg); }
+.ze-dp-mark { position: absolute; top: 4px; right: calc(50% - 22px); font-style: normal; font-size: 10px; font-weight: 700; }
+.ze-dp-fold { margin-top: 14px; border-top: 1px dashed var(--ui-border); padding-top: 8px; }
+.ze-dp-fold > summary { cursor: pointer; color: var(--ui-fg-muted); font-size: 12px; }
+.ze-dp-fold-body { padding-top: 6px; }
+.ze-dp-sel { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--ui-accent-text, var(--ui-accent)); border-radius: 6px; font-size: 12px; }
+.ze-dp-sel em { margin-left: auto; font-style: normal; color: var(--ui-fg-muted); font-size: 11.5px; }
+.ze-data-chip.is-used { border-color: var(--ui-accent-text, var(--ui-accent)); color: var(--ui-accent-text, var(--ui-accent)); }
+.ze-dp-ok { margin: 4px 0; color: #5cc28a; font-size: 12px; }
+.ze-dp-make { display: flex; align-items: center; justify-content: center; gap: 8px; }
