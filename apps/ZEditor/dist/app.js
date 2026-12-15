@@ -8978,11 +8978,14 @@
   ];
   var RECT_FILL_PROPS = RECT_CONTROLS.map((c) => c.prop).filter((p) => p !== OPACITY_CONTROL.prop && p !== BLEND_CONTROL.prop);
   var RECT_FILL_CONTROLS = RECT_CONTROLS.filter((c) => RECT_FILL_PROPS.includes(c.prop));
+  var PX_PER_MM = 72 / 25.4 * MAIN_SCALE;
+  var pxToMm = (px) => Math.round(px / PX_PER_MM * 10) / 10;
+  var mmToPx = (mm) => mm * PX_PER_MM;
   var MIN_RECT_SIZE = 2;
   var DEFAULT_RECT_SIZE = { width: 160, height: 110 };
   var RECT_MAX_SIZE = 5e3;
   function resizedShape(ann, change, keepRatio) {
-    const clamp6 = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v)));
+    const clamp6 = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v * 100) / 100));
     let width = ann.width, height = ann.height;
     if (change.width !== void 0) {
       width = clamp6(change.width);
@@ -22807,10 +22810,10 @@ ${parts2.join("\n")}</g>`);
       }
     ), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min, max, step: "1", ...numberProps }));
   }
-  function StepperNumberInput({ min, max, step = 1, value, onChange, label }) {
+  function StepperNumberInput({ min, max, step = 1, decimals = 0, value, onChange, label }) {
     const numberProps = useDraftInputProps(value, (text) => {
-      const n = Number(text);
-      if (text.trim() !== "" && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n))));
+      const n = Number(text), f = 10 ** decimals;
+      if (text.trim() !== "" && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n * f) / f)));
     });
     return /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min, max, step, "aria-label": label, ...numberProps });
   }
@@ -23343,7 +23346,7 @@ ${parts2.join("\n")}</g>`);
   function SizeFields({ ann, patch }) {
     const [keepRatio, setKeepRatio] = useState39(false);
     const set = (change) => patch(resizedShape(ann, change, keepRatio));
-    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (px)"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-size-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "W"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.width), onChange: (v) => set({ width: v }), label: "Width (px)" })), /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "H"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: MIN_RECT_SIZE, max: RECT_MAX_SIZE, value: Math.round(ann.height), onChange: (v) => set({ height: v }), label: "Height (px)" }))), /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: keepRatio, onChange: (e) => setKeepRatio(e.target.checked) }), " Keep proportions"));
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (mm)"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-size-row" }, /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "W"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: pxToMm(MIN_RECT_SIZE), max: pxToMm(RECT_MAX_SIZE), step: 0.5, decimals: 1, value: pxToMm(ann.width), onChange: (v) => set({ width: mmToPx(v) }), label: "Width (mm)" })), /* @__PURE__ */ React.createElement("label", { className: "ze-size-box" }, /* @__PURE__ */ React.createElement("span", null, "H"), /* @__PURE__ */ React.createElement(StepperNumberInput, { min: pxToMm(MIN_RECT_SIZE), max: pxToMm(RECT_MAX_SIZE), step: 0.5, decimals: 1, value: pxToMm(ann.height), onChange: (v) => set({ height: mmToPx(v) }), label: "Height (mm)" }))), /* @__PURE__ */ React.createElement("label", { className: "ze-qr-inline" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: keepRatio, onChange: (e) => setKeepRatio(e.target.checked) }), " Keep proportions"));
   }
   var TRANSFORM_CONTROLS = [ANGLE_CONTROL];
   function ShapeFormat({ ann, onUpdate, onRasterizeRect }) {
@@ -27812,7 +27815,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "cdb849d"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "390e29a"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

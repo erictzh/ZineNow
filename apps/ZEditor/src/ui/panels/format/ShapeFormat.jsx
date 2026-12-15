@@ -2,7 +2,7 @@
 
 import { ANGLE_CONTROL } from "../../../model/controls.js";
 import { isEllipse } from "../../../model/outlines.js";
-import { MIN_RECT_SIZE, RECT_FILL_CONTROLS, RECT_MAX_SIZE, resizedShape } from "../../../model/rect.js";
+import { MIN_RECT_SIZE, RECT_FILL_CONTROLS, RECT_MAX_SIZE, mmToPx, pxToMm, resizedShape } from "../../../model/rect.js";
 import { StepperNumberInput } from "../../controls/inputs.jsx";
 import { ControlList } from "../../controls/ControlList.jsx";
 import { PanelSection, resetPatch } from "../../controls/PanelSection.jsx";
@@ -17,10 +17,10 @@ function SizeFields({ ann, patch }) {
   const set = (change) => patch(resizedShape(ann, change, keepRatio));
   return (
     <div className="ze-format-field">
-      <span className="ze-format-label">Size (px)</span>
+      <span className="ze-format-label">Size (mm)</span>
       <div className="ze-format-row ze-size-row">
-        <label className="ze-size-box"><span>W</span><StepperNumberInput min={MIN_RECT_SIZE} max={RECT_MAX_SIZE} value={Math.round(ann.width)} onChange={(v) => set({ width: v })} label="Width (px)" /></label>
-        <label className="ze-size-box"><span>H</span><StepperNumberInput min={MIN_RECT_SIZE} max={RECT_MAX_SIZE} value={Math.round(ann.height)} onChange={(v) => set({ height: v })} label="Height (px)" /></label>
+        <label className="ze-size-box"><span>W</span><StepperNumberInput min={pxToMm(MIN_RECT_SIZE)} max={pxToMm(RECT_MAX_SIZE)} step={0.5} decimals={1} value={pxToMm(ann.width)} onChange={(v) => set({ width: mmToPx(v) })} label="Width (mm)" /></label>
+        <label className="ze-size-box"><span>H</span><StepperNumberInput min={pxToMm(MIN_RECT_SIZE)} max={pxToMm(RECT_MAX_SIZE)} step={0.5} decimals={1} value={pxToMm(ann.height)} onChange={(v) => set({ height: mmToPx(v) })} label="Height (mm)" /></label>
       </div>
       <label className="ze-qr-inline"><input type="checkbox" checked={keepRatio} onChange={(e) => setKeepRatio(e.target.checked)} /> Keep proportions</label>
     </div>
