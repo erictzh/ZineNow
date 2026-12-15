@@ -431,7 +431,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     if (!added.length) { setMessage("No pictures found there (JPEG, PNG, WebP or GIF)."); return; }
     view.setDataPhotos(added);
     if (!connect("Photos", photoRowsCsv(added))) return;
-    setMessage(added.length + " rows made, one per photo, in file-name order. Select a picture on the card, then choose “" + PHOTO_COLUMN + "” under Advanced → Pictures.");
+    setMessage(added.length + " rows made, one per photo, in file-name order. Select a picture on the card, then choose “" + PHOTO_COLUMN + "” in step 3.");
   }
   function setPicFit(fit) {
     edits.updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => (selectedIds.includes(a.id) && a.type === "image" ? { ...a, picFit: fit === "fit" ? "fit" : undefined } : a)));
