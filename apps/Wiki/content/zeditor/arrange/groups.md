@@ -6,7 +6,7 @@ A **group** ties several items together so they move, turn and reorder as one. Y
 
 - **Group:** select two or more items, then **Ctrl+G** (or the Layers panel's group button).
 - **Ungroup:** **Ctrl+Shift+G**.
-- **Select one item of a group:** **Alt+click**.
+- **Select one item of a group:** click its row in the Layers panel (the group's own row selects the whole group), or, on the page, click the group once to select it all and click the item again. **Alt+click** on the page still picks one item straight away. A single item can be changed on its own (size, colour, effects) and stays in the group.
 - In the Layers panel a group is a row with a coloured marker. Click it to select the whole group, **double-click** to rename it, and use its padlock and eye to lock or hide all of it.
 - **Save group as .znow:** the group row's ⋮ menu.
 - **Import .znow as a group…:** the Layers panel's ⋮ menu. The items come in as a new group on the current page.
