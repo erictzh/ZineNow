@@ -1,0 +1,469 @@
+{{ 'text-image-overlay.css' | asset_url | stylesheet_tag }}
+
+{%- style -%}
+  {%- if section.settings.image != blank -%}
+    @media screen and (max-width: 749px) {
+      #Banner-{{ section.id }}::before,
+      #Banner-{{ section.id }} .banner__media::before,
+      #Banner-{{ section.id }}:not(.banner--mobile-bottom) .banner__content::before {
+        padding-bottom: {{ 1 | divided_by: section.settings.image.aspect_ratio | times: 100 }}%;
+        content: '';
+        display: block;
+      }
+    }
+
+    @media screen and (min-width: 750px) {
+      #Banner-{{ section.id }}::before,
+      #Banner-{{ section.id }} .banner__media::before {
+        padding-bottom: {{ 1 | divided_by: section.settings.image.aspect_ratio | times: 100 }}%;
+        content: '';
+        display: block;
+      }
+    }
+  {%- endif -%}
+
+  /* Image opacity */
+  #Banner-{{ section.id }} .banner__media img,
+  #Banner-{{ section.id }} .banner__media svg {
+    opacity: {{ section.settings.image_opacity | divided_by: 100.0 }};
+  }
+
+  /* Colour / gradient behind the image */
+  {%- if section.settings.background_color != blank -%}
+    #Banner-{{ section.id }} {
+      background: {{ section.settings.background_color }};
+    }
+  {%- endif -%}
+
+  /* Hide image border: edge-to-edge, scoped to this section */
+  {%- if section.settings.hide_border -%}
+    .section-{{ section.id }}-padding.text_image_overlay.page-width {
+      padding-left: 0;
+      padding-right: 0;
+      margin: 0;
+      max-width: none;
+    }
+    @media screen and (min-width: 750px) {
+      /* text box fills the full width of the image */
+      #Banner-{{ section.id }} .banner__content,
+      #Banner-{{ section.id }} .banner__box {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+      }
+    }
+  {%- endif -%}
+
+  /* Info icon */
+  .overlay-info { position: relative; display: inline-block; vertical-align: middle; margin-left: 0.6rem; }
+  .overlay-info__btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: inherit; cursor: pointer; opacity: 0.75;
+  }
+  .overlay-info__btn:hover, .overlay-info__btn:focus-visible { opacity: 1; }
+  .overlay-info__btn svg { width: 100%; height: 100%; opacity: 1; }
+  .overlay-info__tip {
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    margin-top: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 0.4rem;
+    background: #111; color: #fff; font-size: 1.2rem; line-height: 1.4;
+    font-weight: 400; white-space: nowrap; z-index: 5;
+    opacity: 0; visibility: hidden; transition: opacity 0.15s;
+    pointer-events: none;
+  }
+  .overlay-info:hover .overlay-info__tip,
+  .overlay-info__btn:focus-visible + .overlay-info__tip,
+  .overlay-info.is-open .overlay-info__tip { opacity: 1; visibility: visible; }
+
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
+
+<div class="{% if section.settings.full_width != true %}page-width{% endif %} text_image_overlay section-{{ section.id }}-padding {{ section.settings.show_on }}">
+  <div id="Banner-{{ section.id }}" class="banner banner--{{ section.settings.image_height }} banner-radius banner--content-align-{{ section.settings.desktop_content_alignment }} banner--content-align-mobile-{{ section.settings.mobile_content_alignment }}">
+    <div class="banner__media desktop media{% if section.settings.desktop_image == blank %} placeholder{% endif %}">
+      {%- if section.settings.desktop_image -%}  
+        {%- liquid
+          assign height = section.settings.desktop_image.width | divided_by: section.settings.desktop_image.aspect_ratio | round
+          assign sizes = '100vw'
+          assign widths = '375, 550, 750, 1100, 1500, 1780, 2000, 3000, 3840'
+        -%}    
+        {{ section.settings.desktop_image | image_url: width: 3840 | image_tag: loading: 'lazy', width: widths, height: height, class: image_class, sizes: sizes }}
+      {%- else -%}
+        {{ 'hero-apparel-1' | placeholder_svg_tag: 'placeholder-svg-img' }}
+      {%- endif -%}
+    </div>
+
+    <div class="banner__media mobile media{% if section.settings.desktop_image == blank %} placeholder{% endif %}">
+      {%- if section.settings.mobile_image -%}      
+        {%- liquid
+          assign height = section.settings.mobile_image.width | divided_by: section.settings.mobile_image.aspect_ratio | round
+          assign sizes = '100vw'
+          assign widths = '375, 550, 750, 1100, 1500, 1780, 2000, 3000, 3840'
+        -%}
+        {{ section.settings.mobile_image | image_url: width: 3840 | image_tag: loading: 'lazy', width: widths, height: height, class: image_class, sizes: sizes }}
+      {%- elsif section.settings.desktop_image -%}
+        {%- liquid
+          assign height = section.settings.desktop_image.width | divided_by: section.settings.desktop_image.aspect_ratio | round
+          assign sizes = '100vw'
+          assign widths = '375, 550, 750, 1100, 1500, 1780, 2000, 3000, 3840'
+        -%}    
+        {{ section.settings.desktop_image | image_url: width: 3840 | image_tag: loading: 'lazy', width: widths, height: height, class: image_class, sizes: sizes }}
+      {%- else -%}
+        {{ 'hero-apparel-1' | placeholder_svg_tag: 'placeholder-svg-img' }}
+      {%- endif -%}
+    </div>
+
+    <div class="text_image-content banner__content  banner__content--{{ section.settings.desktop_content_position }} banner--desktop-transparent">
+      <div class="banner__box color-{{ section.settings.color_scheme }} wow fadeInUp">
+        {%- for block in section.blocks -%}
+          {%- case block.type -%}
+            {%- when 'heading' -%}
+              <h2 class="banner__heading inline-richtext title">
+                {{ block.settings.heading }}
+                {%- if section.settings.show_info -%}
+                  <span class="overlay-info">
+                    <button type="button" class="overlay-info__btn" aria-label="Info" aria-expanded="false">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>
+                    </button>
+                    <span class="overlay-info__tip" role="tooltip">Added by Eric</span>
+                  </span>
+                {%- endif -%}
+              </h2>
+            {%- when 'text' -%}
+              <div class="banner__text rte">
+                <p>{{ block.settings.text }}</p>
+              </div>
+            {%- when 'buttons' -%}
+              <div class="banner__buttons{% if block.settings.button_label_1 != blank and block.settings.button_label_2 != blank %} banner__buttons--multiple{% endif %}">
+                {%- if block.settings.button_label_1 != blank -%}
+                  <a {% if block.settings.target %} target="_blank" {% endif %} {% if block.settings.button_link_1 == blank %} role="link" aria-disabled="true"{% else %}href="{{ block.settings.button_link_1 }}"{% endif %} class="button">
+                    <span>{{- block.settings.button_label_1 | escape -}}</span><span>{%- render 'icon' with 'cross-arrow' -%}</span>
+                  </a>
+                {%- endif -%}
+              </div>
+          {%- endcase -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{%- if section.settings.show_info -%}
+  <script>
+    (function () {
+      var root = document.getElementById('Banner-{{ section.id }}');
+      if (!root) return;
+      root.querySelectorAll('.overlay-info').forEach(function (el) {
+        var btn = el.querySelector('.overlay-info__btn');
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var open = el.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', open);
+        });
+        document.addEventListener('click', function () {
+          el.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      });
+    })();
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.text-image-overlay.name",
+  "tag": "section",
+  "class": "section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "show_on",
+      "label": "t:sections.all.show_on.name",
+      "options": [
+        {
+          "value": "small-hide",
+          "label": "t:sections.all.show_on.desktop"
+        },
+        {
+          "value": "large-up-hide medium-hide",
+          "label": "t:sections.all.show_on.mobile"
+        },
+        {
+          "value": "both",
+          "label": "t:sections.all.show_on.both"
+        }
+      ],
+      "default": "both"
+    },
+    {
+      "type": "image_picker",
+      "id": "desktop_image",
+      "label": "t:sections.text-image-overlay.settings.desktop_image.label"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile_image",
+      "label": "t:sections.text-image-overlay.settings.mobile_image.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_border",
+      "label": "Hide image border (edge to edge)",
+      "info": "Removes the side padding so the image touches the screen edges. Also stretches the text box to the full width.",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "image_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Image opacity",
+      "default": 100
+    },
+    {
+      "type": "color_background",
+      "id": "background_color",
+      "label": "Background behind image",
+      "info": "Solid colour or gradient. Visible when image opacity is below 100%."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_info",
+      "label": "Show info icon beside title",
+      "info": "Hover or click the icon to see \"Added by Eric\".",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "t:sections.text-image-overlay.settings.full_width.label",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "image_height",
+      "options": [
+        {
+          "value": "adapt_image",
+          "label": "t:sections.text-image-overlay.settings.image_height.options__1.label"
+        },
+        {
+          "value": "small",
+          "label": "t:sections.text-image-overlay.settings.image_height.options__2.label"
+        },
+        {
+          "value": "medium",
+          "label": "t:sections.text-image-overlay.settings.image_height.options__3.label"
+        },
+        {
+          "value": "large",
+          "label": "t:sections.text-image-overlay.settings.image_height.options__4.label"
+        }
+      ],
+      "default": "medium",
+      "label": "t:sections.text-image-overlay.settings.image_height.label"
+    },
+    {
+      "type": "select",
+      "id": "desktop_content_position",
+      "options": [
+        {
+          "value": "top-left",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__1.label"
+        },
+        {
+          "value": "top-center",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__2.label"
+        },
+        {
+          "value": "top-right",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__3.label"
+        },
+        {
+          "value": "middle-left",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__4.label"
+        },
+        {
+          "value": "middle-center",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__5.label"
+        },
+        {
+          "value": "middle-right",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__6.label"
+        },
+        {
+          "value": "bottom-left",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__7.label"
+        },
+        {
+          "value": "bottom-center",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__8.label"
+        },
+        {
+          "value": "bottom-right",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_position.options__9.label"
+        }
+      ],
+      "default": "bottom-left",
+      "label": "t:sections.text-image-overlay.settings.desktop_content_position.label"
+    },
+    {
+      "type": "select",
+      "id": "desktop_content_alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_alignment.options__1.label"
+        },
+        {
+          "value": "center",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_alignment.options__2.label"
+        },
+        {
+          "value": "right",
+          "label": "t:sections.text-image-overlay.settings.desktop_content_alignment.options__3.label"
+        }
+      ],
+      "default": "left",
+      "label": "t:sections.text-image-overlay.settings.desktop_content_alignment.label"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:sections.all.colors.label",
+      "default": "background-1"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.text-image-overlay.settings.mobile.content"
+    },
+    {
+      "type": "select",
+      "id": "mobile_content_alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "t:sections.text-image-overlay.settings.mobile_content_alignment.options__1.label"
+        },
+        {
+          "value": "center",
+          "label": "t:sections.text-image-overlay.settings.mobile_content_alignment.options__2.label"
+        },
+        {
+          "value": "right",
+          "label": "t:sections.text-image-overlay.settings.mobile_content_alignment.options__3.label"
+        }
+      ],
+      "default": "center",
+      "label": "t:sections.text-image-overlay.settings.mobile_content_alignment.label"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.all.padding.section_padding_heading"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.all.padding.padding_top",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.all.padding.padding_bottom",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "name": "t:sections.text-image-overlay.blocks.heading.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "inline_richtext",
+          "id": "heading",
+          "default": "Image banner",
+          "label": "t:sections.text-image-overlay.blocks.heading.settings.heading.label"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "t:sections.text-image-overlay.blocks.text.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "inline_richtext",
+          "id": "text",
+          "default": "Give customers details about the banner image(s) or content on the template.",
+          "label": "t:sections.text-image-overlay.blocks.text.settings.text.label"
+        }
+      ]
+    },
+    {
+      "type": "buttons",
+      "name": "t:sections.text-image-overlay.blocks.buttons.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "button_label_1",
+          "default": "Button label",
+          "label": "t:sections.text-image-overlay.blocks.buttons.settings.button_label_1.label",
+          "info": "t:sections.text-image-overlay.blocks.buttons.settings.button_label_1.info"
+        },
+        {
+          "type": "url",
+          "id": "button_link_1",
+          "label": "t:sections.text-image-overlay.blocks.buttons.settings.button_link_1.label"
+        },
+        {
+          "type": "checkbox",
+          "id": "target",
+          "label": "t:sections.text-image-overlay.blocks.buttons.settings.target.label",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.text-image-overlay.presets.name",
+      "blocks": [
+        {
+          "type": "heading"
+        },
+        {
+          "type": "text"
+        },
+        {
+          "type": "buttons"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
