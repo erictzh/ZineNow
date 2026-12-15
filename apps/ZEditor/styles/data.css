@@ -119,3 +119,7 @@
 .ze-dp-fields input { width: 100%; box-sizing: border-box; }
 .ze-dp-pinned .ze-data-rowtick { padding: 2px 0 6px; margin: 0; }
 .ze-dp-pinned .ze-data-stepper, .ze-dp-nav { margin: 4px 0 0; }
+/* Make pages: the one solid accent button, icon and words centred; when it cannot be pressed yet it stays accent-coloured but dimmed. */
+.ze-data-foot button.ze-dp-make { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 16px; font-size: 14px; }
+.ze-data-foot button.ze-dp-make:disabled { opacity: .5; cursor: default; }
+.ze-data-foot button.ze-dp-make .ze-dp-ico { margin: 0; flex: none; }
