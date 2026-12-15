@@ -25,6 +25,13 @@ export const RECT_CONTROLS = [
 export const RECT_FILL_PROPS = RECT_CONTROLS.map((c) => c.prop).filter((p) => p !== OPACITY_CONTROL.prop && p !== BLEND_CONTROL.prop);
 // The Format panel shows the fill apart from opacity/blend.
 export const RECT_FILL_CONTROLS = RECT_CONTROLS.filter((c) => RECT_FILL_PROPS.includes(c.prop));
+import { MAIN_SCALE } from "../constants.js";
+
+// Page pixels per millimetre (a page point is 1/72 in, drawn at MAIN_SCALE) and back; sizes are shown to 0.1 mm.
+export const PX_PER_MM = (72 / 25.4) * MAIN_SCALE;
+export const pxToMm = (px) => Math.round((px / PX_PER_MM) * 10) / 10;
+export const mmToPx = (mm) => mm * PX_PER_MM;
+
 export const MIN_RECT_SIZE = 2; // small enough to use a rectangle as a thin rule
 export const DEFAULT_RECT_SIZE = { width: 160, height: 110 }; // for a click without a drag
 
@@ -33,7 +40,7 @@ export const DEFAULT_RECT_SIZE = { width: 160, height: 110 }; // for a click wit
 // the proportions. Returns { x, y, width, height }.
 export const RECT_MAX_SIZE = 5000;
 export function resizedShape(ann, change, keepRatio) {
-  const clamp = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v)));
+  const clamp = (v) => Math.min(RECT_MAX_SIZE, Math.max(MIN_RECT_SIZE, Math.round(v * 100) / 100));
   let width = ann.width, height = ann.height;
   if (change.width !== undefined) { width = clamp(change.width); if (keepRatio && ann.width > 0) height = clamp(ann.height * width / ann.width); }
   else if (change.height !== undefined) { height = clamp(change.height); if (keepRatio && ann.height > 0) width = clamp(ann.width * height / ann.height); }

@@ -42,10 +42,10 @@ export function SliderNumberInput({ min, max, value, onChange }) {
 
 // A number box with its - and + buttons and no slider (so changing it is cheap): a whole number kept between `min`
 // and `max`; `step` is what a button press changes it by.
-export function StepperNumberInput({ min, max, step = 1, value, onChange, label }) {
+export function StepperNumberInput({ min, max, step = 1, decimals = 0, value, onChange, label }) {
   const numberProps = useDraftInputProps(value, (text) => {
-    const n = Number(text);
-    if (text.trim() !== "" && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n))));
+    const n = Number(text), f = 10 ** decimals;
+    if (text.trim() !== "" && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n * f) / f)));
   });
   return <NumberBox className="ze-format-number" min={min} max={max} step={step} aria-label={label} {...numberProps} />;
 }
