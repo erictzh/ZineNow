@@ -175,7 +175,7 @@ export function DataPanel({ merge, view, hasPage }) {
   // Where the data comes from: a spreadsheet, a folder of photos, the sample, or pasted rows. Used on the first screen and in step 1.
   const sources = (
     <>
-      <TileGrid cols={parsed ? 4 : 2}>
+      <TileGrid cols={2}>
         <Tile icon="sheet" label="Spreadsheet" onClick={() => fileRef.current && fileRef.current.click()} />
         <Tile icon="folderphoto" label="Photo folder" onClick={() => startPhotoRef.current && startPhotoRef.current.click()} />
         {parsed && <Tile icon="flask" label="Sample" title="Sample data (32 made-up rows)" onClick={() => merge.connect(SAMPLE_NAME, SAMPLE_CSV)} />}
