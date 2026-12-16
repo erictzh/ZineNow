@@ -28,6 +28,7 @@ zeditor | ZEditor
     no-paper | "No paper" auto-expanding canvas
     touch-bar | Touch bar
     right-click-menu | Right-click menu
+    project-panel | Project panel
     colour-picker | Colour picker | square, hue bar, hex and RGB, swatches, eyedropper
     keyboard-shortcuts | Keyboard shortcuts
     undo-redo | Undo / redo (history)

@@ -6,7 +6,7 @@ A **`.znow` file** is a ZEditor project saved as one file: all your pages, every
 
 **Project menu:**
 - **Save** (Ctrl+S): the first time it asks where; after that it writes straight back to the same file. **Save As…** (Ctrl+Shift+S) picks a new file. The menu's label says "Saving…" and then "Saved ✓".
-- **Load Project** opens a `.znow` file (or you can start from the Welcome screen). **New Project** starts over.
+- **Project > Open** opens a `.znow` file (or you can start from the Welcome screen). **New Project** starts over.
 - The **zine title** names the file. Characters Windows and macOS forbid are dropped, and an empty title becomes "zine".
 - Where the browser has no Save dialog (Android, Firefox, Safari) the file is **downloaded** instead.
 - **Reload** (top bar) reloads the app and keeps your work (see below).

@@ -8,7 +8,7 @@ The top bar is ZEditor's menu bar. On the left is the app name with its **build 
 - **Reload** (the circular arrow): reloads the app to pick up a new version and keeps your work: pages, items, title and the file you save to come back. The undo history starts fresh.
 - **Zine title:** names the saved project and the exported PDF. Press Enter or Escape to leave the box.
 - **Page menu:** each row is an on/off switch for one page feature, with **Customize…** beside it. Customize swaps the menu to that feature's settings in the same pop-up (with a back arrow) instead of opening a second window. Rows: Filter, Onion Skin, Page Numbers, Ruler Guide and Page Guide.
-- **Project menu:** New Project, Save (Ctrl+S), Save As… (Ctrl+Shift+S), Load Project, the **Embed system fonts** switch and Embed Fonts…. The menu's label turns into "Saving…" and then "Saved ✓".
+- **Project button:** opens the **Project panel** (see the Project panel page): a window with a list down the left (Open, Save, New project, Data template, Fonts, Backups, Downloaded files). Ctrl+S and Ctrl+Shift+S still save at once. The button's label turns into "Saving…" and then "Saved ✓".
 - **Export menu:** Export PDF, page as PNG or JPG, selection as SVG, Send to ZineArranger.
 - A menu closes when you click outside it or press **Escape**.
 

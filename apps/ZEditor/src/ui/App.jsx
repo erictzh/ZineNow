@@ -56,6 +56,7 @@ import { PanelResizer } from "./PanelResizer.jsx";
 import { Sidebar } from "./sidebar/Sidebar.jsx";
 import { ToolBar } from "./toolbar/ToolBar.jsx";
 import { TouchBar } from "./TouchBar.jsx";
+import { ProjectPanel } from "./project/ProjectPanel.jsx";
 import { useZeditorContextMenu } from "./contextMenu/useZeditorContextMenu.jsx";
 import { useDataMerge } from "../state/useDataMerge.js";
 import { PanelDock } from "./panels/PanelDock.jsx";
@@ -127,7 +128,7 @@ export function App() {
     },
     onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file."),
   }), []);
-  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
+  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.projectSection || dialogs.driveMode || share.offer || exporter.textWarning);
   const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
 
   const contextMenu = useZeditorContextMenu({ doc, selection, edits, pageOps, clipboard, exporter, modalOpen, zoomValue: () => zoom.zoomPercent / 100 });
@@ -389,6 +390,7 @@ export function App() {
       />
       <ShortcutsDialog open={dialogs.shortcutsOpen} onClose={() => dialogs.setShortcutsOpen(false)} />
       <DataTemplateDialog prompt={project.templatePrompt} onChoose={project.chooseTemplate} />
+      <ProjectPanel open={Boolean(dialogs.projectSection)} section={dialogs.projectSection} setSection={dialogs.setProjectSection} onClose={dialogs.closeProjectPanel} project={project} dialogs={dialogs} view={view} pageCount={doc.pages.length} loading={status.loading} />
       <RestoreBackupDialog open={project.backupsOpen} backups={project.backups} hasWork={doc.pages.length > 0} onRestore={project.restoreBackup} onDeleteAll={project.deleteBackups} onClose={project.closeBackups} />
       <EmbedFontsDialog open={dialogs.embedFontsOpen} startConfirm={dialogs.embedFontsAskFirst} onClose={() => dialogs.closeEmbedFonts()} pages={doc.pages} view={view} />
       <ShareDialog share={share} />

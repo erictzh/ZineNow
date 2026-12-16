@@ -11,6 +11,7 @@ export function useDialogs({ pages, openProjectPicker }) {
   const [layoutOpen, setLayoutOpen] = useState(false); // Page layouts window
   // Project > Embed Fonts…; `embedFontsAskFirst`: opened by switching "Embed system fonts" on, so it starts with the licence question.
   const [driveMode, setDriveMode] = useState(null); // Project > Open from / Save to Google Drive…: "open" | "save" | null
+  const [projectSection, setProjectSection] = useState(null); // the Project panel (ui/project/ProjectPanel.jsx): the section showing, or null when closed
   const [downloadsOpen, setDownloadsOpen] = useState(false); // Project > Downloaded files…
   const [embedFontsOpen, setEmbedFontsOpen] = useState(false);
   const [embedFontsAskFirst, setEmbedFontsAskFirst] = useState(false);
@@ -66,6 +67,7 @@ export function useDialogs({ pages, openProjectPicker }) {
     newDocOpen, setNewDocOpen, newDocFromProject, openNewDocDialog,
     shortcutsOpen, setShortcutsOpen, layoutOpen, setLayoutOpen,
     driveMode, openDrive: setDriveMode, closeDrive: () => setDriveMode(null),
+    projectSection, setProjectSection, openProjectPanel: (section) => setProjectSection(typeof section === "string" ? section : "open"), closeProjectPanel: () => setProjectSection(null),
     downloadsOpen, openDownloads: () => setDownloadsOpen(true), closeDownloads: () => setDownloadsOpen(false),
     embedFontsOpen, embedFontsAskFirst, openEmbedFonts, closeEmbedFonts,
     confirmAction, confirmStep,

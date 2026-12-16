@@ -1,6 +1,5 @@
 // The top bar: brand, undo/redo, the zine title, and the Page / Project / Export menus.
 
-import { canReadSystemFonts, fontLicenceSeen } from "../../io/fontEmbed.js";
 import { DEFAULT_DUOTONE_DARK, DEFAULT_DUOTONE_LIGHT, PAGE_FILTER_OPTIONS } from "../../model/pageFilters.js";
 import { PageSizeSettings } from "../settings/PageSizeSettings.jsx";
 import { trimSizeMm } from "../../model/pageSize.js";
@@ -17,9 +16,8 @@ import { MenuCheck, MenuItem, TopMenu } from "./TopMenu.jsx";
 export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize, guideSet, project, dialogs, exporter, status }) {
   const { pages, selectedPage, pageFilter } = doc;
   const { updatePageFilter } = edits;
-  const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
+  const { docTitle, setDocTitle, savingProject, justSaved } = project;
   const { exporting, sendingToArranger } = exporter;
-  const canReadFonts = canReadSystemFonts();
 
   return (
     <header className="topbar">
@@ -188,100 +186,12 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
             />
           )}
         </TopMenu>
-        <TopMenu label={savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project"}>
-          {({ close }) => (
-            <React.Fragment>
-              <MenuItem
-                close={close}
-                label="New Project"
-                // Only meaningful once something is loaded — it starts over.
-                disabled={pages.length === 0}
-                onClick={dialogs.handleNewProjectClick}
-                hint="Start over by loading a different PDF — erases the current unsaved project"
-              />
-              <MenuItem
-                close={close}
-                label="Save"
-                shortcut="Ctrl+S"
-                detail={projectFile ? projectFile.name : null}
-                disabled={pages.length === 0 || savingProject}
-                onClick={() => project.handleSaveProject()}
-                hint={projectFile
-                  ? "Saves over " + projectFile.name
-                  : "Saves an editable project file — pages, text, images, and settings — to reopen and keep editing later"}
-              />
-              <MenuItem
-                close={close}
-                label="Save As…"
-                shortcut="Ctrl+Shift+S"
-                disabled={pages.length === 0 || savingProject}
-                onClick={() => project.handleSaveProject({ saveAs: true })}
-                hint="Saves this project to a new file, and keeps saving there"
-              />
-              <MenuItem
-                close={close}
-                label="Open from Google Drive…"
-                disabled={status.loading}
-                onClick={() => dialogs.openDrive("open")}
-                hint="Optional. Opens a project you saved to your Google Drive (the ZineNow folder). Nothing is sent to Google until you use this"
-              />
-              <MenuItem
-                close={close}
-                label="Save to Google Drive…"
-                disabled={pages.length === 0 || savingProject}
-                onClick={() => dialogs.openDrive("save")}
-                hint="Optional. Saves a copy of this project to your Google Drive (the ZineNow folder), to carry on from another device"
-              />
-              <MenuItem
-                close={close}
-                label="Restore backup…"
-                onClick={project.openBackups}
-                hint="A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"
-              />
-              <MenuItem
-                close={close}
-                label="Downloaded files…"
-                onClick={dialogs.openDownloads}
-                hint="See the AI models and Chinese fonts downloaded to this device, how much space they use, and delete them"
-              />
-              <MenuItem
-                close={close}
-                label="Save as data template…"
-                disabled={pages.length === 0 || savingProject}
-                onClick={project.handleSaveDataTemplate}
-                hint="Saves a shareable ZDATA = file: your designs and merge settings, without the spreadsheet or photos, so someone can fill it with their own data"
-              />
-              <MenuItem
-                close={close}
-                label="Load Project"
-                disabled={status.loading}
-                onClick={dialogs.handleLoadProjectClick}
-                hint="Reopen a saved ZEditor project file"
-              />
-              {/* Embed system fonts: a switch for this project (kept in the project file) and the dialog that lists the fonts */}
-              <div className={"ze-menu-toggle-row" + (pages.length === 0 || !canReadFonts ? " disabled" : "")} title={canReadFonts ? "Saves the fonts this project uses inside the file, so it looks the same on a computer without them" : "Needs a browser that can read this computer's fonts (Chrome or Edge)"}>
-                <div className="ze-menu-toggle-text">
-                  <span className="ze-menu-toggle-label">Embed system fonts</span>
-                  <span className="ze-menu-toggle-detail">in the saved project</span>
-                </div>
-                <label className="toggle-switch">
-                  <input
-                    type="checkbox" checked={view.embedFonts && canReadFonts} disabled={pages.length === 0 || !canReadFonts}
-                    onChange={(e) => { if (!e.target.checked) view.setEmbedFonts(false); else if (fontLicenceSeen()) view.setEmbedFonts(true); else { close(); dialogs.openEmbedFonts(true); } }}
-                  />
-                  <span className="toggle-slider"></span>
-                </label>
-              </div>
-              <MenuItem
-                close={close}
-                label="Embed Fonts…"
-                disabled={pages.length === 0}
-                onClick={() => dialogs.openEmbedFonts(false)}
-                hint="See which fonts this project uses, which are inside the file, and choose which system fonts to embed"
-              />
-            </React.Fragment>
-          )}
-        </TopMenu>
+        {/* Project opens the Project panel (ui/project/ProjectPanel.jsx), not a menu: open, save, new, template, fonts, backups, downloads. */}
+        <div className="ze-topbar-control">
+          <button type="button" className="ze-menu-trigger" aria-haspopup="dialog" title="Open, save and manage this project" onClick={() => dialogs.openProjectPanel("open")}>
+            <span className="ze-menu-trigger-label">{savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project"}</span>
+          </button>
+        </div>
         <TopMenu label={exporting ? "Exporting…" : sendingToArranger ? "Sending…" : "Export"} solid>
           {({ close }) => (
             <React.Fragment>
