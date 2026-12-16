@@ -1,0 +1,59 @@
+/* The context menu (shared/js/contextMenu/). Uses the suite tokens (tokens.css); override --zn-cm-* to restyle it. */
+
+.zn-cm {
+  --zn-cm-bg: var(--ui-bg-card, #201918);
+  --zn-cm-border: var(--ui-border, #3f3634);
+  --zn-cm-fg: var(--ui-fg, #e9e9ee);
+  --zn-cm-muted: var(--ui-fg-muted, #9a9ca6);
+  --zn-cm-hover: #3a2a22;
+  --zn-cm-accent: var(--ui-accent-text, #dd531a);
+  position: fixed;
+  z-index: 100000;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 12px));
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 6px;
+  background: #221d1a;
+  border: 1px solid var(--zn-cm-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6);
+  color: var(--zn-cm-fg);
+  font: 13px/1.3 var(--ui-font, system-ui, sans-serif);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.zn-cm-row { position: relative; }
+.zn-cm-item, .zn-cm-back {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; box-sizing: border-box;
+  padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.zn-cm-item:hover:not(:disabled), .zn-cm-item:focus-visible, .zn-cm-item.is-open, .zn-cm-qbtn:hover:not(:disabled), .zn-cm-qbtn:focus-visible, .zn-cm-back:hover, .zn-cm-back:focus-visible {
+  background: var(--zn-cm-hover); color: #ff9a70; outline: none;
+}
+.zn-cm-item:disabled, .zn-cm-qbtn:disabled { opacity: 0.38; cursor: default; }
+.zn-cm-item.is-danger, .zn-cm-qbtn.is-danger { color: #ff8a7a; }
+.zn-cm-icon { flex: 0 0 auto; }
+.zn-cm-noicon { flex: 0 0 auto; display: inline-block; }
+.zn-cm-label { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.zn-cm-detail { font-size: 11px; color: var(--zn-cm-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zn-cm-end { flex: 0 0 auto; display: flex; align-items: center; color: var(--zn-cm-muted); font-size: 11.5px; }
+.zn-cm-sep { height: 1px; background: var(--zn-cm-border); margin: 5px 4px; }
+.zn-cm-head { padding: 7px 10px 3px; font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--zn-cm-muted); }
+.zn-cm-back { color: var(--zn-cm-muted); margin-bottom: 2px; }
+
+/* A sub-menu beside its row */
+.zn-cm-fly { position: absolute; top: -6px; }
+.zn-cm-fly.is-right { left: calc(100% + 4px); }
+.zn-cm-fly.is-left { right: calc(100% + 4px); }
+
+/* Big-button look, for a finger: taller rows and the top row of big buttons */
+.zn-cm.is-buttons { min-width: 270px; }
+.zn-cm.is-buttons .zn-cm-item, .zn-cm.is-buttons .zn-cm-back { min-height: 46px; font-size: 14px; }
+.zn-cm-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 2px 2px 4px; }
+.zn-cm-qbtn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 64px; padding: 8px 2px 6px;
+  border: 0; border-radius: 8px; background: #2a2420; color: inherit; font: inherit; font-size: 11.5px; cursor: pointer;
+}

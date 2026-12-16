@@ -6282,8 +6282,8 @@
     const files = Array.from(dt && dt.files || []).filter(isImageFile);
     if (files.length) return { files, url: null, alt: "" };
     if (!dt) return null;
-    const html = getData(dt, "text/html");
-    const tag = /<img\b[^>]*>/i.exec(html);
+    const html2 = getData(dt, "text/html");
+    const tag = /<img\b[^>]*>/i.exec(html2);
     if (tag) {
       const url = usableUrl(attribute(tag[0], "src"));
       if (url) return { files: [], url, alt: attribute(tag[0], "alt") };
@@ -13622,16 +13622,23 @@ ${parts2.join("\n")}</g>`);
       clipboardRef.current = { token: newToken(), items: JSON.parse(JSON.stringify(chosen)), fromPage: doc.selectedIdx, pastes: {} };
       return chosen.length;
     }
-    function pasteItems() {
+    function pasteItems(at) {
       const { doc, selection, edits } = appRef.current;
       if (!clipboardRef.current || doc.selectedIdx === null) return false;
       const clip0 = clipboardRef.current;
       const done = clip0.pastes[doc.selectedIdx] || 0;
-      clip0.pastes[doc.selectedIdx] = done + 1;
-      const shift = doc.selectedIdx === clip0.fromPage ? 20 * (done + 1) : 20 * done;
+      let dx, dy;
+      if (at) {
+        const corners = clip0.items.map((c) => c.points && c.points.length ? { x: Math.min(...c.points.map((p) => p[0])), y: Math.min(...c.points.map((p) => p[1])) } : { x: c.x || 0, y: c.y || 0 });
+        dx = at.x - Math.min(...corners.map((c) => c.x));
+        dy = at.y - Math.min(...corners.map((c) => c.y));
+      } else {
+        clip0.pastes[doc.selectedIdx] = done + 1;
+        dx = dy = doc.selectedIdx === clip0.fromPage ? 20 * (done + 1) : 20 * done;
+      }
       const newGroups = /* @__PURE__ */ new Map();
       const copies = clip0.items.map((clip) => {
-        const copy = { ...translatedAnnotation(clip, shift, shift), id: doc.nextAnnIdRef.current++ };
+        const copy = { ...translatedAnnotation(clip, dx, dy), id: doc.nextAnnIdRef.current++ };
         if (clip.groupId) {
           if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + doc.nextAnnIdRef.current++);
           copy.groupId = newGroups.get(clip.groupId);
@@ -13643,16 +13650,16 @@ ${parts2.join("\n")}</g>`);
       selection.setSelectedAnnIds(copies.slice(1).map((c) => c.id));
       return true;
     }
-    function addTextBox(text) {
+    function addTextBox(text, at) {
       const { doc, selection, edits } = appRef.current;
       if (doc.selectedIdx === null) return;
       const id = doc.nextAnnIdRef.current;
-      edits.handleAddText(60, 60, 320, 0);
+      edits.handleAddText(at ? at.x : 60, at ? at.y : 60, 320, 0);
       edits.handleUpdateAnnotation(id, { text: text.slice(0, 5e3) });
       selection.setEditingAnnId(null);
       selection.setTool("select");
     }
-    function routePaste({ file, text }) {
+    function routePaste({ file, text, at }) {
       const { doc, edits, status } = appRef.current;
       if (doc.selectedIdx === null) return;
       if (file) {
@@ -13660,14 +13667,16 @@ ${parts2.join("\n")}</g>`);
         return;
       }
       if (isItemsMarker(text)) {
-        if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems();
+        if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems(at);
         else if (status) status.setNotice("Those items were copied in another window or tab, so they can't be pasted here. Copy them again in this one.");
         return;
       }
-      if (text && text.trim()) addTextBox(text);
+      if (text && text.trim()) addTextBox(text, at);
     }
-    async function pasteFromButton() {
+    async function pasteFromButton(at) {
       const { status } = appRef.current;
+      if (at && at.nativeEvent) at = null;
+      const place2 = at && Number.isFinite(at.x) ? at : void 0;
       try {
         if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("no clipboard access");
         let file = null, text = "";
@@ -13676,9 +13685,9 @@ ${parts2.join("\n")}</g>`);
           if (imageType && !file) file = new File([await item.getType(imageType)], "pasted." + imageType.split("/")[1].replace("jpeg", "jpg"), { type: imageType });
           if (!text && item.types.includes("text/plain")) text = await (await item.getType("text/plain")).text();
         }
-        routePaste({ file, text });
+        routePaste({ file, text, at: place2 });
       } catch {
-        if (pasteItems()) {
+        if (pasteItems(place2)) {
           if (status) status.setNotice("Couldn't read the clipboard, so this pasted the last items copied here. Allow clipboard access when asked to paste pictures.");
         } else if (status) status.setNotice("Couldn't read the clipboard. Allow it when asked, or press Ctrl+V with a keyboard.");
       }
@@ -13859,9 +13868,16 @@ ${parts2.join("\n")}</g>`);
         window.removeEventListener("paste", handlePaste);
       };
     }, []);
-    return { copy: () => {
-      if (!document.execCommand("copy")) copyItems();
-    }, paste: pasteFromButton, duplicate: duplicateSelection };
+    return {
+      copy: () => {
+        if (!document.execCommand("copy")) copyItems();
+      },
+      paste: pasteFromButton,
+      // (at?) at = { x, y } in page px: the top-left of what is pasted goes there
+      duplicate: duplicateSelection,
+      hasCopied: () => Boolean(clipboardRef.current)
+      // items were copied inside the editor (the real clipboard may hold something newer)
+    };
   }
 
   // apps/ZEditor/src/model/trace/contours.js
@@ -15066,6 +15082,24 @@ ${parts2.join("\n")}</g>`);
       groups: [
         { title: "Pages panel", checks: [
           { key: "staticThumbs", label: "Live page thumbnails", showMeans: true, htmlClass: "ze-static-thumbs", hint: "The page thumbnails show your items and filters as you edit. Untick if the app feels slow: they go back to the plain pages." }
+        ] },
+        { title: "Right-click menu", checks: [
+          { key: "nativeMenu", label: "ZEditor right-click menu", showMeans: true, htmlClass: "ze-native-menu", hint: "Ticked (default): right-click, or long-press with a finger, opens ZEditor's menu. Untick to get the browser's own menu back (Inspect and so on), for debugging." }
+        ], choices: [
+          {
+            label: "Look with a mouse",
+            hint: "List: icon, name and shortcut on each row. Big buttons: Copy, Paste, Duplicate and Delete as large buttons.",
+            initial: 0,
+            flags: [{ key: "menuMouseButtons", htmlClass: "ze-menu-mouse-buttons" }],
+            options: [{ label: "List", values: {} }, { label: "Big buttons", values: { menuMouseButtons: true } }]
+          },
+          {
+            label: "Look with a finger or pen",
+            hint: "The look used while a finger or pen is the last thing used (long-press).",
+            initial: 1,
+            flags: [{ key: "menuTouchList", htmlClass: "ze-menu-touch-list" }],
+            options: [{ label: "List", values: { menuTouchList: true } }, { label: "Big buttons", values: {} }]
+          }
         ] },
         { title: "Experimental", checks: [
           {
@@ -25243,6 +25277,7 @@ ${parts2.join("\n")}</g>`);
       {
         className: "ze-thumb" + (isSelected ? " is-selected" : "") + (p.hidden ? " is-hidden" : ""),
         draggable: "true",
+        "data-thumb-idx": idx,
         onClick: (e) => onSelect(idx, e.metaKey || withTouchModifier("ctrl", e) ? "toggle" : withTouchModifier("shift", e) ? "range" : false),
         ...dragHandlers
       },
@@ -25565,6 +25600,498 @@ ${parts2.join("\n")}</g>`);
       },
       /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("path", { d: "M5 4v8a3 3 0 0 0 3 3h11" }), /* @__PURE__ */ React.createElement("path", { d: "M15 11l4 4-4 4" }))
     ), hasSelection && selectedAnn && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Copy", "aria-label": "Copy", onMouseDown: keep, onClick: onCopy }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" }))), !isEditing && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Paste: what you copied last, a picture, text or the items copied here", "aria-label": "Paste", onMouseDown: keep, onClick: onPaste }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "5", width: "14", height: "16", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 5V3h6v2M9 12h6M9 16h4" }))), hasSelection && selectedAnn && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Duplicate (a copy right next to it)", "aria-label": "Duplicate", onMouseDown: keep, onClick: onDuplicate }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "4", y: "4", width: "12", height: "12", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M16 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-2M10 10v4M8 12h4" }))), hasSelection && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn ze-touch-danger", title: "Delete", "aria-label": "Delete", onMouseDown: keep, onClick: () => pressKey("Delete") }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("path", { d: "M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" }))));
+  }
+
+  // shared/js/contextMenu/menuIcons.js
+  var MENU_ICONS = {
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+    paste: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 12h6M9 16h4"/>',
+    duplicate: '<rect x="4" y="4" width="11" height="11" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2"/>',
+    trash: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    arrange: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
+    group: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M11 7h5v6M13 17H8v-6" stroke-dasharray="2 2"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    crop: '<path d="M7 3v14h14M3 7h14v14"/>',
+    text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+    selectAll: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2.5"/><path d="M9 12l2 2 4-4"/>',
+    page: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>',
+    eyeOff: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
+    eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>',
+    rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    front: '<path d="M12 19V6M6 11l6-6 6 6"/><path d="M5 21h14"/>',
+    forward: '<path d="M12 19V6M6 11l6-6 6 6"/>',
+    backward: '<path d="M12 5v13M6 13l6 6 6-6"/>',
+    back: '<path d="M12 5v13M6 13l6 6 6-6"/><path d="M5 3h14"/>',
+    ungroup: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    clip: '<circle cx="9" cy="12" r="6"/><rect x="11" y="6" width="10" height="12" rx="2"/>',
+    rotate: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
+    download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    back_arrow: '<path d="M15 6l-6 6 6 6"/>',
+    check: '<path d="M5 12l5 5 9-10"/>',
+    // For the Project panel and other file-style menus.
+    fileNew: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>',
+    folderOpen: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H7l-4 8z"/><path d="M3 18l4-8h16l-4 8z"/>',
+    save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+    saveAs: '<path d="M5 4h11l3 3v6M5 4v16h7"/><path d="M8 4v5h7V4"/><path d="M16 21l5-5-2-2-5 5v2z"/>',
+    cloud: '<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17 18z"/>',
+    device: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    template: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>',
+    restore: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5M12 8v4l3 2"/>',
+    font: '<path d="M5 20L11 4h2l6 16M7.5 14h9"/>',
+    file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'
+  };
+
+  // shared/js/contextMenu/menuModel.js
+  function cleanItems(items) {
+    const out = [];
+    for (const raw of items || []) {
+      if (!raw) continue;
+      const entry = raw.children ? { ...raw, children: cleanItems(raw.children) } : raw;
+      if (entry.children && entry.children.length === 0) continue;
+      const last = out[out.length - 1];
+      if (entry.separator && (!last || last.separator || last.heading)) continue;
+      if (entry.heading && last && last.heading) out.pop();
+      out.push(entry);
+    }
+    while (out.length && (out[out.length - 1].separator || out[out.length - 1].heading)) out.pop();
+    return out;
+  }
+  function layoutMenu(items, look) {
+    const all = cleanItems(items);
+    if (look !== "buttons") return { quick: [], rest: all };
+    const quick = all.filter((i) => i.quick && !i.children);
+    return { quick, rest: cleanItems(all.filter((i) => !(i.quick && !i.children))) };
+  }
+  function placeMenu({ x, y, width, height, viewW, viewH, margin = 6 }) {
+    const left = Math.max(margin, Math.min(x, viewW - width - margin));
+    const top = Math.max(margin, Math.min(y, viewH - height - margin));
+    return { left, top };
+  }
+  function subMenuSide({ parentRight, parentLeft, subWidth, viewW, margin = 6 }) {
+    return parentRight + subWidth + margin <= viewW || parentLeft - subWidth - margin < 0 ? "right" : "left";
+  }
+  function nextEnabled(items, from, dir) {
+    const n = items.length;
+    for (let step = 1; step <= n; step++) {
+      const i = ((from + dir * step) % n + n) % n;
+      if (items[i] && !items[i].disabled) return i;
+    }
+    return -1;
+  }
+
+  // shared/js/contextMenu/ContextMenu.jsx
+  var { useState: useState52, useRef: useRef35, useLayoutEffect: useLayoutEffect8 } = React;
+  function MenuIcon({ name, size = 18 }) {
+    const body = MENU_ICONS[name];
+    if (!body) return /* @__PURE__ */ React.createElement("span", { className: "zn-cm-noicon", style: { width: size, height: size } });
+    return /* @__PURE__ */ React.createElement("svg", { className: "zn-cm-icon", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: body } });
+  }
+  function Fly({ items, onPick, look }) {
+    const ref = useRef35(null);
+    const [side, setSide] = useState52("right");
+    useLayoutEffect8(() => {
+      const el = ref.current, parent = el && el.parentElement;
+      if (!el || !parent) return;
+      const p = parent.getBoundingClientRect();
+      setSide(subMenuSide({ parentRight: p.right, parentLeft: p.left, subWidth: el.offsetWidth, viewW: window.innerWidth }));
+      const room = window.innerHeight - 6 - p.top - el.offsetHeight;
+      el.style.top = (room < 0 ? room - 6 : -6) + "px";
+    }, []);
+    return /* @__PURE__ */ React.createElement("div", { ref, className: "zn-cm zn-cm-fly is-" + side, role: "menu" }, /* @__PURE__ */ React.createElement(Entries, { items, onPick, look }));
+  }
+  function Entries({ items, onPick, look, onOpenChildren }) {
+    const [openId, setOpenId] = useState52(null);
+    const { quick, rest } = layoutMenu(items, look);
+    const row = (it, key) => {
+      if (it.separator) return /* @__PURE__ */ React.createElement("div", { key, className: "zn-cm-sep", role: "separator" });
+      if (it.heading) return /* @__PURE__ */ React.createElement("div", { key, className: "zn-cm-head" }, it.heading);
+      const hasKids = Boolean(it.children);
+      const id = it.id || key;
+      const open = openId === id;
+      return /* @__PURE__ */ React.createElement("div", { key, className: "zn-cm-row", onMouseEnter: () => {
+        if (look === "list") setOpenId(hasKids ? id : null);
+      } }, /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled: it.disabled,
+          className: "zn-cm-item" + (it.danger ? " is-danger" : "") + (open ? " is-open" : ""),
+          "aria-haspopup": hasKids ? "menu" : void 0,
+          "aria-expanded": hasKids ? open : void 0,
+          onClick: () => {
+            if (hasKids) {
+              if (look === "buttons") onOpenChildren(it);
+              else setOpenId(open ? null : id);
+            } else onPick(it);
+          }
+        },
+        /* @__PURE__ */ React.createElement(MenuIcon, { name: it.icon }),
+        /* @__PURE__ */ React.createElement("span", { className: "zn-cm-label" }, it.label, it.detail && /* @__PURE__ */ React.createElement("span", { className: "zn-cm-detail" }, it.detail)),
+        hasKids ? /* @__PURE__ */ React.createElement("span", { className: "zn-cm-end" }, /* @__PURE__ */ React.createElement(MenuIcon, { name: "chevron", size: 14 })) : it.shortcut ? /* @__PURE__ */ React.createElement("span", { className: "zn-cm-end" }, it.shortcut) : null
+      ), hasKids && look === "list" && open && /* @__PURE__ */ React.createElement(Fly, { items: it.children, onPick, look }));
+    };
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, quick.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "zn-cm-quick" }, quick.map((it, i) => /* @__PURE__ */ React.createElement("button", { key: it.id || i, type: "button", role: "menuitem", disabled: it.disabled, className: "zn-cm-qbtn" + (it.danger ? " is-danger" : ""), onClick: () => onPick(it) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: it.icon, size: 22 }), /* @__PURE__ */ React.createElement("span", null, it.label)))), quick.length > 0 && rest.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "zn-cm-sep", role: "separator" }), rest.map((it, i) => row(it, "r" + i)));
+  }
+  function ContextMenu({ items, x, y, look = "list", onClose }) {
+    const ref = useRef35(null);
+    const [stack, setStack] = useState52([]);
+    const [placed, setPlaced] = useState52(null);
+    const level = stack.length ? stack[stack.length - 1] : null;
+    const shownLook = level ? "list" : look;
+    useLayoutEffect8(() => {
+      const el = ref.current;
+      if (!el) return;
+      setPlaced(placeMenu({ x, y, width: el.offsetWidth, height: el.offsetHeight, viewW: window.innerWidth, viewH: window.innerHeight }));
+    }, [x, y, stack.length, items]);
+    useLayoutEffect8(() => {
+      if (ref.current) ref.current.focus({ preventScroll: true });
+    }, []);
+    function pick3(it) {
+      onClose();
+      if (it.onSelect) it.onSelect();
+    }
+    function onKeyDown(e) {
+      const root = ref.current;
+      if (!root) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      const active = document.activeElement;
+      const box = active && active.closest && active.closest(".zn-cm") || root;
+      const buttons = Array.from(box.querySelectorAll(":scope > .zn-cm-row > .zn-cm-item, :scope > .zn-cm-quick > .zn-cm-qbtn, :scope > .zn-cm-back"));
+      const idx = buttons.indexOf(active);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const i = nextEnabled(buttons, idx, e.key === "ArrowDown" ? 1 : -1);
+        if (i >= 0) buttons[i].focus();
+      } else if (e.key === "ArrowRight" && active && active.getAttribute("aria-haspopup")) {
+        e.preventDefault();
+        if (active.getAttribute("aria-expanded") !== "true") active.click();
+        requestAnimationFrame(() => {
+          const first = active.parentElement.querySelector(".zn-cm-fly .zn-cm-item:not(:disabled)");
+          if (first) first.focus();
+        });
+      } else if (e.key === "ArrowLeft") {
+        if (box.classList.contains("zn-cm-fly")) {
+          e.preventDefault();
+          const owner = box.parentElement.querySelector(":scope > .zn-cm-item");
+          if (owner) {
+            owner.click();
+            owner.focus();
+          }
+        } else if (stack.length) {
+          e.preventDefault();
+          setStack(stack.slice(0, -1));
+        }
+      }
+    }
+    return /* @__PURE__ */ React.createElement(
+      "div",
+      {
+        ref,
+        role: "menu",
+        tabIndex: -1,
+        className: "zn-cm is-" + shownLook,
+        style: { left: placed ? placed.left : x, top: placed ? placed.top : y, visibility: placed ? "visible" : "hidden" },
+        onKeyDown,
+        onContextMenu: (e) => e.preventDefault()
+      },
+      level && /* @__PURE__ */ React.createElement("button", { type: "button", className: "zn-cm-back", onClick: () => setStack(stack.slice(0, -1)) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: "back_arrow", size: 16 }), /* @__PURE__ */ React.createElement("span", null, level.label)),
+      /* @__PURE__ */ React.createElement(Entries, { key: stack.length, items: level ? level.items : items, look: shownLook, onPick: pick3, onOpenChildren: (it) => setStack([...stack, { label: it.label, items: it.children }]) })
+    );
+  }
+
+  // shared/js/contextMenu/useContextMenu.jsx
+  var { useState: useState53, useEffect: useEffect41, useCallback: useCallback2 } = React;
+  function useContextMenu() {
+    const [state, setState] = useState53(null);
+    const close = useCallback2(() => setState(null), []);
+    const open = useCallback2((x, y, items, options = {}) => setState({ x, y, items, look: options.look === "buttons" ? "buttons" : "list", id: Math.random() }), []);
+    useEffect41(() => {
+      if (!state) return;
+      const inside = (e) => e.target && e.target.closest && e.target.closest(".zn-cm");
+      const onDown = (e) => {
+        if (!inside(e)) close();
+      };
+      const onScroll = (e) => {
+        if (!inside(e)) close();
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") close();
+      };
+      window.addEventListener("pointerdown", onDown, true);
+      window.addEventListener("wheel", onScroll, { capture: true, passive: true });
+      window.addEventListener("scroll", onScroll, true);
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("resize", close);
+      window.addEventListener("blur", close);
+      return () => {
+        window.removeEventListener("pointerdown", onDown, true);
+        window.removeEventListener("wheel", onScroll, true);
+        window.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("resize", close);
+        window.removeEventListener("blur", close);
+      };
+    }, [state, close]);
+    const menu = state ? ReactDOM.createPortal(/* @__PURE__ */ React.createElement(ContextMenu, { key: state.id, items: state.items, x: state.x, y: state.y, look: state.look, onClose: close }), document.body) : null;
+    return { open, close, menu, isOpen: Boolean(state) };
+  }
+
+  // apps/ZEditor/src/ui/contextMenu/menuItems.js
+  function arrangeSlot(kind, rowsOfSelected, total) {
+    if (!rowsOfSelected.length) return null;
+    const top = Math.min(...rowsOfSelected), bottom = Math.max(...rowsOfSelected);
+    if (kind === "front") return top === 0 ? null : 0;
+    if (kind === "back") return bottom === total - 1 ? null : total;
+    if (kind === "forward") return top === 0 ? null : top - 1;
+    if (kind === "backward") return bottom === total - 1 ? null : bottom + 2;
+    return null;
+  }
+  var arrangeItems = (a) => [
+    { id: "front", label: "Bring to front", icon: "front", onSelect: () => a.arrange("front") },
+    { id: "forward", label: "Bring forward", icon: "forward", onSelect: () => a.arrange("forward") },
+    { id: "backward", label: "Send backward", icon: "backward", onSelect: () => a.arrange("backward") },
+    { id: "back", label: "Send to back", icon: "back", onSelect: () => a.arrange("back") }
+  ];
+  function itemMenu(s, a) {
+    return [
+      { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", quick: true, onSelect: a.copy },
+      { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", quick: true, disabled: !s.canPaste, onSelect: () => a.paste() },
+      { id: "duplicate", label: "Duplicate", icon: "duplicate", quick: true, onSelect: a.duplicate },
+      { separator: true },
+      { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
+      s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
+      s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
+      { id: "lock", label: s.anyLocked ? "Unlock position" : "Lock position", icon: s.anyLocked ? "unlock" : "lock", onSelect: a.toggleLock },
+      { separator: true },
+      s.canCrop && { id: "crop", label: s.cropping ? "Finish cropping" : "Crop picture", icon: "crop", shortcut: "C", onSelect: a.crop },
+      { id: "delete", label: s.count > 1 ? "Delete " + s.count + " items" : "Delete", icon: "trash", shortcut: "Del", danger: true, quick: true, onSelect: a.deleteItems }
+    ];
+  }
+  var pageOptions = (s, a) => [
+    { id: "page-blank", label: "Insert blank page after", icon: "page", onSelect: a.insertBlankAfter },
+    { id: "page-dup", label: "Duplicate page", icon: "duplicate", onSelect: a.duplicatePage },
+    { id: "page-rotate", label: "Rotate page", icon: "rotate", onSelect: a.rotatePage },
+    { id: "page-hide", label: s.pageHidden ? "Show this page" : "Hide this page", icon: s.pageHidden ? "eye" : "eyeOff", onSelect: a.toggleHidden },
+    { separator: true },
+    { id: "page-delete", label: "Delete page", icon: "trash", danger: true, disabled: s.pageCount < 2, onSelect: a.deletePage }
+  ];
+  function pageSpotMenu(s, a) {
+    return [
+      { id: "paste", label: "Paste here", icon: "paste", shortcut: "Ctrl+V", quick: true, disabled: !s.canPaste, onSelect: a.pasteHere },
+      { separator: true },
+      { id: "add-text", label: "Add text here", icon: "text", quick: true, onSelect: a.addTextHere },
+      { id: "add-picture", label: "Add picture…", icon: "image", quick: true, onSelect: a.addPicture },
+      { separator: true },
+      s.hasItems && { id: "select-all", label: "Select all", icon: "selectAll", shortcut: "Ctrl+A", onSelect: a.selectAll },
+      { id: "page", label: "Page options", icon: "page", children: pageOptions(s, a) }
+    ];
+  }
+  function thumbMenu(s, a) {
+    return [
+      { id: "page-dup", label: "Duplicate page", icon: "duplicate", quick: true, onSelect: a.duplicatePage },
+      { id: "page-blank", label: "Insert blank page after", icon: "page", quick: true, onSelect: a.insertBlankAfter },
+      { id: "page-hide", label: s.pageHidden ? "Show this page" : "Hide this page", icon: s.pageHidden ? "eye" : "eyeOff", quick: true, onSelect: a.toggleHidden },
+      { id: "page-rotate", label: "Rotate page", icon: "rotate", quick: true, onSelect: a.rotatePage },
+      { separator: true },
+      a.downloadPage && { id: "page-image", label: "Download page as…", icon: "download", children: [
+        { id: "dl-png", label: "PNG (see-through)", onSelect: () => a.downloadPage("png") },
+        { id: "dl-jpg", label: "JPG (on white)", onSelect: () => a.downloadPage("jpg") }
+      ] },
+      { separator: true },
+      { id: "page-delete", label: "Delete page", icon: "trash", shortcut: "Del", danger: true, disabled: s.pageCount < 2, onSelect: a.deletePage }
+    ];
+  }
+  function layerMenu(s, a) {
+    return [
+      { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", quick: true, onSelect: a.copy },
+      { id: "duplicate", label: "Duplicate", icon: "duplicate", quick: true, onSelect: a.duplicate },
+      { id: "lock", label: s.locked ? "Unlock" : "Lock", icon: s.locked ? "unlock" : "lock", quick: true, onSelect: a.toggleLock },
+      { id: "hide", label: s.hidden ? "Show layer" : "Hide layer", icon: s.hidden ? "eye" : "eyeOff", quick: true, onSelect: a.toggleHide },
+      { separator: true },
+      { id: "rename", label: "Rename", icon: "rename", onSelect: a.rename },
+      s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
+      s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
+      { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
+      { separator: true },
+      { id: "delete", label: s.count > 1 ? "Delete " + s.count + " layers" : "Delete", icon: "trash", shortcut: "Del", danger: true, onSelect: a.deleteItems }
+    ];
+  }
+
+  // apps/ZEditor/src/ui/contextMenu/menuPrefs.js
+  var html = () => document.documentElement;
+  function ownMenuEnabled() {
+    return !html().classList.contains("ze-native-menu");
+  }
+  function usingTouch() {
+    return html().getAttribute("data-ze-input") === "touch";
+  }
+  function menuLook(touch3 = usingTouch()) {
+    const cl = html().classList;
+    if (touch3) return cl.contains("ze-menu-touch-list") ? "list" : "buttons";
+    return cl.contains("ze-menu-mouse-buttons") ? "buttons" : "list";
+  }
+
+  // apps/ZEditor/src/ui/contextMenu/useZeditorContextMenu.jsx
+  var { useEffect: useEffect42, useRef: useRef36 } = React;
+  var isField = (t) => {
+    const tag = t && t.tagName || "";
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(t && t.isContentEditable);
+  };
+  function useZeditorContextMenu(app) {
+    const cm = useContextMenu();
+    const appRef = useRef36(app);
+    appRef.current = app;
+    const cmRef = useRef36(cm);
+    cmRef.current = cm;
+    useEffect42(() => {
+      function onContextMenu(e) {
+        const t = e.target;
+        if (!(t instanceof Element) || !ownMenuEnabled() || appRef.current.modalOpen) return;
+        if (t.closest(".zn-cm") || isField(t)) return;
+        const { doc } = appRef.current;
+        let built = null;
+        const thumb = t.closest("[data-thumb-idx]");
+        const layerRow = t.closest("[data-layer-id]");
+        const groupRow = t.closest(".ze-layer-group-row");
+        const annEl = t.closest(".ze-artboard-zoom [data-ann-id]");
+        const board = t.closest(".ze-artboard-zoom");
+        if (thumb) built = thumbMenuFor(Number(thumb.getAttribute("data-thumb-idx")));
+        else if (groupRow && doc.selectedIdx !== null) {
+          e.preventDefault();
+          const x = e.clientX, y = e.clientY;
+          groupRow.click();
+          requestAnimationFrame(() => requestAnimationFrame(() => cmRef.current.open(x, y, layerMenuFor(groupRow), { look: menuLook() })));
+          return;
+        } else if (layerRow && doc.selectedIdx !== null) built = layerMenuFor(layerRow);
+        else if (board && doc.selectedIdx !== null) built = annEl ? itemMenuFor(Number(annEl.getAttribute("data-ann-id"))) : spotMenuFor(e, board);
+        if (!built) return;
+        e.preventDefault();
+        cmRef.current.open(e.clientX, e.clientY, built, { look: menuLook() });
+      }
+      window.addEventListener("contextmenu", onContextMenu);
+      return () => window.removeEventListener("contextmenu", onContextMenu);
+    }, []);
+    const page = () => {
+      const { doc } = appRef.current;
+      return doc.selectedIdx === null ? null : doc.pages[doc.selectedIdx];
+    };
+    const anns = () => page() && page().annotations || [];
+    const selectedIds = () => appRef.current.selection.selectedAnnotationIds();
+    const selectedAnns = () => {
+      const ids = selectedIds();
+      return anns().filter((a) => ids.includes(a.id));
+    };
+    function arrange(kind) {
+      const { edits } = appRef.current;
+      const topFirst = anns().slice().reverse();
+      const ids = withGroupMates(topFirst, selectedIds());
+      const rows = topFirst.flatMap((a, row) => ids.includes(a.id) ? [row] : []);
+      const slot = arrangeSlot(kind, rows, topFirst.length);
+      if (slot !== null) edits.handleReorderLayers(ids, slot);
+    }
+    function toggleFlag(flag) {
+      const { edits } = appRef.current;
+      const list = selectedAnns();
+      const on = !list.every((a) => a[flag]);
+      for (const a of list) if (Boolean(a[flag]) !== on) edits.handleToggleLayerFlag(a, flag);
+    }
+    function pagePointAt(e, board) {
+      const canvas = board.querySelector("canvas") || board;
+      const r = canvas.getBoundingClientRect();
+      const z = appRef.current.zoomValue();
+      return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    }
+    function common() {
+      const { selection, edits, clipboard } = appRef.current;
+      return {
+        copy: clipboard.copy,
+        paste: clipboard.paste,
+        duplicate: clipboard.duplicate,
+        group: edits.handleGroupSelection,
+        ungroup: edits.handleUngroupSelection,
+        arrange,
+        toggleLock: () => toggleFlag("locked"),
+        toggleHide: () => toggleFlag("hidden"),
+        deleteItems: edits.handleDeleteAnnotation
+      };
+    }
+    function pageActions(idx) {
+      const { pageOps, exporter, doc } = appRef.current;
+      return {
+        insertBlankAfter: () => pageOps.handleInsertBlank(idx + 1),
+        duplicatePage: () => pageOps.handleDuplicate(idx),
+        rotatePage: () => pageOps.handleRotate(idx),
+        toggleHidden: () => pageOps.handleToggleHidden(idx),
+        deletePage: () => pageOps.handleDeleteThumbnail(idx),
+        downloadPage: exporter && exporter.handleExportImage ? (format) => exporter.handleExportImage(format, idx) : null
+      };
+    }
+    function itemMenuFor(annId) {
+      const { selection, clipboard } = appRef.current;
+      if (!selectedIds().includes(annId)) selection.handleSelectAnnotation(annId, false, false);
+      const ids = /* @__PURE__ */ new Set([annId, ...selectedIds()]);
+      const list = anns().filter((a) => ids.has(a.id));
+      const one = list.length === 1 ? list[0] : null;
+      const state = {
+        count: list.length,
+        canGroup: list.length > 1,
+        canUngroup: list.some((a) => a.groupId),
+        anyLocked: list.some((a) => a.locked),
+        canCrop: Boolean(one && one.type === "image"),
+        cropping: Boolean(one && selection.croppingAnnId === one.id),
+        canPaste: true
+        // the real clipboard decides at paste time (a picture or text from elsewhere also works)
+      };
+      return itemMenu(state, { ...common(), crop: () => one && selection.handleToggleCrop(one.id) });
+    }
+    function spotMenuFor(e, board) {
+      const { doc, selection, edits, clipboard } = appRef.current;
+      const at = pagePointAt(e, board);
+      const idx = doc.selectedIdx;
+      const state = { canPaste: true, hasItems: anns().some((a) => !a.hidden && !a.locked), pageHidden: Boolean(page().hidden), pageCount: doc.pages.length };
+      return pageSpotMenu(state, {
+        ...pageActions(idx),
+        pasteHere: () => clipboard.paste(at),
+        addTextHere: () => edits.handleAddText(Math.max(0, Math.round(at.x)), Math.max(0, Math.round(at.y)), 320, 0),
+        addPicture: edits.handleImageToolClick,
+        selectAll: () => {
+          const ids = anns().filter((a) => !a.hidden && !a.locked).map((a) => a.id);
+          selection.setSelectedAnnId(ids[0] ?? null);
+          selection.setSelectedAnnIds(ids.slice(1));
+        }
+      });
+    }
+    function thumbMenuFor(idx) {
+      const { doc, selection } = appRef.current;
+      if (idx !== doc.selectedIdx && !doc.selectedPageIndices.includes(idx)) selection.handleSelectPage(idx, false);
+      const p = doc.pages[idx];
+      return thumbMenu({ pageHidden: Boolean(p && p.hidden), pageCount: doc.pages.length }, pageActions(idx));
+    }
+    function layerMenuFor(row) {
+      const { selection } = appRef.current;
+      const isGroup = row.classList.contains("ze-layer-group-row");
+      const id = isGroup ? null : Number(row.getAttribute("data-layer-id"));
+      const ann = isGroup ? null : anns().find((a) => a.id === id);
+      if (!isGroup && !ann) return null;
+      if (!isGroup && !selectedIds().includes(id) && !ann.hidden && !ann.locked) selection.handleSelectLayer(id, false, false);
+      const ids = new Set(isGroup || selectedIds().includes(id) ? selectedIds() : [id]);
+      const list = anns().filter((a) => ids.has(a.id));
+      return layerMenu(
+        { count: list.length, canGroup: list.length > 1, canUngroup: list.some((a) => a.groupId), locked: list.every((a) => a.locked), hidden: list.every((a) => a.hidden) },
+        { ...common(), rename: () => row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) }
+      );
+    }
+    return cm.menu;
   }
 
   // apps/ZEditor/src/model/dataMerge/export.js
@@ -26623,11 +27150,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect41, useMemo: useMemo5, useRef: useRef35, useState: useState52 } = React;
+  var { useDeferredValue, useEffect: useEffect43, useMemo: useMemo5, useRef: useRef37, useState: useState54 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status, share }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
-    const [recordNo, setRecordNo] = useState52(0);
-    const [message, setMessage] = useState52("");
+    const [recordNo, setRecordNo] = useState54(0);
+    const [message, setMessage] = useState54("");
     const parsed = useMemo5(() => view.dataSource ? parseCsv(view.dataSource.text) : null, [view.dataSource]);
     const fileHeaders = parsed ? parsed.headers : [];
     const idColumn = fileHeaders.find((h) => h.trim().toLowerCase() === "id") || null;
@@ -26640,8 +27167,8 @@ ${parts2.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
-    const [logoTick, setLogoTick] = useState52(0);
-    useEffect41(() => {
+    const [logoTick, setLogoTick] = useState54(0);
+    useEffect43(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
       if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
@@ -26744,7 +27271,7 @@ ${parts2.join("\n")}</g>`);
       selection.setTool("select");
     }
     const VIRTUAL_FIELDS = ["page in group", "pages in group", "records in group"];
-    const checkCache = useRef35(null);
+    const checkCache = useRef37(null);
     function usedCheck(from, to) {
       const key = [templatePage && templatePage.annotations, continuationPage && continuationPage.annotations, records, headers, from, to, findPhoto];
       if (checkCache.current && checkCache.current.key.every((v, i) => v === key[i])) return checkCache.current.value;
@@ -26760,7 +27287,7 @@ ${parts2.join("\n")}</g>`);
       const pictures = pictureProblems([...templatePage.annotations || [], ...continuationPage ? continuationPage.annotations || [] : []], chosen, findPhoto);
       return { ...result2, missing: result2.missing.filter((f) => !VIRTUAL_FIELDS.includes(f)), pictures, qrs, photoCount: view.dataPhotos.length };
     }
-    const listCache = useRef35(null);
+    const listCache = useRef37(null);
     const listColumns = Math.max(1, Math.min(4, view.dataListColumns));
     function listPlansFor(chosen) {
       const k = 72 / 25.4 * MAIN_SCALE;
@@ -26810,7 +27337,7 @@ ${parts2.join("\n")}</g>`);
       const colGap = view.dataListColumnGap * 72 / 25.4 * MAIN_SCALE;
       return width > (area.width + colGap) / listColumns - colGap + 1;
     })();
-    const flowCache = useRef35(null);
+    const flowCache = useRef37(null);
     function plannedPagesNow() {
       return templatePage ? plannedPages(void 0, void 0) : [];
     }
@@ -26873,12 +27400,12 @@ ${parts2.join("\n")}</g>`);
     const exportGroups = useMemo5(() => templatePage ? recordGroups(pages, templatePage.key) : [], [pages, templatePage && templatePage.key]);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
-    const [exporting, setExporting] = useState52(false);
-    const [exportFormat, setExportFormat] = useState52("pdf");
-    const [perZip, setPerZip] = useState52(250);
-    const [perPrint, setPerPrint] = useState52(100);
-    const [startPart, setStartPart] = useState52("");
-    const cancelRef = useRef35(false);
+    const [exporting, setExporting] = useState54(false);
+    const [exportFormat, setExportFormat] = useState54("pdf");
+    const [perZip, setPerZip] = useState54(250);
+    const [perPrint, setPerPrint] = useState54(100);
+    const [startPart, setStartPart] = useState54("");
+    const cancelRef = useRef37(false);
     const cancelExport = () => {
       cancelRef.current = true;
       setMessage("Stopping after the current record…");
@@ -26927,7 +27454,7 @@ ${parts2.join("\n")}</g>`);
         setExporting(false);
       }
     }
-    const [spaceWarning, setSpaceWarning] = useState52(null);
+    const [spaceWarning, setSpaceWarning] = useState54(null);
     async function sampleRecordBytes(format) {
       const g = exportGroups[0];
       if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
@@ -27510,9 +28037,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect42 } = React;
+  var { useEffect: useEffect44 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect42(() => {
+    useEffect44(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -27530,10 +28057,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
-  var { useState: useState53 } = React;
+  var { useState: useState55 } = React;
   var SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
   function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onAdd, onRemove }) {
-    const [draft, setDraft] = useState53(null);
+    const [draft, setDraft] = useState55(null);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
@@ -27781,7 +28308,7 @@ ${parts2.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef36, useState: useState54 } = React;
+  var { useRef: useRef38, useState: useState56 } = React;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
   var EDGES = [
@@ -27810,7 +28337,7 @@ ${parts2.join("\n")}</g>`);
   var SHEET_LOOK = { "name-card": ["b_name", "Name card"], "gallery-3x4": ["b_gal", "Gallery"], "label-3x7": ["b_lab", "Label 3×7"], "label-2x7": ["b_lab", "Label 2×7"], "invite-a6": ["b_inv", "Invite"] };
   var rememberedPlace = { position: null, size: null, goal: "" };
   function DataPanel({ merge, view, hasPage }) {
-    const fileRef = useRef36(null), photoRef = useRef36(null), photoFilesRef = useRef36(null), startPhotoRef = useRef36(null);
+    const fileRef = useRef38(null), photoRef = useRef38(null), photoFilesRef = useRef38(null), startPhotoRef = useRef38(null);
     const tp = merge.templatePage;
     const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
     function setPlacement(v) {
@@ -27823,19 +28350,19 @@ ${parts2.join("\n")}</g>`);
       }
       if (v === "sheet") merge.chooseSheet("name-card");
     }
-    const [fileOpen, setFileOpen] = useState54(false);
-    const [step, setStepNow] = useState54(0);
+    const [fileOpen, setFileOpen] = useState56(false);
+    const [step, setStepNow] = useState56(0);
     const setStep = (n) => {
       setStepNow(n);
       if (merge.message) merge.setMessage("");
     };
-    const [goal, setGoalState] = useState54(rememberedPlace.goal);
-    const [info, setInfo] = useState54("");
-    const [pasting, setPasting] = useState54(false);
-    const [pasted, setPasted] = useState54("");
-    const [range, setRange] = useState54({ from: "", to: "" });
-    const [hideTemplate, setHideTemplate] = useState54(true);
-    const [confirming, setConfirming] = useState54(false);
+    const [goal, setGoalState] = useState56(rememberedPlace.goal);
+    const [info, setInfo] = useState56("");
+    const [pasting, setPasting] = useState56(false);
+    const [pasted, setPasted] = useState56("");
+    const [range, setRange] = useState56({ from: "", to: "" });
+    const [hideTemplate, setHideTemplate] = useState56(true);
+    const [confirming, setConfirming] = useState56(false);
     const setGoal = (g) => {
       rememberedPlace.goal = g;
       setGoalState(g);
@@ -27851,12 +28378,12 @@ ${parts2.join("\n")}</g>`);
         merge.chooseSheet("gallery-3x4");
       }
     }
-    const [exportOpen, setExportOpen] = useState54(false);
-    const [workbook, setWorkbook] = useState54(null);
-    const [grid, setGrid] = useState54({ cols: 2, rows: 5, gap: 0, preset: "" });
-    const panelRef = useRef36(null), headRef = useRef36(null);
-    const [position, setPositionState] = useState54(rememberedPlace.position);
-    const [size, setSizeState] = useState54(rememberedPlace.size);
+    const [exportOpen, setExportOpen] = useState56(false);
+    const [workbook, setWorkbook] = useState56(null);
+    const [grid, setGrid] = useState56({ cols: 2, rows: 5, gap: 0, preset: "" });
+    const panelRef = useRef38(null), headRef = useRef38(null);
+    const [position, setPositionState] = useState56(rememberedPlace.position);
+    const [size, setSizeState] = useState56(rememberedPlace.size);
     const setPosition = (v) => {
       rememberedPlace.position = v;
       setPositionState(v);
@@ -28036,13 +28563,13 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState55 } = React;
+  var { useState: useState57 } = React;
   function PageSizeSettings({ page, onApply }) {
     const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState55("custom");
-    const [landscape, setLandscape] = useState55(current3.width > current3.height);
-    const [wText, setWText] = useState55(String(current3.width));
-    const [hText, setHText] = useState55(String(current3.height));
+    const [presetKey, setPresetKey] = useState57("custom");
+    const [landscape, setLandscape] = useState57(current3.width > current3.height);
+    const [wText, setWText] = useState57(String(current3.width));
+    const [hText, setHText] = useState57(String(current3.height));
     const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
     const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
     const choose = (key) => {
@@ -28059,9 +28586,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState56 } = React;
+  var { useState: useState58 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState56(String(currentMm || 0));
+    const [text, setText] = useState58(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -28138,9 +28665,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState57 } = React;
+  var { useState: useState59 } = React;
   function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState57(null);
+    const [customizing, setCustomizing] = useState59(null);
     const active = rows.find((r) => r.key === customizing);
     if (active) {
       return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
@@ -28160,7 +28687,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "7cc4376"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "67fa317"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -28583,6 +29110,7 @@ ${parts2.join("\n")}</g>`);
     }), []);
     const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
     const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
+    const contextMenu = useZeditorContextMenu({ doc, selection, edits, pageOps, clipboard, exporter, modalOpen, zoomValue: () => zoom.zoomPercent / 100 });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
     const t = toolDefaults;
@@ -28592,7 +29120,7 @@ ${parts2.join("\n")}</g>`);
     const pagesRef = React.useRef(doc.pages);
     pagesRef.current = doc.pages;
     const documentColors = React.useCallback(() => collectDocumentColors(pagesRef.current), []);
-    return /* @__PURE__ */ React.createElement(DocumentColorsContext.Provider, { value: documentColors }, /* @__PURE__ */ React.createElement("div", { className: "ze-shell" }, /* @__PURE__ */ React.createElement(Topbar, { doc, history: uiHistory, view, edits, layouts, pageBleed, pageSize, guideSet: guides, project, dialogs, exporter, status }), status.errorMsg && /* @__PURE__ */ React.createElement("div", { className: "ze-error-bar" }, status.errorMsg), status.notice && /* @__PURE__ */ React.createElement("div", { className: "ze-notice-bar" }, /* @__PURE__ */ React.createElement("span", null, status.notice), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-notice-close", "aria-label": "Dismiss", onClick: () => status.setNotice(null) }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-body", ref: bodyRef }, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(DocumentColorsContext.Provider, { value: documentColors }, /* @__PURE__ */ React.createElement("div", { className: "ze-shell" }, contextMenu, /* @__PURE__ */ React.createElement(Topbar, { doc, history: uiHistory, view, edits, layouts, pageBleed, pageSize, guideSet: guides, project, dialogs, exporter, status }), status.errorMsg && /* @__PURE__ */ React.createElement("div", { className: "ze-error-bar" }, status.errorMsg), status.notice && /* @__PURE__ */ React.createElement("div", { className: "ze-notice-bar" }, /* @__PURE__ */ React.createElement("span", null, status.notice), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-notice-close", "aria-label": "Dismiss", onClick: () => status.setNotice(null) }, "×")), /* @__PURE__ */ React.createElement("div", { className: "ze-body", ref: bodyRef }, /* @__PURE__ */ React.createElement(
       PanelResizer,
       {
         bodyRef,

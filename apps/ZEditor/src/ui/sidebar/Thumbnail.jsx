@@ -13,6 +13,7 @@ export function Thumbnail({ p, src, idx, isSelected, onSelect, onRotate, onDelet
     <div
       className={"ze-thumb" + (isSelected ? " is-selected" : "") + (p.hidden ? " is-hidden" : "")}
       draggable="true"
+      data-thumb-idx={idx}
       // Ctrl / Cmd + click: add or take out one page. Shift + click: every page from the last one clicked to this one.
       onClick={(e) => onSelect(idx, e.metaKey || withTouchModifier("ctrl", e) ? "toggle" : withTouchModifier("shift", e) ? "range" : false)}
       {...dragHandlers}
