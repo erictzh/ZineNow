@@ -12455,6 +12455,7 @@ ${parts2.join("\n")}</g>`);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [layoutOpen, setLayoutOpen] = useState(false);
     const [driveMode, setDriveMode] = useState(null);
+    const [projectSection, setProjectSection] = useState(null);
     const [downloadsOpen, setDownloadsOpen] = useState(false);
     const [embedFontsOpen, setEmbedFontsOpen] = useState(false);
     const [embedFontsAskFirst, setEmbedFontsAskFirst] = useState(false);
@@ -12510,6 +12511,10 @@ ${parts2.join("\n")}</g>`);
       driveMode,
       openDrive: setDriveMode,
       closeDrive: () => setDriveMode(null),
+      projectSection,
+      setProjectSection,
+      openProjectPanel: (section) => setProjectSection(typeof section === "string" ? section : "open"),
+      closeProjectPanel: () => setProjectSection(null),
       downloadsOpen,
       openDownloads: () => setDownloadsOpen(true),
       closeDownloads: () => setDownloadsOpen(false),
@@ -25809,13 +25814,137 @@ ${parts2.join("\n")}</g>`);
     );
   }
 
+  // shared/js/sidePanelDialog/SidePanelDialog.jsx
+  var { useEffect: useEffect41, useRef: useRef36 } = React;
+  function SidePanelDialog({ open, title: title2, sections, active, onSelect, onClose, children }) {
+    const ref = useRef36(null);
+    useEffect41(() => {
+      if (!open) return void 0;
+      const esc = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      };
+      window.addEventListener("keydown", esc, true);
+      if (ref.current) ref.current.focus({ preventScroll: true });
+      return () => window.removeEventListener("keydown", esc, true);
+    }, [open]);
+    if (!open) return null;
+    function onNavKey(e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const enabled = sections.filter((s) => !s.disabled);
+      const i = enabled.findIndex((s) => s.id === active);
+      const next = enabled[(i + (e.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length];
+      if (next) {
+        onSelect(next.id);
+        requestAnimationFrame(() => {
+          const b = ref.current && ref.current.querySelector(".zn-spd-nav button.is-active");
+          if (b) b.focus();
+        });
+      }
+    }
+    return /* @__PURE__ */ React.createElement("div", { className: "zn-spd-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd", role: "dialog", "aria-label": title2, tabIndex: -1, ref, onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("nav", { className: "zn-spd-nav", "aria-label": title2 + " sections", onKeyDown: onNavKey }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd-title" }, title2), sections.map((s) => /* @__PURE__ */ React.createElement("button", { key: s.id, type: "button", disabled: s.disabled, className: "zn-spd-tab" + (s.id === active ? " is-active" : ""), "aria-current": s.id === active ? "page" : void 0, onClick: () => onSelect(s.id) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: s.icon, size: 18 }), /* @__PURE__ */ React.createElement("span", null, s.label), s.badge && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-badge" }, s.badge)))), /* @__PURE__ */ React.createElement("section", { className: "zn-spd-body" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "zn-spd-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×"), children)));
+  }
+  function PanelHead({ title: title2, lead }) {
+    return /* @__PURE__ */ React.createElement("header", { className: "zn-spd-head" }, /* @__PURE__ */ React.createElement("h2", null, title2), lead && /* @__PURE__ */ React.createElement("p", null, lead));
+  }
+  function ActionCard({ icon: icon2, title: title2, note, badge, shortcut, disabled, onClick }) {
+    return /* @__PURE__ */ React.createElement("button", { type: "button", className: "zn-spd-card", disabled, onClick }, /* @__PURE__ */ React.createElement(MenuIcon, { name: icon2, size: 24 }), /* @__PURE__ */ React.createElement("span", { className: "zn-spd-card-text" }, /* @__PURE__ */ React.createElement("span", { className: "zn-spd-card-title" }, title2, badge && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-pill" }, badge)), note && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-card-note" }, note)), shortcut && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-card-key" }, shortcut));
+  }
+  function PanelNote({ children }) {
+    return /* @__PURE__ */ React.createElement("p", { className: "zn-spd-note" }, children);
+  }
+  function PanelLabel({ children }) {
+    return /* @__PURE__ */ React.createElement("h3", { className: "zn-spd-label" }, children);
+  }
+
+  // apps/ZEditor/src/ui/project/RecentCopies.jsx
+  var { useEffect: useEffect42, useState: useState53 } = React;
+  function RecentCopies({ limit, onOpen, onDeleteAll, onSeeAll }) {
+    const [list, setList] = useState53(null);
+    useEffect42(() => {
+      let live = true;
+      listBackups().then((l) => {
+        if (live) setList(l);
+      }).catch(() => {
+        if (live) setList([]);
+      });
+      return () => {
+        live = false;
+      };
+    }, []);
+    if (list === null) return /* @__PURE__ */ React.createElement("p", { className: "zn-spd-note" }, "Looking…");
+    if (list.length === 0) return /* @__PURE__ */ React.createElement("p", { className: "zn-spd-note" }, /* @__PURE__ */ React.createElement("strong", null, "No copies yet."), " One is made a few seconds after you stop editing, and just before each Save.");
+    const now = Date.now();
+    const shown = limit ? list.slice(0, limit) : list;
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("ul", { className: "ze-recent-list" }, shown.map((b) => /* @__PURE__ */ React.createElement("li", { key: b.id }, /* @__PURE__ */ React.createElement("span", { className: "ze-recent-name" }, b.title), /* @__PURE__ */ React.createElement("span", { className: "ze-recent-meta" }, agoText(b.savedAt, now), " · ", b.pages, " page", b.pages === 1 ? "" : "s", " · ", sizeText(b.bytes)), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: () => onOpen(b.id) }, "Open")))), limit && list.length > limit && onSeeAll && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-recent-more", onClick: onSeeAll }, "See all ", list.length, " copies"), onDeleteAll && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-btn", onClick: async () => {
+      await onDeleteAll();
+      setList([]);
+    } }, "Delete all copies"));
+  }
+
+  // apps/ZEditor/src/ui/project/ProjectPanel.jsx
+  var PROJECT_SECTIONS = [
+    { id: "open", label: "Open", icon: "folderOpen" },
+    { id: "save", label: "Save", icon: "save" },
+    { id: "new", label: "New project", icon: "fileNew" },
+    { id: "template", label: "Data template", icon: "template" },
+    { id: "fonts", label: "Fonts", icon: "font" },
+    { id: "backups", label: "Backups", icon: "restore" },
+    { id: "downloads", label: "Downloaded files", icon: "download" }
+  ];
+  function ProjectPanel({ open, section, setSection, onClose, project, dialogs, view, pageCount, loading: loading2 }) {
+    if (!open) return null;
+    const go = (fn) => () => {
+      onClose();
+      fn();
+    };
+    const empty = pageCount === 0;
+    const saving = project.savingProject;
+    const canReadFonts = canReadSystemFonts();
+    const file = project.projectFile ? project.projectFile.name : null;
+    const content = {
+      open: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Open", lead: "Pick where your project is." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "device", title: "This device", note: "A ZEditor project file from your files", disabled: loading2, onClick: go(dialogs.handleLoadProjectClick) }), /* @__PURE__ */ React.createElement(ActionCard, { icon: "cloud", title: "Google Drive", badge: "optional", note: "Nothing is sent to Google until you use this", disabled: loading2, onClick: go(() => dialogs.openDrive("open")) })), /* @__PURE__ */ React.createElement(PanelLabel, null, "Recent copies in this browser"), /* @__PURE__ */ React.createElement(RecentCopies, { limit: 3, onOpen: (id) => {
+        onClose();
+        project.restoreBackup(id);
+      }, onSeeAll: () => setSection("backups") }), !empty && /* @__PURE__ */ React.createElement(PanelNote, null, "Opening a project or a copy replaces what is open now. Save it first if you want to keep it.")),
+      save: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Save", lead: file ? "This project saves to " + file + "." : "This project is not saved to a file yet." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "save", title: "Save", shortcut: "Ctrl+S", note: file ? "Saves over " + file : "Saves an editable project file: pages, text, images and settings", disabled: empty || saving, onClick: go(() => project.handleSaveProject()) }), /* @__PURE__ */ React.createElement(ActionCard, { icon: "saveAs", title: "Save As…", shortcut: "Ctrl+Shift+S", note: "A new file, and keeps saving there", disabled: empty || saving, onClick: go(() => project.handleSaveProject({ saveAs: true })) }), /* @__PURE__ */ React.createElement(ActionCard, { icon: "cloud", title: "Save to Google Drive…", badge: "optional", note: "A copy in your Drive, to carry on from another device", disabled: empty || saving, onClick: go(() => dialogs.openDrive("save")) }))),
+      new: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "New project", lead: "Start again with an empty document, or load a different PDF." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "fileNew", title: "New project…", note: "Erases the current unsaved project, after two confirmations", disabled: empty, onClick: go(dialogs.handleNewProjectClick) }))),
+      template: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Data template", lead: "Share your design so someone can fill it with their own data." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "template", title: "Save as data template…", note: "A shareable file with your designs and merge settings, without the spreadsheet or photos", disabled: empty || saving, onClick: go(project.handleSaveDataTemplate) }))),
+      fonts: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Fonts", lead: "Make the saved project look the same on a computer that does not have your fonts." }), /* @__PURE__ */ React.createElement("label", { className: "ze-panel-switch" + (empty || !canReadFonts ? " is-off" : ""), title: canReadFonts ? void 0 : "Needs a browser that can read this computer's fonts (Chrome or Edge)" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, "Embed system fonts"), /* @__PURE__ */ React.createElement("small", null, "in the saved project", canReadFonts ? "" : " (needs Chrome or Edge)")), /* @__PURE__ */ React.createElement("span", { className: "toggle-switch" }, /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          type: "checkbox",
+          checked: view.embedFonts && canReadFonts,
+          disabled: empty || !canReadFonts,
+          onChange: (e) => {
+            if (!e.target.checked) view.setEmbedFonts(false);
+            else if (fontLicenceSeen()) view.setEmbedFonts(true);
+            else {
+              onClose();
+              dialogs.openEmbedFonts(true);
+            }
+          }
+        }
+      ), /* @__PURE__ */ React.createElement("span", { className: "toggle-slider" }))), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one", style: { marginTop: 14 } }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "font", title: "Fonts in this project…", note: "See which fonts it uses, which are inside the file, and choose which system fonts to embed", disabled: empty, onClick: go(() => dialogs.openEmbedFonts(false)) }))),
+      backups: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Backups", lead: "While you edit, ZEditor keeps the last few copies of your project in this browser, on this device only. Use one if a save went wrong or a tab was closed." }), /* @__PURE__ */ React.createElement(RecentCopies, { onOpen: (id) => {
+        onClose();
+        project.restoreBackup(id);
+      }, onDeleteAll: project.deleteBackups }), !empty && /* @__PURE__ */ React.createElement(PanelNote, null, "Opening a copy replaces what is open now. Save it first if you want to keep it.")),
+      downloads: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Downloaded files", lead: "The AI models and Chinese fonts downloaded to this device." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "download", title: "Manage downloaded files…", note: "See how much space they use, and delete them", onClick: go(dialogs.openDownloads) })))
+    };
+    return /* @__PURE__ */ React.createElement(SidePanelDialog, { open: true, title: "Project", sections: PROJECT_SECTIONS, active: section, onSelect: setSection, onClose }, content[section] || content.open);
+  }
+
   // shared/js/contextMenu/useContextMenu.jsx
-  var { useState: useState53, useEffect: useEffect41, useCallback: useCallback2 } = React;
+  var { useState: useState54, useEffect: useEffect43, useCallback: useCallback2 } = React;
   function useContextMenu() {
-    const [state, setState] = useState53(null);
+    const [state, setState] = useState54(null);
     const close = useCallback2(() => setState(null), []);
     const open = useCallback2((x, y, items, options = {}) => setState({ x, y, items, look: options.look === "buttons" ? "buttons" : "list", id: Math.random() }), []);
-    useEffect41(() => {
+    useEffect43(() => {
       if (!state) return;
       const inside = (e) => e.target && e.target.closest && e.target.closest(".zn-cm");
       const onDown = (e) => {
@@ -25942,18 +26071,18 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/contextMenu/useZeditorContextMenu.jsx
-  var { useEffect: useEffect42, useRef: useRef36 } = React;
+  var { useEffect: useEffect44, useRef: useRef37 } = React;
   var isField = (t) => {
     const tag = t && t.tagName || "";
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(t && t.isContentEditable);
   };
   function useZeditorContextMenu(app) {
     const cm = useContextMenu();
-    const appRef = useRef36(app);
+    const appRef = useRef37(app);
     appRef.current = app;
-    const cmRef = useRef36(cm);
+    const cmRef = useRef37(cm);
     cmRef.current = cm;
-    useEffect42(() => {
+    useEffect44(() => {
       function onContextMenu(e) {
         const t = e.target;
         if (!(t instanceof Element) || !ownMenuEnabled() || appRef.current.modalOpen) return;
@@ -27150,11 +27279,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect43, useMemo: useMemo5, useRef: useRef37, useState: useState54 } = React;
+  var { useDeferredValue, useEffect: useEffect45, useMemo: useMemo5, useRef: useRef38, useState: useState55 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status, share }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
-    const [recordNo, setRecordNo] = useState54(0);
-    const [message, setMessage] = useState54("");
+    const [recordNo, setRecordNo] = useState55(0);
+    const [message, setMessage] = useState55("");
     const parsed = useMemo5(() => view.dataSource ? parseCsv(view.dataSource.text) : null, [view.dataSource]);
     const fileHeaders = parsed ? parsed.headers : [];
     const idColumn = fileHeaders.find((h) => h.trim().toLowerCase() === "id") || null;
@@ -27167,8 +27296,8 @@ ${parts2.join("\n")}</g>`);
     const count = records.length;
     const shownNo = Math.min(recordNo, Math.max(0, count - 1));
     const findPhoto = useMemo5(() => makePhotoFinder(view.dataPhotos), [view.dataPhotos]);
-    const [logoTick, setLogoTick] = useState54(0);
-    useEffect43(() => {
+    const [logoTick, setLogoTick] = useState55(0);
+    useEffect45(() => {
       const urls = /* @__PURE__ */ new Set();
       for (const p of pages) for (const a of p.annotations || []) if (a.qrStyle && a.qrStyle.logo && !qrLogoReady(a.qrStyle.logo)) urls.add(a.qrStyle.logo);
       if (urls.size) Promise.all([...urls].map(loadQrLogo)).then(() => setLogoTick((t) => t + 1));
@@ -27271,7 +27400,7 @@ ${parts2.join("\n")}</g>`);
       selection.setTool("select");
     }
     const VIRTUAL_FIELDS = ["page in group", "pages in group", "records in group"];
-    const checkCache = useRef37(null);
+    const checkCache = useRef38(null);
     function usedCheck(from, to) {
       const key = [templatePage && templatePage.annotations, continuationPage && continuationPage.annotations, records, headers, from, to, findPhoto];
       if (checkCache.current && checkCache.current.key.every((v, i) => v === key[i])) return checkCache.current.value;
@@ -27287,7 +27416,7 @@ ${parts2.join("\n")}</g>`);
       const pictures = pictureProblems([...templatePage.annotations || [], ...continuationPage ? continuationPage.annotations || [] : []], chosen, findPhoto);
       return { ...result2, missing: result2.missing.filter((f) => !VIRTUAL_FIELDS.includes(f)), pictures, qrs, photoCount: view.dataPhotos.length };
     }
-    const listCache = useRef37(null);
+    const listCache = useRef38(null);
     const listColumns = Math.max(1, Math.min(4, view.dataListColumns));
     function listPlansFor(chosen) {
       const k = 72 / 25.4 * MAIN_SCALE;
@@ -27337,7 +27466,7 @@ ${parts2.join("\n")}</g>`);
       const colGap = view.dataListColumnGap * 72 / 25.4 * MAIN_SCALE;
       return width > (area.width + colGap) / listColumns - colGap + 1;
     })();
-    const flowCache = useRef37(null);
+    const flowCache = useRef38(null);
     function plannedPagesNow() {
       return templatePage ? plannedPages(void 0, void 0) : [];
     }
@@ -27400,12 +27529,12 @@ ${parts2.join("\n")}</g>`);
     const exportGroups = useMemo5(() => templatePage ? recordGroups(pages, templatePage.key) : [], [pages, templatePage && templatePage.key]);
     const exportPattern = view.dataExportPattern || "{{" + (idColumn || fileHeaders[0] || "id") + "}}";
     const exportNames = useMemo5(() => recordFileNames(exportGroups, exportPattern, "en"), [exportGroups, exportPattern]);
-    const [exporting, setExporting] = useState54(false);
-    const [exportFormat, setExportFormat] = useState54("pdf");
-    const [perZip, setPerZip] = useState54(250);
-    const [perPrint, setPerPrint] = useState54(100);
-    const [startPart, setStartPart] = useState54("");
-    const cancelRef = useRef37(false);
+    const [exporting, setExporting] = useState55(false);
+    const [exportFormat, setExportFormat] = useState55("pdf");
+    const [perZip, setPerZip] = useState55(250);
+    const [perPrint, setPerPrint] = useState55(100);
+    const [startPart, setStartPart] = useState55("");
+    const cancelRef = useRef38(false);
     const cancelExport = () => {
       cancelRef.current = true;
       setMessage("Stopping after the current record…");
@@ -27454,7 +27583,7 @@ ${parts2.join("\n")}</g>`);
         setExporting(false);
       }
     }
-    const [spaceWarning, setSpaceWarning] = useState54(null);
+    const [spaceWarning, setSpaceWarning] = useState55(null);
     async function sampleRecordBytes(format) {
       const g = exportGroups[0];
       if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
@@ -28037,9 +28166,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/dialogs/RecordExportDialog.jsx
-  var { useEffect: useEffect44 } = React;
+  var { useEffect: useEffect46 } = React;
   function RecordExportDialog({ open, onClose, merge, view }) {
-    useEffect44(() => {
+    useEffect46(() => {
       if (!open) return void 0;
       const esc = (e) => {
         if (e.key === "Escape") {
@@ -28057,10 +28186,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/CalcColumns.jsx
-  var { useState: useState55 } = React;
+  var { useState: useState56 } = React;
   var SEPARATORS = [[" ", "a space"], [", ", "a comma"], [" - ", "a dash"], ["", "nothing"], [" / ", "a slash"]];
   function CalcColumns({ headers, fileHeaders, records, recordNo, defs, onAdd, onRemove }) {
-    const [draft, setDraft] = useState55(null);
+    const [draft, setDraft] = useState56(null);
     const columnSelect = (key, label) => /* @__PURE__ */ React.createElement("label", { className: "ze-data-row" }, label, " ", /* @__PURE__ */ React.createElement("select", { value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: e.target.value }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose…"), headers.map((h) => /* @__PURE__ */ React.createElement("option", { key: h, value: h }, h))));
     const choose = (kind) => setDraft({ ...DEFAULTS[kind], kind, name: CALC_KINDS.find((k) => k.key === kind).label });
     const sample = draft ? calculate(draft, records[recordNo] || {}, recordNo) : "";
@@ -28308,7 +28437,7 @@ ${parts2.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef38, useState: useState56 } = React;
+  var { useRef: useRef39, useState: useState57 } = React;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
   var EDGES = [
@@ -28337,7 +28466,7 @@ ${parts2.join("\n")}</g>`);
   var SHEET_LOOK = { "name-card": ["b_name", "Name card"], "gallery-3x4": ["b_gal", "Gallery"], "label-3x7": ["b_lab", "Label 3×7"], "label-2x7": ["b_lab", "Label 2×7"], "invite-a6": ["b_inv", "Invite"] };
   var rememberedPlace = { position: null, size: null, goal: "" };
   function DataPanel({ merge, view, hasPage }) {
-    const fileRef = useRef38(null), photoRef = useRef38(null), photoFilesRef = useRef38(null), startPhotoRef = useRef38(null);
+    const fileRef = useRef39(null), photoRef = useRef39(null), photoFilesRef = useRef39(null), startPhotoRef = useRef39(null);
     const tp = merge.templatePage;
     const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
     function setPlacement(v) {
@@ -28350,19 +28479,19 @@ ${parts2.join("\n")}</g>`);
       }
       if (v === "sheet") merge.chooseSheet("name-card");
     }
-    const [fileOpen, setFileOpen] = useState56(false);
-    const [step, setStepNow] = useState56(0);
+    const [fileOpen, setFileOpen] = useState57(false);
+    const [step, setStepNow] = useState57(0);
     const setStep = (n) => {
       setStepNow(n);
       if (merge.message) merge.setMessage("");
     };
-    const [goal, setGoalState] = useState56(rememberedPlace.goal);
-    const [info, setInfo] = useState56("");
-    const [pasting, setPasting] = useState56(false);
-    const [pasted, setPasted] = useState56("");
-    const [range, setRange] = useState56({ from: "", to: "" });
-    const [hideTemplate, setHideTemplate] = useState56(true);
-    const [confirming, setConfirming] = useState56(false);
+    const [goal, setGoalState] = useState57(rememberedPlace.goal);
+    const [info, setInfo] = useState57("");
+    const [pasting, setPasting] = useState57(false);
+    const [pasted, setPasted] = useState57("");
+    const [range, setRange] = useState57({ from: "", to: "" });
+    const [hideTemplate, setHideTemplate] = useState57(true);
+    const [confirming, setConfirming] = useState57(false);
     const setGoal = (g) => {
       rememberedPlace.goal = g;
       setGoalState(g);
@@ -28378,12 +28507,12 @@ ${parts2.join("\n")}</g>`);
         merge.chooseSheet("gallery-3x4");
       }
     }
-    const [exportOpen, setExportOpen] = useState56(false);
-    const [workbook, setWorkbook] = useState56(null);
-    const [grid, setGrid] = useState56({ cols: 2, rows: 5, gap: 0, preset: "" });
-    const panelRef = useRef38(null), headRef = useRef38(null);
-    const [position, setPositionState] = useState56(rememberedPlace.position);
-    const [size, setSizeState] = useState56(rememberedPlace.size);
+    const [exportOpen, setExportOpen] = useState57(false);
+    const [workbook, setWorkbook] = useState57(null);
+    const [grid, setGrid] = useState57({ cols: 2, rows: 5, gap: 0, preset: "" });
+    const panelRef = useRef39(null), headRef = useRef39(null);
+    const [position, setPositionState] = useState57(rememberedPlace.position);
+    const [size, setSizeState] = useState57(rememberedPlace.size);
     const setPosition = (v) => {
       rememberedPlace.position = v;
       setPositionState(v);
@@ -28563,13 +28692,13 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState57 } = React;
+  var { useState: useState58 } = React;
   function PageSizeSettings({ page, onApply }) {
     const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState57("custom");
-    const [landscape, setLandscape] = useState57(current3.width > current3.height);
-    const [wText, setWText] = useState57(String(current3.width));
-    const [hText, setHText] = useState57(String(current3.height));
+    const [presetKey, setPresetKey] = useState58("custom");
+    const [landscape, setLandscape] = useState58(current3.width > current3.height);
+    const [wText, setWText] = useState58(String(current3.width));
+    const [hText, setHText] = useState58(String(current3.height));
     const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
     const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
     const choose = (key) => {
@@ -28586,9 +28715,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState58 } = React;
+  var { useState: useState59 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState58(String(currentMm || 0));
+    const [text, setText] = useState59(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -28665,9 +28794,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState59 } = React;
+  var { useState: useState60 } = React;
   function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState59(null);
+    const [customizing, setCustomizing] = useState60(null);
     const active = rows.find((r) => r.key === customizing);
     if (active) {
       return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
@@ -28684,10 +28813,9 @@ ${parts2.join("\n")}</g>`);
   function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize, guideSet, project, dialogs, exporter, status }) {
     const { pages, selectedPage, pageFilter } = doc;
     const { updatePageFilter } = edits;
-    const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
+    const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "67fa317"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "e76a3cd"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -28831,113 +28959,7 @@ ${parts2.join("\n")}</g>`);
           }
         ]
       }
-    )), /* @__PURE__ */ React.createElement(TopMenu, { label: savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project" }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "New Project",
-        disabled: pages.length === 0,
-        onClick: dialogs.handleNewProjectClick,
-        hint: "Start over by loading a different PDF — erases the current unsaved project"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Save",
-        shortcut: "Ctrl+S",
-        detail: projectFile ? projectFile.name : null,
-        disabled: pages.length === 0 || savingProject,
-        onClick: () => project.handleSaveProject(),
-        hint: projectFile ? "Saves over " + projectFile.name : "Saves an editable project file — pages, text, images, and settings — to reopen and keep editing later"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Save As…",
-        shortcut: "Ctrl+Shift+S",
-        disabled: pages.length === 0 || savingProject,
-        onClick: () => project.handleSaveProject({ saveAs: true }),
-        hint: "Saves this project to a new file, and keeps saving there"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Open from Google Drive…",
-        disabled: status.loading,
-        onClick: () => dialogs.openDrive("open"),
-        hint: "Optional. Opens a project you saved to your Google Drive (the ZineNow folder). Nothing is sent to Google until you use this"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Save to Google Drive…",
-        disabled: pages.length === 0 || savingProject,
-        onClick: () => dialogs.openDrive("save"),
-        hint: "Optional. Saves a copy of this project to your Google Drive (the ZineNow folder), to carry on from another device"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Restore backup…",
-        onClick: project.openBackups,
-        hint: "A copy of your work is kept in this browser while you edit (the last few). Open one if a save went wrong or a tab was closed"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Downloaded files…",
-        onClick: dialogs.openDownloads,
-        hint: "See the AI models and Chinese fonts downloaded to this device, how much space they use, and delete them"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Save as data template…",
-        disabled: pages.length === 0 || savingProject,
-        onClick: project.handleSaveDataTemplate,
-        hint: "Saves a shareable ZDATA = file: your designs and merge settings, without the spreadsheet or photos, so someone can fill it with their own data"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Load Project",
-        disabled: status.loading,
-        onClick: dialogs.handleLoadProjectClick,
-        hint: "Reopen a saved ZEditor project file"
-      }
-    ), /* @__PURE__ */ React.createElement("div", { className: "ze-menu-toggle-row" + (pages.length === 0 || !canReadFonts ? " disabled" : ""), title: canReadFonts ? "Saves the fonts this project uses inside the file, so it looks the same on a computer without them" : "Needs a browser that can read this computer's fonts (Chrome or Edge)" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-toggle-text" }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-toggle-label" }, "Embed system fonts"), /* @__PURE__ */ React.createElement("span", { className: "ze-menu-toggle-detail" }, "in the saved project")), /* @__PURE__ */ React.createElement("label", { className: "toggle-switch" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: view.embedFonts && canReadFonts,
-        disabled: pages.length === 0 || !canReadFonts,
-        onChange: (e) => {
-          if (!e.target.checked) view.setEmbedFonts(false);
-          else if (fontLicenceSeen()) view.setEmbedFonts(true);
-          else {
-            close();
-            dialogs.openEmbedFonts(true);
-          }
-        }
-      }
-    ), /* @__PURE__ */ React.createElement("span", { className: "toggle-slider" }))), /* @__PURE__ */ React.createElement(
-      MenuItem,
-      {
-        close,
-        label: "Embed Fonts…",
-        disabled: pages.length === 0,
-        onClick: () => dialogs.openEmbedFonts(false),
-        hint: "See which fonts this project uses, which are inside the file, and choose which system fonts to embed"
-      }
-    ))), /* @__PURE__ */ React.createElement(TopMenu, { label: exporting ? "Exporting…" : sendingToArranger ? "Sending…" : "Export", solid: true }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+    )), /* @__PURE__ */ React.createElement("div", { className: "ze-topbar-control" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-trigger", "aria-haspopup": "dialog", title: "Open, save and manage this project", onClick: () => dialogs.openProjectPanel("open") }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-trigger-label" }, savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project"))), /* @__PURE__ */ React.createElement(TopMenu, { label: exporting ? "Exporting…" : sendingToArranger ? "Sending…" : "Export", solid: true }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
       MenuItem,
       {
         close,
@@ -29108,7 +29130,7 @@ ${parts2.join("\n")}</g>`);
       },
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
-    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
+    const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.projectSection || dialogs.driveMode || share.offer || exporter.textWarning);
     const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
     const contextMenu = useZeditorContextMenu({ doc, selection, edits, pageOps, clipboard, exporter, modalOpen, zoomValue: () => zoom.zoomPercent / 100 });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
@@ -29367,7 +29389,7 @@ ${parts2.join("\n")}</g>`);
         onOpenPdf: files.handleLoadClick,
         onClose: () => setWelcomeDismissed(true)
       }
-    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(ShareDialog, { share }), /* @__PURE__ */ React.createElement(DriveDialog, { mode: dialogs.driveMode, onClose: dialogs.closeDrive, project, title: project.docTitle }), /* @__PURE__ */ React.createElement(DownloadedFilesDialog, { open: dialogs.downloadsOpen, onClose: dialogs.closeDownloads }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement(ShortcutsDialog, { open: dialogs.shortcutsOpen, onClose: () => dialogs.setShortcutsOpen(false) }), /* @__PURE__ */ React.createElement(DataTemplateDialog, { prompt: project.templatePrompt, onChoose: project.chooseTemplate }), /* @__PURE__ */ React.createElement(ProjectPanel, { open: Boolean(dialogs.projectSection), section: dialogs.projectSection, setSection: dialogs.setProjectSection, onClose: dialogs.closeProjectPanel, project, dialogs, view, pageCount: doc.pages.length, loading: status.loading }), /* @__PURE__ */ React.createElement(RestoreBackupDialog, { open: project.backupsOpen, backups: project.backups, hasWork: doc.pages.length > 0, onRestore: project.restoreBackup, onDeleteAll: project.deleteBackups, onClose: project.closeBackups }), /* @__PURE__ */ React.createElement(EmbedFontsDialog, { open: dialogs.embedFontsOpen, startConfirm: dialogs.embedFontsAskFirst, onClose: () => dialogs.closeEmbedFonts(), pages: doc.pages, view }), /* @__PURE__ */ React.createElement(ShareDialog, { share }), /* @__PURE__ */ React.createElement(DriveDialog, { mode: dialogs.driveMode, onClose: dialogs.closeDrive, project, title: project.docTitle }), /* @__PURE__ */ React.createElement(DownloadedFilesDialog, { open: dialogs.downloadsOpen, onClose: dialogs.closeDownloads }), /* @__PURE__ */ React.createElement(PdfTextWarningDialog, { warning: exporter.textWarning, onCancel: exporter.closeTextWarning }), /* @__PURE__ */ React.createElement(
       ConfirmDialog,
       {
         step: dialogs.confirmAction ? dialogs.confirmStep : 0,
