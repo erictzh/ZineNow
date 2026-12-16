@@ -23,7 +23,7 @@ const arrangeItems = (a) => [
 ];
 
 // Right-click on an item (or the selected items).
-// s: { count, canGroup, canUngroup, anyLocked, canCrop, cropping, canPaste, canClip }
+// s: { count, canGroup, canUngroup, anyLocked, canCrop, cropping, canPaste, canClip, canRelease }
 export function itemMenu(s, a) {
   return [
     { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", quick: true, onSelect: a.copy },
@@ -33,6 +33,8 @@ export function itemMenu(s, a) {
     { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
     s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
     s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
+    s.canClip && { id: "clip", label: "Clip to layer below", icon: "clip", onSelect: a.clip },
+    s.canRelease && { id: "release", label: "Release clipping", icon: "clip", onSelect: a.releaseClip },
     { id: "lock", label: s.anyLocked ? "Unlock position" : "Lock position", icon: s.anyLocked ? "unlock" : "lock", onSelect: a.toggleLock },
     { separator: true },
     s.canCrop && { id: "crop", label: s.cropping ? "Finish cropping" : "Crop picture", icon: "crop", shortcut: "C", onSelect: a.crop },
@@ -82,7 +84,7 @@ export function thumbMenu(s, a) {
 }
 
 // Right-click on a row of the Layers panel.
-// s: { count, canGroup, canUngroup, locked, hidden }
+// s: { count, canGroup, canUngroup, locked, hidden, canClip, canRelease }
 export function layerMenu(s, a) {
   return [
     { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C", quick: true, onSelect: a.copy },
@@ -94,6 +96,8 @@ export function layerMenu(s, a) {
     s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
     s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
     { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
+    s.canClip && { id: "clip", label: "Clip to layer below", icon: "clip", onSelect: a.clip },
+    s.canRelease && { id: "release", label: "Release clipping", icon: "clip", onSelect: a.releaseClip },
     { separator: true },
     { id: "delete", label: s.count > 1 ? "Delete " + s.count + " layers" : "Delete", icon: "trash", shortcut: "Del", danger: true, onSelect: a.deleteItems },
   ];

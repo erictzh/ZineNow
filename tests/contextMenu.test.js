@@ -55,3 +55,13 @@ ok(cleanItems(all[4]).find((i) => i.id === "hide").label === "Show layer", "laye
 // both looks always get a quick row for item menus
 ok(layoutMenu(all[0], "buttons").quick.map((i) => i.id).join() === "copy,paste,duplicate,delete", "touch row: copy, paste, duplicate, delete");
 console.log("all passed");
+
+// clipping entries show only when they apply
+{
+  const has = (m, id) => m.some((e) => e && e.id === id);
+  const base = { count: 1, canGroup: false, canUngroup: false, anyLocked: false, locked: false, hidden: false };
+  ok(!has(itemMenu({ ...base }, {}), "clip"), "no clip entry when it cannot apply");
+  ok(has(itemMenu({ ...base, canClip: true }, {}), "clip"), "item menu offers Clip to layer below");
+  ok(has(itemMenu({ ...base, canRelease: true }, {}), "release"), "item menu offers Release clipping");
+  ok(has(layerMenu({ ...base, canClip: true }, {}), "clip"), "layer menu offers Clip to layer below");
+}

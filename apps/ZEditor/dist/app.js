@@ -25991,6 +25991,8 @@ ${parts2.join("\n")}</g>`);
       { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
       s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
       s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
+      s.canClip && { id: "clip", label: "Clip to layer below", icon: "clip", onSelect: a.clip },
+      s.canRelease && { id: "release", label: "Release clipping", icon: "clip", onSelect: a.releaseClip },
       { id: "lock", label: s.anyLocked ? "Unlock position" : "Lock position", icon: s.anyLocked ? "unlock" : "lock", onSelect: a.toggleLock },
       { separator: true },
       s.canCrop && { id: "crop", label: s.cropping ? "Finish cropping" : "Crop picture", icon: "crop", shortcut: "C", onSelect: a.crop },
@@ -26042,6 +26044,8 @@ ${parts2.join("\n")}</g>`);
       s.canGroup && { id: "group", label: "Group", icon: "group", shortcut: "Ctrl+G", onSelect: a.group },
       s.canUngroup && { id: "ungroup", label: "Ungroup", icon: "ungroup", shortcut: "Ctrl+Shift+G", onSelect: a.ungroup },
       { id: "arrange", label: "Arrange", icon: "arrange", children: arrangeItems(a) },
+      s.canClip && { id: "clip", label: "Clip to layer below", icon: "clip", onSelect: a.clip },
+      s.canRelease && { id: "release", label: "Release clipping", icon: "clip", onSelect: a.releaseClip },
       { separator: true },
       { id: "delete", label: s.count > 1 ? "Delete " + s.count + " layers" : "Delete", icon: "trash", shortcut: "Del", danger: true, onSelect: a.deleteItems }
     ];
@@ -26131,6 +26135,10 @@ ${parts2.join("\n")}</g>`);
       const z = appRef.current.zoomValue();
       return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
     }
+    function clipState(list) {
+      const ids = list.map((a) => a.id);
+      return { canClip: clipTargets(anns(), ids).length > 0, canRelease: list.some((a) => a.clipToBelow) };
+    }
     function common() {
       const { selection, edits, clipboard } = appRef.current;
       return {
@@ -26142,7 +26150,9 @@ ${parts2.join("\n")}</g>`);
         arrange,
         toggleLock: () => toggleFlag("locked"),
         toggleHide: () => toggleFlag("hidden"),
-        deleteItems: edits.handleDeleteAnnotation
+        deleteItems: edits.handleDeleteAnnotation,
+        clip: () => edits.handleSetClip(selectedIds(), true),
+        releaseClip: () => edits.handleSetClip(selectedIds(), false)
       };
     }
     function pageActions(idx) {
@@ -26169,6 +26179,7 @@ ${parts2.join("\n")}</g>`);
         anyLocked: list.some((a) => a.locked),
         canCrop: Boolean(one && one.type === "image"),
         cropping: Boolean(one && selection.croppingAnnId === one.id),
+        ...clipState(list),
         canPaste: true
         // the real clipboard decides at paste time (a picture or text from elsewhere also works)
       };
@@ -26207,7 +26218,7 @@ ${parts2.join("\n")}</g>`);
       const ids = new Set(isGroup || selectedIds().includes(id) ? selectedIds() : [id]);
       const list = anns().filter((a) => ids.has(a.id));
       return layerMenu(
-        { count: list.length, canGroup: list.length > 1, canUngroup: list.some((a) => a.groupId), locked: list.every((a) => a.locked), hidden: list.every((a) => a.hidden) },
+        { count: list.length, canGroup: list.length > 1, canUngroup: list.some((a) => a.groupId), locked: list.every((a) => a.locked), hidden: list.every((a) => a.hidden), ...clipState(list) },
         { ...common(), rename: () => row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) }
       );
     }
@@ -28806,7 +28817,7 @@ ${parts2.join("\n")}</g>`);
     const { updatePageFilter } = edits;
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "0e6cd4f"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "264efa6"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
