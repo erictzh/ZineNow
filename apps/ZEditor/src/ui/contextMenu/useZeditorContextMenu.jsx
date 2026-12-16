@@ -7,6 +7,7 @@
 
 import { useContextMenu } from "../../../../../shared/js/contextMenu/useContextMenu.jsx";
 import { withGroupMates } from "../../model/annotations.js";
+import { clipTargets } from "../../model/clipping.js";
 import { itemMenu, layerMenu, pageSpotMenu, thumbMenu, arrangeSlot } from "./menuItems.js";
 import { menuLook, ownMenuEnabled } from "./menuPrefs.js";
 
@@ -79,6 +80,11 @@ export function useZeditorContextMenu(app) {
     const z = appRef.current.zoomValue();
     return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
   }
+  // Clipping masks (model/clipping.js): what the clip entries offer for these layers, and what they do.
+  function clipState(list) {
+    const ids = list.map((a) => a.id);
+    return { canClip: clipTargets(anns(), ids).length > 0, canRelease: list.some((a) => a.clipToBelow) };
+  }
   // The actions shared by several menus.
   function common() {
     const { selection, edits, clipboard } = appRef.current;
@@ -92,6 +98,8 @@ export function useZeditorContextMenu(app) {
       toggleLock: () => toggleFlag("locked"),
       toggleHide: () => toggleFlag("hidden"),
       deleteItems: edits.handleDeleteAnnotation,
+      clip: () => edits.handleSetClip(selectedIds(), true),
+      releaseClip: () => edits.handleSetClip(selectedIds(), false),
     };
   }
   function pageActions(idx) {
@@ -120,6 +128,7 @@ export function useZeditorContextMenu(app) {
       anyLocked: list.some((a) => a.locked),
       canCrop: Boolean(one && one.type === "image"),
       cropping: Boolean(one && selection.croppingAnnId === one.id),
+      ...clipState(list),
       canPaste: true, // the real clipboard decides at paste time (a picture or text from elsewhere also works)
     };
     return itemMenu(state, { ...common(), crop: () => one && selection.handleToggleCrop(one.id) });
@@ -157,7 +166,7 @@ export function useZeditorContextMenu(app) {
     const ids = new Set(isGroup || selectedIds().includes(id) ? selectedIds() : [id]);
     const list = anns().filter((a) => ids.has(a.id));
     return layerMenu(
-      { count: list.length, canGroup: list.length > 1, canUngroup: list.some((a) => a.groupId), locked: list.every((a) => a.locked), hidden: list.every((a) => a.hidden) },
+      { count: list.length, canGroup: list.length > 1, canUngroup: list.some((a) => a.groupId), locked: list.every((a) => a.locked), hidden: list.every((a) => a.hidden), ...clipState(list) },
       { ...common(), rename: () => row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) },
     );
   }

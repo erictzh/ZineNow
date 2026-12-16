@@ -4,7 +4,7 @@ Right-click (or long-press with a finger) and ZEditor opens its own menu, with o
 
 ## How to use
 
-- **On an item:** Copy, Paste, Duplicate, Arrange (Bring to front, Bring forward, Send backward, Send to back), Group or Ungroup, Lock position, Crop picture (pictures only) and Delete. Right-click an item that is not selected and it is selected first; right-click inside a selection and the whole selection stays.
+- **On an item:** Copy, Paste, Duplicate, Arrange (Bring to front, Bring forward, Send backward, Send to back), Group or Ungroup, Clip to layer below (or Release clipping when it is clipped; hidden when there is no layer below to clip to), Lock position, Crop picture (pictures only) and Delete. Right-click an item that is not selected and it is selected first; right-click inside a selection and the whole selection stays.
 - **On empty page space:** **Paste here** puts what you copied exactly where you clicked (no 20 px step), **Add text here** starts a text box at that spot, plus Add picture, Select all and Page options.
 - **On a page thumbnail:** Duplicate page, Insert blank page after, Hide or Show, Rotate, Download as PNG or JPG, Delete page.
 - **On a Layers row** (or a group's row): Copy, Duplicate, Lock, Hide, Rename, Group, Arrange, Delete.
