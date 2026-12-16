@@ -82,5 +82,18 @@ export function ActionCard({ icon, title, note, badge, shortcut, disabled, onCli
   );
 }
 
+// A row of tabs inside a section (e.g. "This device" | "Google Drive"). `tabs`: [{ id, label, icon }].
+export function PanelTabs({ tabs, active, onSelect }) {
+  return (
+    <div className="zn-spd-tabs" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={t.id === active} className={"zn-spd-subtab" + (t.id === active ? " is-active" : "")} onClick={() => onSelect(t.id)}>
+          <MenuIcon name={t.icon} size={16} />{t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PanelNote({ children }) { return <p className="zn-spd-note">{children}</p>; }
 export function PanelLabel({ children }) { return <h3 className="zn-spd-label">{children}</h3>; }

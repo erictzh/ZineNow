@@ -1,6 +1,6 @@
 ## Intro
 
-**Project → Open from Google Drive…** and **Save to Google Drive…** let you carry a project between a tablet and a computer. It is optional: nothing is sent to Google until you press a button in that window, and it is blocked while Airplane Mode is on.
+**Project → Open → Google Drive** and **Project → Save → Google Drive** let you carry a project between a tablet and a computer. It is optional: nothing is sent to Google until you press a button in that window, and it is blocked while Airplane Mode is on.
 
 ## How to use
 

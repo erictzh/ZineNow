@@ -2,9 +2,13 @@
 // itself (section list, content area, Esc) is shared/js/sidePanelDialog/; this file says which sections there are and what each one holds.
 // Every button here calls an action that already existed in the old menu, so nothing about saving or opening changed.
 
-import { ActionCard, PanelHead, PanelLabel, PanelNote, SidePanelDialog } from "../../../../../shared/js/sidePanelDialog/SidePanelDialog.jsx";
+import { ActionCard, PanelHead, PanelLabel, PanelNote, PanelTabs, SidePanelDialog } from "../../../../../shared/js/sidePanelDialog/SidePanelDialog.jsx";
 import { canReadSystemFonts, fontLicenceSeen } from "../../io/fontEmbed.js";
+import { DrivePane } from "./DrivePane.jsx";
 import { RecentCopies } from "./RecentCopies.jsx";
+
+const { useState } = React;
+const WHERE_TABS = [{ id: "device", label: "This device", icon: "device" }, { id: "drive", label: "Google Drive", icon: "cloud" }];
 
 export const PROJECT_SECTIONS = [
   { id: "open", label: "Open", icon: "folderOpen" },
@@ -17,8 +21,10 @@ export const PROJECT_SECTIONS = [
 ];
 
 // `go(fn)` closes the panel, then runs the action (the actions open their own dialogs, file pickers or saves).
-export function ProjectPanel({ open, section, setSection, onClose, project, dialogs, view, pageCount, loading }) {
+export function ProjectPanel({ open, section, setSection, onClose, project, dialogs, view, pageCount, loading, title }) {
+  const [where, setWhere] = useState({ open: "device", save: "device" }); // which tab each of Open and Save shows (kept while the app runs)
   if (!open) return null;
+  const setTab = (sec) => (id) => setWhere((w) => ({ ...w, [sec]: id }));
   const go = (fn) => () => { onClose(); fn(); };
   const empty = pageCount === 0;
   const saving = project.savingProject;
@@ -29,23 +35,33 @@ export function ProjectPanel({ open, section, setSection, onClose, project, dial
     open: (
       <React.Fragment>
         <PanelHead title="Open" lead="Pick where your project is." />
-        <div className="zn-spd-cards">
-          <ActionCard icon="device" title="This device" note="A ZEditor project file from your files" disabled={loading} onClick={go(dialogs.handleLoadProjectClick)} />
-          <ActionCard icon="cloud" title="Google Drive" badge="optional" note="Nothing is sent to Google until you use this" disabled={loading} onClick={go(() => dialogs.openDrive("open"))} />
-        </div>
-        <PanelLabel>Recent copies in this browser</PanelLabel>
-        <RecentCopies limit={3} onOpen={(id) => { onClose(); project.restoreBackup(id); }} onSeeAll={() => setSection("backups")} />
+        <PanelTabs tabs={WHERE_TABS} active={where.open} onSelect={setTab("open")} />
+        {where.open === "device" ? (
+          <React.Fragment>
+            <div className="zn-spd-cards is-one">
+              <ActionCard icon="folderOpen" title="Open a file…" note="A ZEditor project file from this device" disabled={loading} onClick={go(dialogs.handleLoadProjectClick)} />
+            </div>
+            <PanelLabel>Recent copies in this browser</PanelLabel>
+            <RecentCopies limit={3} onOpen={(id) => { onClose(); project.restoreBackup(id); }} onSeeAll={() => setSection("backups")} />
+          </React.Fragment>
+        ) : (
+          <DrivePane key="open" mode="open" project={project} title={title} onDone={onClose} />
+        )}
         {!empty && <PanelNote>Opening a project or a copy replaces what is open now. Save it first if you want to keep it.</PanelNote>}
       </React.Fragment>
     ),
     save: (
       <React.Fragment>
         <PanelHead title="Save" lead={file ? "This project saves to " + file + "." : "This project is not saved to a file yet."} />
-        <div className="zn-spd-cards">
-          <ActionCard icon="save" title="Save" shortcut="Ctrl+S" note={file ? "Saves over " + file : "Saves an editable project file: pages, text, images and settings"} disabled={empty || saving} onClick={go(() => project.handleSaveProject())} />
-          <ActionCard icon="saveAs" title="Save As…" shortcut="Ctrl+Shift+S" note="A new file, and keeps saving there" disabled={empty || saving} onClick={go(() => project.handleSaveProject({ saveAs: true }))} />
-          <ActionCard icon="cloud" title="Save to Google Drive…" badge="optional" note="A copy in your Drive, to carry on from another device" disabled={empty || saving} onClick={go(() => dialogs.openDrive("save"))} />
-        </div>
+        <PanelTabs tabs={WHERE_TABS} active={where.save} onSelect={setTab("save")} />
+        {where.save === "device" ? (
+          <div className="zn-spd-cards">
+            <ActionCard icon="save" title="Save" shortcut="Ctrl+S" note={file ? "Saves over " + file : "Saves an editable project file: pages, text, images and settings"} disabled={empty || saving} onClick={go(() => project.handleSaveProject())} />
+            <ActionCard icon="saveAs" title="Save As…" shortcut="Ctrl+Shift+S" note="A new file, and keeps saving there" disabled={empty || saving} onClick={go(() => project.handleSaveProject({ saveAs: true }))} />
+          </div>
+        ) : empty ? <PanelNote>There is nothing to save yet.</PanelNote> : (
+          <DrivePane key="save" mode="save" project={project} title={title} onDone={onClose} />
+        )}
       </React.Fragment>
     ),
     new: (
