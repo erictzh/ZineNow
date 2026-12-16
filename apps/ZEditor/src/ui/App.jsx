@@ -127,7 +127,7 @@ export function App() {
     onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file."),
   }), []);
   const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
-  useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
+  const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
 
   const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
   const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
@@ -269,6 +269,7 @@ export function App() {
                 isEditing={editingAnnId !== null}
                 isCropping={croppingAnnId !== null && croppingAnnId === selectedAnnId}
                 onEditText={selection.setEditingAnnId}
+                onCopy={clipboard.copy} onPaste={clipboard.paste} onDuplicate={clipboard.duplicate}
               />
             )}
           </div>

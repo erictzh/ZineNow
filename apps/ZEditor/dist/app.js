@@ -13603,10 +13603,85 @@ ${parts2.join("\n")}</g>`);
 
   // apps/ZEditor/src/state/useKeyboardShortcuts.js
   var { useRef: useRef6, useEffect: useEffect3 } = React;
+  var MARKER = "ZEditor items";
+  var newToken = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var isItemsMarker = (text) => typeof text === "string" && text.startsWith(MARKER);
+  var markerText = (count, token2) => MARKER + " (" + count + (count === 1 ? " item" : " items") + ") #" + token2;
   function useKeyboardShortcuts(app) {
     const appRef = useRef6(app);
     appRef.current = app;
     const clipboardRef = useRef6(null);
+    function copyItems() {
+      const { doc, selection } = appRef.current;
+      if (doc.selectedIdx === null || selection.selectedAnnId === null) return 0;
+      const views = resolvePageText(doc.pages[doc.selectedIdx].annotations || []);
+      const ids = selection.selectedAnnotationIds();
+      const groups = new Set(views.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId));
+      const chosen = views.filter((a) => ids.includes(a.id) || a.groupId && groups.has(a.groupId)).map((a) => a.type === "text" ? standaloneCopy(a) : a);
+      if (!chosen.length) return 0;
+      clipboardRef.current = { token: newToken(), items: JSON.parse(JSON.stringify(chosen)) };
+      return chosen.length;
+    }
+    function pasteItems() {
+      const { doc, selection, edits } = appRef.current;
+      if (!clipboardRef.current || doc.selectedIdx === null) return false;
+      const newGroups = /* @__PURE__ */ new Map();
+      const copies = clipboardRef.current.items.map((clip) => {
+        const copy = { ...translatedAnnotation(clip, 20, 20), id: doc.nextAnnIdRef.current++ };
+        if (clip.groupId) {
+          if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + doc.nextAnnIdRef.current++);
+          copy.groupId = newGroups.get(clip.groupId);
+        } else copy.groupId = void 0;
+        return copy;
+      });
+      edits.updateAnnotationsFor(doc.selectedIdx, (anns) => [...anns, ...copies]);
+      selection.setSelectedAnnId(copies[0].id);
+      selection.setSelectedAnnIds(copies.slice(1).map((c) => c.id));
+      return true;
+    }
+    function addTextBox(text) {
+      const { doc, selection, edits } = appRef.current;
+      if (doc.selectedIdx === null) return;
+      const id = doc.nextAnnIdRef.current;
+      edits.handleAddText(60, 60, 320, 0);
+      edits.handleUpdateAnnotation(id, { text: text.slice(0, 5e3) });
+      selection.setEditingAnnId(null);
+      selection.setTool("select");
+    }
+    function routePaste({ file, text }) {
+      const { doc, edits, status } = appRef.current;
+      if (doc.selectedIdx === null) return;
+      if (file) {
+        edits.addImageAnnotationFromFile(file, doc.selectedIdx);
+        return;
+      }
+      if (isItemsMarker(text)) {
+        if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems();
+        else if (status) status.setNotice("Those items were copied in another window or tab, so they can't be pasted here. Copy them again in this one.");
+        return;
+      }
+      if (text && text.trim()) addTextBox(text);
+    }
+    async function pasteFromButton() {
+      const { status } = appRef.current;
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("no clipboard access");
+        let file = null, text = "";
+        for (const item of await navigator.clipboard.read()) {
+          const imageType = item.types.find((t) => t.startsWith("image/"));
+          if (imageType && !file) file = new File([await item.getType(imageType)], "pasted." + imageType.split("/")[1].replace("jpeg", "jpg"), { type: imageType });
+          if (!text && item.types.includes("text/plain")) text = await (await item.getType("text/plain")).text();
+        }
+        routePaste({ file, text });
+      } catch {
+        if (pasteItems()) {
+          if (status) status.setNotice("Couldn't read the clipboard, so this pasted the last items copied here. Allow clipboard access when asked to paste pictures.");
+        } else if (status) status.setNotice("Couldn't read the clipboard. Allow it when asked, or press Ctrl+V with a keyboard.");
+      }
+    }
+    function duplicateSelection() {
+      if (copyItems()) pasteItems();
+    }
     useEffect3(() => {
       function handleKeyDown(e) {
         const { doc, history, selection, edits, pageOps, project, marquee, modalOpen, zoom } = appRef.current;
@@ -13661,37 +13736,6 @@ ${parts2.join("\n")}</g>`);
             e.preventDefault();
             if (e.shiftKey) edits.handleUngroupSelection();
             else edits.handleGroupSelection();
-            return;
-          }
-          if (key === "c") {
-            if (selectedIdx !== null && selectedAnnId !== null) {
-              const views = resolvePageText(pages[selectedIdx].annotations || []);
-              const ids = selection.selectedAnnotationIds();
-              const groups = new Set(views.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId));
-              const chosen = views.filter((a) => ids.includes(a.id) || a.groupId && groups.has(a.groupId)).map((a) => a.type === "text" ? standaloneCopy(a) : a);
-              if (chosen.length) {
-                e.preventDefault();
-                clipboardRef.current = JSON.parse(JSON.stringify(chosen));
-              }
-            }
-            return;
-          }
-          if (key === "v") {
-            if (clipboardRef.current && selectedIdx !== null) {
-              e.preventDefault();
-              const newGroups = /* @__PURE__ */ new Map();
-              const copies = clipboardRef.current.map((clip) => {
-                const copy = { ...translatedAnnotation(clip, 20, 20), id: nextAnnIdRef.current++ };
-                if (clip.groupId) {
-                  if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + nextAnnIdRef.current++);
-                  copy.groupId = newGroups.get(clip.groupId);
-                } else copy.groupId = void 0;
-                return copy;
-              });
-              edits.updateAnnotationsFor(selectedIdx, (anns) => [...anns, ...copies]);
-              setSelectedAnnId(copies[0].id);
-              selection.setSelectedAnnIds(copies.slice(1).map((c) => c.id));
-            }
             return;
           }
           return;
@@ -13777,25 +13821,43 @@ ${parts2.join("\n")}</g>`);
           return;
         }
       }
-      function handlePaste(e) {
-        const { doc, edits, modalOpen } = appRef.current;
-        const tag = e.target && e.target.tagName || "";
-        if (tag === "INPUT" || tag === "TEXTAREA" || e.target && e.target.isContentEditable) return;
-        if (modalOpen || doc.selectedIdx === null) return;
-        const items = e.clipboardData && e.clipboardData.items;
-        if (!items) return;
-        const imageItem = Array.from(items).find((item) => item.type && item.type.startsWith("image/"));
-        if (!imageItem) return;
+      const inField = (e) => {
+        const t = e.target, tag = t && t.tagName || "";
+        return tag === "INPUT" || tag === "TEXTAREA" || Boolean(t && t.isContentEditable);
+      };
+      function handleCopy(e) {
+        const { modalOpen } = appRef.current;
+        if (inField(e) || modalOpen) return;
+        const sel = window.getSelection && window.getSelection();
+        if (sel && String(sel).length) return;
+        const n = copyItems();
+        if (!n) return;
         e.preventDefault();
-        edits.addImageAnnotationFromFile(imageItem.getAsFile(), doc.selectedIdx);
+        e.clipboardData.setData("text/plain", markerText(n, clipboardRef.current.token));
+      }
+      function handlePaste(e) {
+        const { doc, modalOpen } = appRef.current;
+        if (inField(e) || modalOpen || doc.selectedIdx === null) return;
+        const cd = e.clipboardData;
+        if (!cd) return;
+        const imageItem = Array.from(cd.items || []).find((item) => item.type && item.type.startsWith("image/"));
+        const text = cd.getData("text/plain");
+        if (!imageItem && !(text && text.trim())) return;
+        e.preventDefault();
+        routePaste({ file: imageItem ? imageItem.getAsFile() : null, text });
       }
       window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("copy", handleCopy);
       window.addEventListener("paste", handlePaste);
       return () => {
         window.removeEventListener("keydown", handleKeyDown);
+        window.removeEventListener("copy", handleCopy);
         window.removeEventListener("paste", handlePaste);
       };
     }, []);
+    return { copy: () => {
+      if (!document.execCommand("copy")) copyItems();
+    }, paste: pasteFromButton, duplicate: duplicateSelection };
   }
 
   // apps/ZEditor/src/model/trace/contours.js
@@ -22676,7 +22738,7 @@ ${parts2.join("\n")}</g>`);
         ["Ctrl + Z", "Undo"],
         ["Ctrl + Shift + Z, or Ctrl + Y", "Redo"],
         ["Ctrl + C", "Copy the selected items (a whole group, if one is selected)"],
-        ["Ctrl + V", "Paste the copied items (groups stay groups), or an image from the clipboard"],
+        ["Ctrl + V", "Paste whatever you copied last: items copied here (groups stay groups), a picture, or plain text (becomes a text box)"],
         ["Ctrl + S", "Save the project (asks where, the first time)"],
         ["Ctrl + Shift + S", "Save the project to a new file"],
         ["Delete", "Delete the selected item, or the selected page(s) if no item is selected"],
@@ -25421,7 +25483,7 @@ ${parts2.join("\n")}</g>`);
     window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
   }
   var Icon = ({ children }) => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, children);
-  function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen }) {
+  function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen, onCopy, onPaste, onDuplicate }) {
     const [shift, setShift] = useState51(false);
     const [alt, setAlt] = useState51(false);
     const [ctrl, setCtrl] = useState51(false);
@@ -25498,21 +25560,7 @@ ${parts2.join("\n")}</g>`);
         onClick: () => pressKey("g", { ctrlKey: true, altKey: true })
       },
       /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("path", { d: "M5 4v8a3 3 0 0 0 3 3h11" }), /* @__PURE__ */ React.createElement("path", { d: "M15 11l4 4-4 4" }))
-    ), hasSelection && selectedAnn && /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        type: "button",
-        className: "ze-touch-btn",
-        title: "Duplicate",
-        "aria-label": "Duplicate",
-        onMouseDown: keep,
-        onClick: () => {
-          pressKey("c", { ctrlKey: true });
-          pressKey("v", { ctrlKey: true });
-        }
-      },
-      /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" }))
-    ), hasSelection && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn ze-touch-danger", title: "Delete", "aria-label": "Delete", onMouseDown: keep, onClick: () => pressKey("Delete") }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("path", { d: "M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" }))));
+    ), hasSelection && selectedAnn && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Copy", "aria-label": "Copy", onMouseDown: keep, onClick: onCopy }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" }))), !isEditing && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Paste: what you copied last, a picture, text or the items copied here", "aria-label": "Paste", onMouseDown: keep, onClick: onPaste }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "5", width: "14", height: "16", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 5V3h6v2M9 12h6M9 16h4" }))), hasSelection && selectedAnn && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn", title: "Duplicate (a copy right next to it)", "aria-label": "Duplicate", onMouseDown: keep, onClick: onDuplicate }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("rect", { x: "4", y: "4", width: "12", height: "12", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M16 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-2M10 10v4M8 12h4" }))), hasSelection && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-touch-btn ze-touch-danger", title: "Delete", "aria-label": "Delete", onMouseDown: keep, onClick: () => pressKey("Delete") }, /* @__PURE__ */ React.createElement(Icon, null, /* @__PURE__ */ React.createElement("path", { d: "M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" }))));
   }
 
   // apps/ZEditor/src/model/dataMerge/export.js
@@ -28108,7 +28156,7 @@ ${parts2.join("\n")}</g>`);
     const { docTitle, setDocTitle, projectFile, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
     const canReadFonts = canReadSystemFonts();
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "49de167"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "b53621e"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -28530,7 +28578,7 @@ ${parts2.join("\n")}</g>`);
       onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file.")
     }), []);
     const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
-    useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom });
+    const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
     const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
     const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
     const t = toolDefaults;
@@ -28674,7 +28722,10 @@ ${parts2.join("\n")}</g>`);
         marqueePolygonOpen: marquee.polygonOpen,
         isEditing: editingAnnId !== null,
         isCropping: croppingAnnId !== null && croppingAnnId === selectedAnnId,
-        onEditText: selection.setEditingAnnId
+        onEditText: selection.setEditingAnnId,
+        onCopy: clipboard.copy,
+        onPaste: clipboard.paste,
+        onDuplicate: clipboard.duplicate
       }
     )))), selectedPage && /* @__PURE__ */ React.createElement(
       FormatPanel,

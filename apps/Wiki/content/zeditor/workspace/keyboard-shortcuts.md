@@ -9,7 +9,7 @@ ZEditor has keyboard shortcuts for the tools, editing, zoom and page navigation.
 | V, T, I, R, E, D, H, L, M, U | Move, Text, Insert Image, Rectangle, Ellipse, Draw, Highlight, Line, Marquee, Measure |
 | C | Crop on/off for the selected image |
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, Redo |
-| Ctrl+C, Ctrl+V | Copy and paste an item; paste a picture from the clipboard |
+| Ctrl+C, Ctrl+V | Copy and paste items; a paste brings whatever you copied last: items from here, a picture from anywhere, or plain text (a new text box) |
 | Ctrl+S, Ctrl+Shift+S | Save, Save As |
 | Delete | Delete the selected item(s), or the selected pages if no item is selected |
 | Enter | While cropping a picture: apply the crop and leave crop mode |
@@ -45,7 +45,7 @@ The handler goes top to bottom, and the order matters:
 
 ### Copy and paste
 
-Ctrl+C stores a deep copy (`JSON.parse(JSON.stringify(ann))`) of the item in a **ref**, not state, because copying should not re-render anything. Ctrl+V adds it back with a new id, offset by 20 px so it is visibly a second copy, and without the original's group. A **separate `paste` event** listener handles an image on the system clipboard (a screenshot, say), because only the native `paste` event exposes clipboard files.
+Copy and paste use the browser's own `copy` and `paste` events, so the **real clipboard** decides what a paste brings. When you copy items, the editor keeps a deep copy (`JSON.parse(JSON.stringify(ann))`) in a **ref**, not state (copying should not re-render anything), and also puts a short marker on the real clipboard, such as `ZEditor items (2 items) #k3j9…`, whose token matches the ref. A paste then looks at the clipboard: a **picture** pastes as a picture; text that is the editor's marker (with the matching token) pastes the copied items, with new ids, offset by 20 px so it is visibly a second copy, and with copied groups as new groups; **other plain text** becomes a new text box. Because the clipboard has one content at a time, whatever was copied last wins: copy a shape here, then copy a picture somewhere else, and Ctrl+V pastes the picture. Items copied in another tab or window cannot be pasted (the data stays in the tab that copied it); the editor says so.
 
 > **Note** The list the user sees (`shortcuts.js`) is a separate data file, kept in step with the handler by hand. If you add a shortcut, add it in both places.
 
@@ -114,7 +114,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 - `JSON.parse(JSON.stringify(ann))` is the common way to make a **deep copy**: `JSON.stringify` writes the object out as text, `JSON.parse` reads it back as a brand-new object that shares nothing with the original. Editing the copy can never change the original.
 - It is stored in `clipboardRef`, a ref, not state: copying should not make the screen redraw.
 
-**Worked example.** You select an image at (100, 100) and press Ctrl+C: a deep copy goes into `clipboardRef`. Ctrl+V adds a copy with a new id (copied groups become new groups), moved by `translatedAnnotation(clip, 20, 20)`, so it appears at **(120, 120)**: down and right of the original, so you can see there are two. A second Ctrl+V pastes another copy at (120, 120) again (the clipboard still holds the original position).
+**Worked example.** You select an image at (100, 100) and press Ctrl+C: a deep copy goes into `clipboardRef`. Ctrl+V adds a copy with a new id (copied groups become new groups), moved by `translatedAnnotation(clip, 20, 20)`, so it appears at **(120, 120)**: down and right of the original, so you can see there are two. A second Ctrl+V pastes another copy at (120, 120) again (the copy still holds the original position), as long as nothing else was copied in between.
 
 ### Nudging with the arrow keys
 
@@ -133,9 +133,9 @@ Below is the real code, copied from the repository when the wiki is built. The g
 
 **Worked example.** An image is at x = 100, y = 100. You press **→**: `nudge = [1, 0]`, `step = 1`, so the move is (+1, 0) and it goes to x = 101. **Shift+↓**: `nudge = [0, 1]`, `step = 10`, so (0, +10): y becomes 110. Any other key (say "q") gives `nudge = undefined`, and the `if (nudge && …)` test fails.
 
-### Pasting a picture from the clipboard
+### What a paste brings
 
 ```js file=apps/ZEditor/src/state/useKeyboardShortcuts.js fn=handlePaste
 ```
 
-**The Logic:** `e.clipboardData.items` lists what is on the clipboard. `Array.from(items).find(...)` converts that list into a real array and finds the first whose `type` starts with `image/` (a **MIME type**, the standard label for a kind of file, like `image/png`). `getAsFile()` hands back the picture as a file, which is added to the page like any picture. This needs its own `paste` listener because only that event is allowed to read clipboard files.
+**The Logic:** `e.clipboardData.items` lists what is on the clipboard. `Array.from(items).find(...)` converts that list into a real array and finds the first whose `type` starts with `image/` (a **MIME type**, the standard label for a kind of file, like `image/png`). `getAsFile()` hands back the picture as a file, which is added to the page like any picture. This needs the native `paste` event because only that event is allowed to read clipboard files. The same decision (picture, the editor's items, or text) is made by `routePaste`, which the touch bar's Paste button also uses after reading the clipboard itself.

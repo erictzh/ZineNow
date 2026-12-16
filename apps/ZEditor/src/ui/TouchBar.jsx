@@ -1,7 +1,7 @@
 // The touch bar: a small floating bar over the bottom-left of the canvas, shown only while a finger
 // is being used (styles/touch.css shows it under <html data-ze-input="touch">). It stands in for
 // what a keyboard gives: Shift, Alt and Ctrl (sticky toggles, see ui/touchInput.js) and the Delete,
-// Ctrl+C/Ctrl+V, C (crop) keys — those are sent as the very same key presses the keyboard would
+// C (crop) keys, and Copy / Paste / Duplicate buttons — those are sent as the very same key presses the keyboard would
 // make (state/useKeyboardShortcuts.js), so each button does exactly what its key does.
 
 import { setTouchModifier } from "./touchInput.js";
@@ -21,7 +21,7 @@ const Icon = ({ children }) => (
 // `selectedAnn` is the selected item (the main one, if several are), or null; `onEditText` starts
 // typing in a text box. The item buttons only show with an item selected (the Delete key deletes
 // the page otherwise) and not while typing (they'd act on the box being typed in).
-export function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen }) {
+export function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqueePolygonOpen, onCopy, onPaste, onDuplicate }) {
   const [shift, setShift] = useState(false);
   const [alt, setAlt] = useState(false);
   const [ctrl, setCtrl] = useState(false);
@@ -87,11 +87,18 @@ export function TouchBar({ selectedAnn, isEditing, isCropping, onEditText, marqu
         </button>
       )}
       {hasSelection && selectedAnn && (
-        <button
-          type="button" className="ze-touch-btn" title="Duplicate" aria-label="Duplicate" onMouseDown={keep}
-          onClick={() => { pressKey("c", { ctrlKey: true }); pressKey("v", { ctrlKey: true }); }}
-        >
+        <button type="button" className="ze-touch-btn" title="Copy" aria-label="Copy" onMouseDown={keep} onClick={onCopy}>
           <Icon><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></Icon>
+        </button>
+      )}
+      {!isEditing && (
+        <button type="button" className="ze-touch-btn" title="Paste: what you copied last, a picture, text or the items copied here" aria-label="Paste" onMouseDown={keep} onClick={onPaste}>
+          <Icon><rect x="5" y="5" width="14" height="16" rx="2" /><path d="M9 5V3h6v2M9 12h6M9 16h4" /></Icon>
+        </button>
+      )}
+      {hasSelection && selectedAnn && (
+        <button type="button" className="ze-touch-btn" title="Duplicate (a copy right next to it)" aria-label="Duplicate" onMouseDown={keep} onClick={onDuplicate}>
+          <Icon><rect x="4" y="4" width="12" height="12" rx="2" /><path d="M16 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-2M10 10v4M8 12h4" /></Icon>
         </button>
       )}
       {hasSelection && (
