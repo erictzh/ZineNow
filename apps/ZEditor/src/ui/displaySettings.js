@@ -31,6 +31,16 @@ export function installZeditorDisplaySettings() {
       { title: "Pages panel", checks: [
         { key: "staticThumbs", label: "Live page thumbnails", showMeans: true, htmlClass: "ze-static-thumbs", hint: "The page thumbnails show your items and filters as you edit. Untick if the app feels slow: they go back to the plain pages." },
       ] },
+      { title: "Right-click menu", checks: [
+        { key: "nativeMenu", label: "ZEditor right-click menu", showMeans: true, htmlClass: "ze-native-menu", hint: "Ticked (default): right-click, or long-press with a finger, opens ZEditor's menu. Untick to get the browser's own menu back (Inspect and so on), for debugging." },
+      ], choices: [
+        { label: "Look with a mouse", hint: "List: icon, name and shortcut on each row. Big buttons: Copy, Paste, Duplicate and Delete as large buttons.",
+          initial: 0, flags: [{ key: "menuMouseButtons", htmlClass: "ze-menu-mouse-buttons" }],
+          options: [{ label: "List", values: {} }, { label: "Big buttons", values: { menuMouseButtons: true } }] },
+        { label: "Look with a finger or pen", hint: "The look used while a finger or pen is the last thing used (long-press).",
+          initial: 1, flags: [{ key: "menuTouchList", htmlClass: "ze-menu-touch-list" }],
+          options: [{ label: "List", values: { menuTouchList: true } }, { label: "Big buttons", values: {} }] },
+      ] },
       { title: "Experimental", checks: [
         { key: "aiFeatures", label: "Experimental Features (AI & other development)", hint: "Off (default): the AI features are hidden. On: AI Background Removal (Image panel) and the AI fill style (Marquee panel) appear, and Ai Tools (Local) and RGB to CMYK appear on the ZineNow home page. They need downloaded models.",
           confirm: { title: "Enable experimental features?", text: "These features are still under development and testing. Some need you to download local AI models and use your device's processing power. You can find the AI ones in the Image panel and the Marquee panel.", ok: "Enable", cancel: "Cancel" } },

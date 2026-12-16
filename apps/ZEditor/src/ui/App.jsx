@@ -56,6 +56,7 @@ import { PanelResizer } from "./PanelResizer.jsx";
 import { Sidebar } from "./sidebar/Sidebar.jsx";
 import { ToolBar } from "./toolbar/ToolBar.jsx";
 import { TouchBar } from "./TouchBar.jsx";
+import { useZeditorContextMenu } from "./contextMenu/useZeditorContextMenu.jsx";
 import { useDataMerge } from "../state/useDataMerge.js";
 import { PanelDock } from "./panels/PanelDock.jsx";
 import { DataPanel } from "./panels/DataPanel.jsx";
@@ -129,6 +130,8 @@ export function App() {
   const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.driveMode || share.offer || exporter.textWarning);
   const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
 
+  const contextMenu = useZeditorContextMenu({ doc, selection, edits, pageOps, clipboard, exporter, modalOpen, zoomValue: () => zoom.zoomPercent / 100 });
+
   const { pages, selectedIdx, selectedPageIndices, selectedPage, pageFilter } = doc;
   const { tool, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId } = selection;
   const t = toolDefaults;
@@ -142,6 +145,7 @@ export function App() {
   return (
     <DocumentColorsContext.Provider value={documentColors}>
     <div className="ze-shell">
+      {contextMenu}
       <Topbar doc={doc} history={uiHistory} view={view} edits={edits} layouts={layouts} pageBleed={pageBleed} pageSize={pageSize} guideSet={guides} project={project} dialogs={dialogs} exporter={exporter} status={status} />
 
       {status.errorMsg && <div className="ze-error-bar">{status.errorMsg}</div>}

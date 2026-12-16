@@ -38,16 +38,24 @@ export function useKeyboardShortcuts(app) {
   }
   // Pastes the editor's own items. On the page they were copied from they step 20 px further each time (so copies never hide each other); on another
   // page the first paste lands in the same spot. A stroke's whole point list shifts together. Copied groups stay groups (new ones).
-  function pasteItems() {
+  // `at` ({ x, y } in page px): put the top-left corner of what was copied there (the context menu's "Paste here") instead of stepping.
+  function pasteItems(at) {
     const { doc, selection, edits } = appRef.current;
     if (!clipboardRef.current || doc.selectedIdx === null) return false;
     const clip0 = clipboardRef.current;
     const done = clip0.pastes[doc.selectedIdx] || 0;
-    clip0.pastes[doc.selectedIdx] = done + 1;
-    const shift = doc.selectedIdx === clip0.fromPage ? 20 * (done + 1) : 20 * done;
+    let dx, dy;
+    if (at) {
+      const corners = clip0.items.map((c) => (c.points && c.points.length ? { x: Math.min(...c.points.map((p) => p[0])), y: Math.min(...c.points.map((p) => p[1])) } : { x: c.x || 0, y: c.y || 0 }));
+      dx = at.x - Math.min(...corners.map((c) => c.x));
+      dy = at.y - Math.min(...corners.map((c) => c.y));
+    } else {
+      clip0.pastes[doc.selectedIdx] = done + 1;
+      dx = dy = doc.selectedIdx === clip0.fromPage ? 20 * (done + 1) : 20 * done;
+    }
     const newGroups = new Map();
     const copies = clip0.items.map((clip) => {
-      const copy = { ...translatedAnnotation(clip, shift, shift), id: doc.nextAnnIdRef.current++ };
+      const copy = { ...translatedAnnotation(clip, dx, dy), id: doc.nextAnnIdRef.current++ };
       if (clip.groupId) {
         if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + doc.nextAnnIdRef.current++);
         copy.groupId = newGroups.get(clip.groupId);
@@ -60,30 +68,32 @@ export function useKeyboardShortcuts(app) {
     return true;
   }
   // Plain text from elsewhere becomes a new text box.
-  function addTextBox(text) {
+  function addTextBox(text, at) {
     const { doc, selection, edits } = appRef.current;
     if (doc.selectedIdx === null) return;
     const id = doc.nextAnnIdRef.current;
-    edits.handleAddText(60, 60, 320, 0);
+    edits.handleAddText(at ? at.x : 60, at ? at.y : 60, 320, 0);
     edits.handleUpdateAnnotation(id, { text: text.slice(0, 5000) });
     selection.setEditingAnnId(null);
     selection.setTool("select");
   }
   // What a paste brings, decided by what is on the REAL clipboard: a picture, else the editor's own items (its marker), else plain text.
-  function routePaste({ file, text }) {
+  function routePaste({ file, text, at }) {
     const { doc, edits, status } = appRef.current;
     if (doc.selectedIdx === null) return;
     if (file) { edits.addImageAnnotationFromFile(file, doc.selectedIdx); return; }
     if (isItemsMarker(text)) {
-      if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems();
+      if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems(at);
       else if (status) status.setNotice("Those items were copied in another window or tab, so they can't be pasted here. Copy them again in this one.");
       return;
     }
-    if (text && text.trim()) addTextBox(text);
+    if (text && text.trim()) addTextBox(text, at);
   }
   // The Paste button for touch screens: reads the clipboard itself (the browser may ask once to allow it).
-  async function pasteFromButton() {
+  async function pasteFromButton(at) {
     const { status } = appRef.current;
+    if (at && at.nativeEvent) at = null; // called as a button's click handler: no spot
+    const place = at && Number.isFinite(at.x) ? at : undefined;
     try {
       if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("no clipboard access");
       let file = null, text = "";
@@ -92,9 +102,9 @@ export function useKeyboardShortcuts(app) {
         if (imageType && !file) file = new File([await item.getType(imageType)], "pasted." + imageType.split("/")[1].replace("jpeg", "jpg"), { type: imageType });
         if (!text && item.types.includes("text/plain")) text = await (await item.getType("text/plain")).text();
       }
-      routePaste({ file, text });
+      routePaste({ file, text, at: place });
     } catch {
-      if (pasteItems()) { if (status) status.setNotice("Couldn't read the clipboard, so this pasted the last items copied here. Allow clipboard access when asked to paste pictures."); }
+      if (pasteItems(place)) { if (status) status.setNotice("Couldn't read the clipboard, so this pasted the last items copied here. Allow clipboard access when asked to paste pictures."); }
       else if (status) status.setNotice("Couldn't read the clipboard. Allow it when asked, or press Ctrl+V with a keyboard.");
     }
   }
@@ -225,5 +235,10 @@ export function useKeyboardShortcuts(app) {
       window.removeEventListener("paste", handlePaste);
     };
   }, []);
-  return { copy: () => { if (!document.execCommand("copy")) copyItems(); }, paste: pasteFromButton, duplicate: duplicateSelection };
+  return {
+    copy: () => { if (!document.execCommand("copy")) copyItems(); },
+    paste: pasteFromButton, // (at?) at = { x, y } in page px: the top-left of what is pasted goes there
+    duplicate: duplicateSelection,
+    hasCopied: () => Boolean(clipboardRef.current), // items were copied inside the editor (the real clipboard may hold something newer)
+  };
 }
