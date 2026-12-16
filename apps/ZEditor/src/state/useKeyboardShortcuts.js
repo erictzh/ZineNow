@@ -33,17 +33,21 @@ export function useKeyboardShortcuts(app) {
     const groups = new Set(views.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId));
     const chosen = views.filter((a) => ids.includes(a.id) || (a.groupId && groups.has(a.groupId))).map((a) => (a.type === "text" ? standaloneCopy(a) : a));
     if (!chosen.length) return 0;
-    clipboardRef.current = { token: newToken(), items: JSON.parse(JSON.stringify(chosen)) };
+    clipboardRef.current = { token: newToken(), items: JSON.parse(JSON.stringify(chosen)), fromPage: doc.selectedIdx, pastes: {} };
     return chosen.length;
   }
-  // Pastes the editor's own items, offset from the originals so it's visibly a second copy, not sitting invisibly on top of the first — a stroke's
-  // whole point list has to shift together. Copied groups stay groups (new ones).
+  // Pastes the editor's own items. On the page they were copied from they step 20 px further each time (so copies never hide each other); on another
+  // page the first paste lands in the same spot. A stroke's whole point list shifts together. Copied groups stay groups (new ones).
   function pasteItems() {
     const { doc, selection, edits } = appRef.current;
     if (!clipboardRef.current || doc.selectedIdx === null) return false;
+    const clip0 = clipboardRef.current;
+    const done = clip0.pastes[doc.selectedIdx] || 0;
+    clip0.pastes[doc.selectedIdx] = done + 1;
+    const shift = doc.selectedIdx === clip0.fromPage ? 20 * (done + 1) : 20 * done;
     const newGroups = new Map();
-    const copies = clipboardRef.current.items.map((clip) => {
-      const copy = { ...translatedAnnotation(clip, 20, 20), id: doc.nextAnnIdRef.current++ };
+    const copies = clip0.items.map((clip) => {
+      const copy = { ...translatedAnnotation(clip, shift, shift), id: doc.nextAnnIdRef.current++ };
       if (clip.groupId) {
         if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + doc.nextAnnIdRef.current++);
         copy.groupId = newGroups.get(clip.groupId);
