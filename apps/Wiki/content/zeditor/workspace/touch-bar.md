@@ -5,7 +5,7 @@ A finger cannot hold Shift or press Delete. The **touch bar** is a small floatin
 ## How to use
 
 - **Shift**, **Ctrl** and **Alt** are toggles: tap once to switch on (it stays on), tap again to switch off. While on, every press counts as if the key were held: add to the selection, keep proportions, snap turns to 15°, draw at 45° (Shift); move without snapping to guides, pick one item out of a group (Alt); in the page strip and the Layers panel, add or take out one page or layer at a time (Ctrl), while Shift selects a range.
-- With an item selected, more buttons appear: **Edit text** (text boxes), **Crop** (images, not rotated), **Clipping mask**, **Duplicate** and **Delete**.
+- With an item selected, more buttons appear: **Edit text** (text boxes), **Crop** (images, not rotated), **Clipping mask**, **Copy**, **Duplicate** and **Delete**. **Paste** shows whenever a page is open and you are not typing: it brings what you copied last (a picture, text, or the items copied here). The browser may ask once to let the page read the clipboard.
 - While you are drawing a Marquee polygon: **Close** and **Undo point**.
 - **One finger** edits; **two fingers** scroll and pinch-zoom the page.
 - A **double tap** acts as a double-click (it starts editing a text box).
@@ -15,7 +15,7 @@ A finger cannot hold Shift or press Delete. The **touch bar** is a small floatin
 
 ### The bar sends real key presses
 
-Rather than duplicate each action, every button dispatches the **same keyboard event** the key would. Delete is `pressKey("Delete")`, Duplicate is Ctrl+C then Ctrl+V, Clipping mask is Ctrl+Alt+G. The single keyboard handler ([Keyboard shortcuts](zeditor/workspace/keyboard-shortcuts)) then does the work, so each button does exactly what its key does and the two can never drift apart.
+Rather than duplicate each action, every button dispatches the **same keyboard event** the key would. Delete is `pressKey("Delete")`, Duplicate copies and pastes the editor's own items directly (it never touches the real clipboard), Copy and Paste use the browser's copy command and the clipboard, Clipping mask is Ctrl+Alt+G. The single keyboard handler ([Keyboard shortcuts](zeditor/workspace/keyboard-shortcuts)) then does the work, so each button does exactly what its key does and the two can never drift apart.
 
 ### Sticky modifiers
 

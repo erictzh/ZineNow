@@ -27,7 +27,7 @@ export const KEYBOARD_SHORTCUTS = [
       ["Ctrl + Z", "Undo"],
       ["Ctrl + Shift + Z, or Ctrl + Y", "Redo"],
       ["Ctrl + C", "Copy the selected items (a whole group, if one is selected)"],
-      ["Ctrl + V", "Paste the copied items (groups stay groups), or an image from the clipboard"],
+      ["Ctrl + V", "Paste whatever you copied last: items copied here (groups stay groups), a picture, or plain text (becomes a text box)"],
       ["Ctrl + S", "Save the project (asks where, the first time)"],
       ["Ctrl + Shift + S", "Save the project to a new file"],
       ["Delete", "Delete the selected item, or the selected page(s) if no item is selected"],

@@ -7,13 +7,94 @@ import { resolvePageText } from "../render/pageText.js";
 
 const { useRef, useEffect } = React;
 
+// The marker the editor puts on the real clipboard when items are copied: readable text, plus a token that matches the editor's own slot.
+const MARKER = "ZEditor items";
+const newToken = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const isItemsMarker = (text) => typeof text === "string" && text.startsWith(MARKER);
+const markerText = (count, token) => MARKER + " (" + count + (count === 1 ? " item" : " items") + ") #" + token;
+
 // `app` is the editor's current state and handlers. It's read through a
 // ref, so the listeners are attached once yet always act on this render's
 // values — no stale state (e.g. Ctrl+S saving old settings).
 export function useKeyboardShortcuts(app) {
   const appRef = useRef(app);
   appRef.current = app;
-  const clipboardRef = useRef(null); // last copied annotation (Ctrl+C/Ctrl+V) — a plain ref, not state, since copying shouldn't trigger a re-render
+  // The items last copied inside the editor: { token, items }. A plain ref, not state, since copying shouldn't trigger a re-render. The real clipboard
+  // holds a short text marker carrying the same token, so a paste can tell "my own items" from "something copied elsewhere since".
+  const clipboardRef = useRef(null);
+
+  // Copies the selected items (and the rest of any group one of them belongs to) into the editor's own slot. Returns how many.
+  function copyItems() {
+    const { doc, selection } = appRef.current;
+    if (doc.selectedIdx === null || selection.selectedAnnId === null) return 0;
+    // A frame of a threaded story copies as a box of its own: its look and the words it shows.
+    const views = resolvePageText(doc.pages[doc.selectedIdx].annotations || []);
+    const ids = selection.selectedAnnotationIds();
+    const groups = new Set(views.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId));
+    const chosen = views.filter((a) => ids.includes(a.id) || (a.groupId && groups.has(a.groupId))).map((a) => (a.type === "text" ? standaloneCopy(a) : a));
+    if (!chosen.length) return 0;
+    clipboardRef.current = { token: newToken(), items: JSON.parse(JSON.stringify(chosen)) };
+    return chosen.length;
+  }
+  // Pastes the editor's own items, offset from the originals so it's visibly a second copy, not sitting invisibly on top of the first — a stroke's
+  // whole point list has to shift together. Copied groups stay groups (new ones).
+  function pasteItems() {
+    const { doc, selection, edits } = appRef.current;
+    if (!clipboardRef.current || doc.selectedIdx === null) return false;
+    const newGroups = new Map();
+    const copies = clipboardRef.current.items.map((clip) => {
+      const copy = { ...translatedAnnotation(clip, 20, 20), id: doc.nextAnnIdRef.current++ };
+      if (clip.groupId) {
+        if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + doc.nextAnnIdRef.current++);
+        copy.groupId = newGroups.get(clip.groupId);
+      } else copy.groupId = undefined;
+      return copy;
+    });
+    edits.updateAnnotationsFor(doc.selectedIdx, (anns) => [...anns, ...copies]);
+    selection.setSelectedAnnId(copies[0].id);
+    selection.setSelectedAnnIds(copies.slice(1).map((c) => c.id));
+    return true;
+  }
+  // Plain text from elsewhere becomes a new text box.
+  function addTextBox(text) {
+    const { doc, selection, edits } = appRef.current;
+    if (doc.selectedIdx === null) return;
+    const id = doc.nextAnnIdRef.current;
+    edits.handleAddText(60, 60, 320, 0);
+    edits.handleUpdateAnnotation(id, { text: text.slice(0, 5000) });
+    selection.setEditingAnnId(null);
+    selection.setTool("select");
+  }
+  // What a paste brings, decided by what is on the REAL clipboard: a picture, else the editor's own items (its marker), else plain text.
+  function routePaste({ file, text }) {
+    const { doc, edits, status } = appRef.current;
+    if (doc.selectedIdx === null) return;
+    if (file) { edits.addImageAnnotationFromFile(file, doc.selectedIdx); return; }
+    if (isItemsMarker(text)) {
+      if (clipboardRef.current && text.includes("#" + clipboardRef.current.token)) pasteItems();
+      else if (status) status.setNotice("Those items were copied in another window or tab, so they can't be pasted here. Copy them again in this one.");
+      return;
+    }
+    if (text && text.trim()) addTextBox(text);
+  }
+  // The Paste button for touch screens: reads the clipboard itself (the browser may ask once to allow it).
+  async function pasteFromButton() {
+    const { status } = appRef.current;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.read) throw new Error("no clipboard access");
+      let file = null, text = "";
+      for (const item of await navigator.clipboard.read()) {
+        const imageType = item.types.find((t) => t.startsWith("image/"));
+        if (imageType && !file) file = new File([await item.getType(imageType)], "pasted." + imageType.split("/")[1].replace("jpeg", "jpg"), { type: imageType });
+        if (!text && item.types.includes("text/plain")) text = await (await item.getType("text/plain")).text();
+      }
+      routePaste({ file, text });
+    } catch {
+      if (pasteItems()) { if (status) status.setNotice("Couldn't read the clipboard, so this pasted the last items copied here. Allow clipboard access when asked to paste pictures."); }
+      else if (status) status.setNotice("Couldn't read the clipboard. Allow it when asked, or press Ctrl+V with a keyboard.");
+    }
+  }
+  function duplicateSelection() { if (copyItems()) pasteItems(); } // does not touch the real clipboard
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -55,38 +136,7 @@ export function useKeyboardShortcuts(app) {
           return;
         }
         if (key === "g") { e.preventDefault(); if (e.shiftKey) edits.handleUngroupSelection(); else edits.handleGroupSelection(); return; }
-        if (key === "c") {
-          if (selectedIdx !== null && selectedAnnId !== null) {
-            // Every selected item, and the rest of any group one of them belongs to. A frame of a threaded story copies as a box of its own:
-            // its look and the words it shows.
-            const views = resolvePageText(pages[selectedIdx].annotations || []);
-            const ids = selection.selectedAnnotationIds();
-            const groups = new Set(views.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId));
-            const chosen = views.filter((a) => ids.includes(a.id) || (a.groupId && groups.has(a.groupId))).map((a) => (a.type === "text" ? standaloneCopy(a) : a));
-            if (chosen.length) { e.preventDefault(); clipboardRef.current = JSON.parse(JSON.stringify(chosen)); }
-          }
-          return;
-        }
-        if (key === "v") {
-          if (clipboardRef.current && selectedIdx !== null) {
-            e.preventDefault();
-            // Offset the paste from the original so it's visibly a second copy, not sitting invisibly on top of the first — a stroke's whole
-            // point list has to shift together, not just some single x/y the way text/image annotations work. Copied groups stay groups (new ones).
-            const newGroups = new Map();
-            const copies = clipboardRef.current.map((clip) => {
-              const copy = { ...translatedAnnotation(clip, 20, 20), id: nextAnnIdRef.current++ };
-              if (clip.groupId) {
-                if (!newGroups.has(clip.groupId)) newGroups.set(clip.groupId, "g" + nextAnnIdRef.current++);
-                copy.groupId = newGroups.get(clip.groupId);
-              } else copy.groupId = undefined;
-              return copy;
-            });
-            edits.updateAnnotationsFor(selectedIdx, (anns) => [...anns, ...copies]);
-            setSelectedAnnId(copies[0].id);
-            selection.setSelectedAnnIds(copies.slice(1).map((c) => c.id));
-          }
-          return;
-        }
+        // Ctrl+C and Ctrl+V are not handled here: the browser's own copy and paste events (below) do them, so the real clipboard decides what a paste brings.
         return; // any other Ctrl/Cmd combo — leave the browser's own default alone
       }
 
@@ -137,30 +187,39 @@ export function useKeyboardShortcuts(app) {
       if (key === "arrowdown") { e.preventDefault(); setSelectedPageIndices([]); setSelectedIdx((cur) => (cur === null ? cur : Math.min(pages.length - 1, cur + 1))); return; }
     }
 
-    // Ctrl+V with an image on the system clipboard (a screenshot, or an
-    // image copied from another app/page) drops it onto the current page
-    // as a new image annotation — separate from the keydown handler's
-    // Ctrl+V, which only replays an annotation this app itself copied.
-    // Native `paste` is the only event that actually exposes clipboard
-    // file contents, hence its own listener.
-    function handlePaste(e) {
-      const { doc, edits, modalOpen } = appRef.current;
-      const tag = (e.target && e.target.tagName) || "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
-      if (modalOpen || doc.selectedIdx === null) return;
-      const items = e.clipboardData && e.clipboardData.items;
-      if (!items) return;
-      const imageItem = Array.from(items).find((item) => item.type && item.type.startsWith("image/"));
-      if (!imageItem) return;
+    // Copy and paste use the browser's own events, so the real clipboard is the single source: whatever was copied last (items in the editor, a
+    // screenshot, a picture from a web page, some text) is what a paste brings. Copying items writes a short marker text onto the clipboard.
+    const inField = (e) => { const t = e.target, tag = (t && t.tagName) || ""; return tag === "INPUT" || tag === "TEXTAREA" || Boolean(t && t.isContentEditable); };
+    function handleCopy(e) {
+      const { modalOpen } = appRef.current;
+      if (inField(e) || modalOpen) return;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && String(sel).length) return; // text selected in a panel: the browser copies that
+      const n = copyItems();
+      if (!n) return;
       e.preventDefault();
-      edits.addImageAnnotationFromFile(imageItem.getAsFile(), doc.selectedIdx);
+      e.clipboardData.setData("text/plain", markerText(n, clipboardRef.current.token));
+    }
+    function handlePaste(e) {
+      const { doc, modalOpen } = appRef.current;
+      if (inField(e) || modalOpen || doc.selectedIdx === null) return;
+      const cd = e.clipboardData;
+      if (!cd) return;
+      const imageItem = Array.from(cd.items || []).find((item) => item.type && item.type.startsWith("image/"));
+      const text = cd.getData("text/plain");
+      if (!imageItem && !(text && text.trim())) return;
+      e.preventDefault();
+      routePaste({ file: imageItem ? imageItem.getAsFile() : null, text });
     }
 
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("copy", handleCopy);
     window.addEventListener("paste", handlePaste);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("copy", handleCopy);
       window.removeEventListener("paste", handlePaste);
     };
   }, []);
+  return { copy: () => { if (!document.execCommand("copy")) copyItems(); }, paste: pasteFromButton, duplicate: duplicateSelection };
 }
