@@ -40,6 +40,15 @@
 .zn-spd-card-key { color: var(--ui-fg-muted, #9a9ca6); font-size: 11.5px; }
 .zn-spd-pill { margin-left: 8px; padding: 1px 7px; border: 1px solid #4a3f38; border-radius: 999px; font-size: 10px; font-weight: 400; color: #b3a9a1; }
 
+/* Tabs inside a section */
+.zn-spd-tabs { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--ui-border, #3f3634); }
+.zn-spd-subtab {
+  display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: var(--ui-fg-muted, #9a9ca6); font: inherit; cursor: pointer;
+}
+.zn-spd-subtab:hover { color: var(--ui-fg, #e9e9ee); }
+.zn-spd-subtab.is-active { color: #ff9a70; border-bottom-color: #c2410c; }
+
 @media (max-width: 720px) {
   .zn-spd { flex-direction: column; height: calc(100vh - 32px); }
   .zn-spd-nav { flex: 0 0 auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 8px; border-right: 0; border-bottom: 1px solid var(--ui-border, #3f3634); }

@@ -4,8 +4,8 @@
 
 ## How to use
 
-- **Open:** *This device* (a project file from your files) or *Google Drive* (optional; nothing is sent to Google until you use it). Under them, the last few **recent copies in this browser**, each with an Open button.
-- **Save:** Save (Ctrl+S, shows the file it saves over), Save As… (Ctrl+Shift+S), and Save to Google Drive… (optional).
+- **Open:** two tabs. **This device**: open a project file, with the last few **recent copies in this browser** under it. **Google Drive** (optional; nothing is sent to Google until you press a button): sign in once, then your ZineNow folder's files are listed right there to pick from.
+- **Save:** the same two tabs. **This device**: Save (Ctrl+S, shows the file it saves over) and Save As… (Ctrl+Shift+S). **Google Drive**: a file name and Save, with Overwrite or Save as a copy if the file changed on Drive.
 - **New project:** start again; erases unsaved work after two confirmations.
 - **Data template:** save a shareable file of your designs and merge settings, without the spreadsheet or photos.
 - **Fonts:** the **Embed system fonts** switch, and *Fonts in this project…* to choose which fonts to embed.

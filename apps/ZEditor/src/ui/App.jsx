@@ -38,7 +38,6 @@ import { Rulers } from "./canvas/Rulers.jsx";
 import { LiveFilterDefs } from "./canvas/LiveFilterDefs.jsx";
 import { ShareDialog } from "./dialogs/ShareDialog.jsx";
 import { useShare } from "../state/useShare.js";
-import { DriveDialog } from "./dialogs/DriveDialog.jsx";
 import { DownloadedFilesDialog } from "./dialogs/DownloadedFilesDialog.jsx";
 import { PdfTextWarningDialog } from "./dialogs/PdfTextWarningDialog.jsx";
 import { ConfirmDialog } from "./dialogs/ConfirmDialog.jsx";
@@ -128,7 +127,7 @@ export function App() {
     },
     onOther: () => dropCtx.current.status.setErrorMsg("That isn't a picture. Drop a .png, .jpg, .gif, .webp or .svg file."),
   }), []);
-  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.projectSection || dialogs.driveMode || share.offer || exporter.textWarning);
+  const modalOpen = Boolean(files.pendingInsertFile || dialogs.confirmAction || dialogs.shortcutsOpen || dialogs.layoutOpen || dialogs.newDocOpen || dialogs.embedFontsOpen || project.templatePrompt || project.backupsOpen || dialogs.downloadsOpen || dialogs.projectSection || share.offer || exporter.textWarning);
   const clipboard = useKeyboardShortcuts({ doc, history: uiHistory, selection, edits, pageOps, project, marquee, modalOpen, zoom, status });
 
   const contextMenu = useZeditorContextMenu({ doc, selection, edits, pageOps, clipboard, exporter, modalOpen, zoomValue: () => zoom.zoomPercent / 100 });
@@ -390,11 +389,10 @@ export function App() {
       />
       <ShortcutsDialog open={dialogs.shortcutsOpen} onClose={() => dialogs.setShortcutsOpen(false)} />
       <DataTemplateDialog prompt={project.templatePrompt} onChoose={project.chooseTemplate} />
-      <ProjectPanel open={Boolean(dialogs.projectSection)} section={dialogs.projectSection} setSection={dialogs.setProjectSection} onClose={dialogs.closeProjectPanel} project={project} dialogs={dialogs} view={view} pageCount={doc.pages.length} loading={status.loading} />
+      <ProjectPanel open={Boolean(dialogs.projectSection)} section={dialogs.projectSection} setSection={dialogs.setProjectSection} onClose={dialogs.closeProjectPanel} project={project} dialogs={dialogs} view={view} pageCount={doc.pages.length} loading={status.loading} title={project.docTitle} />
       <RestoreBackupDialog open={project.backupsOpen} backups={project.backups} hasWork={doc.pages.length > 0} onRestore={project.restoreBackup} onDeleteAll={project.deleteBackups} onClose={project.closeBackups} />
       <EmbedFontsDialog open={dialogs.embedFontsOpen} startConfirm={dialogs.embedFontsAskFirst} onClose={() => dialogs.closeEmbedFonts()} pages={doc.pages} view={view} />
       <ShareDialog share={share} />
-      <DriveDialog mode={dialogs.driveMode} onClose={dialogs.closeDrive} project={project} title={project.docTitle} />
       <DownloadedFilesDialog open={dialogs.downloadsOpen} onClose={dialogs.closeDownloads} />
       <PdfTextWarningDialog warning={exporter.textWarning} onCancel={exporter.closeTextWarning} />
       <ConfirmDialog
