@@ -5,13 +5,13 @@ import { ANGLE_CONTROL, angleOf } from "../../../model/controls.js";
 import { DEFAULT_DUOTONE_DARK, DEFAULT_DUOTONE_LIGHT, FILTER_CONTROLS, IMAGE_FILTER_OPTIONS } from "../../../model/pageFilters.js";
 import { PHOTO_ADJUST_CONTROLS, PHOTO_ADJUST_SECTIONS, isAdjusted } from "../../../model/photoAdjust.js";
 import { DEFAULT_TRACE_PRESET, TRACE_PRESETS } from "../../../model/trace/traceSettings.js";
-import { cropResetPatch } from "../../../render/bake.js";
 import { ControlList } from "../../controls/ControlList.jsx";
 import { SelectInput } from "../../controls/inputs.jsx";
 import { PanelSection, resetPatch } from "../../controls/PanelSection.jsx";
 import { EffectControls } from "../EffectControls.jsx";
 import { TextWrapSection } from "../TextWrapSection.jsx";
 import { FormatPanelShell, SizeReadout } from "./FormatPanelShell.jsx";
+import { CropSection } from "./CropSection.jsx";
 import { QrSection } from "./QrSection.jsx";
 import { QrStyleSection } from "./QrStyleSection.jsx";
 import { RemoveBackgroundSection } from "./RemoveBackgroundSection.jsx";
@@ -25,8 +25,6 @@ export function ImageFormat({ ann, onUpdate, croppingAnnId, onToggleCrop, onFlat
   const aiOn = useAiFeatures(); // the gear's "Experimental AI features"
   const patch = (p) => onUpdate(ann.id, p);
   const isCroppingThis = croppingAnnId === ann.id;
-  const hasCrop = ann.cropW != null && (ann.cropX || ann.cropY || ann.cropW !== ann.naturalWidth || ann.cropH !== ann.naturalHeight);
-  const cropReset = cropResetPatch(ann);
   const filterType = (ann.filter && ann.filter.type) || "match";
   const filterOption = IMAGE_FILTER_OPTIONS.find((o) => o.key === filterType);
   const adjustedCount = PHOTO_ADJUST_CONTROLS.filter((c) => isAdjusted(ann, c)).length;
@@ -35,23 +33,7 @@ export function ImageFormat({ ann, onUpdate, croppingAnnId, onToggleCrop, onFlat
     <FormatPanelShell title={ann.qrText !== undefined ? "Format — QR code" : "Format — Image"}>
       {ann.qrText !== undefined && <QrSection ann={ann} patch={patch} />}
       {ann.qrText !== undefined && <QrStyleSection ann={ann} patch={patch} />}
-      <PanelSection
-        id="image.crop"
-        title="Crop"
-        checked={isCroppingThis || Boolean(hasCrop)}
-        disabled={Boolean(angleOf(ann)) && !isCroppingThis && !hasCrop}
-        hint="While cropping: drag inside the window to reposition the photo, drag a handle to resize the crop (hold Shift to keep its proportions). Set the rotation to 0° to crop."
-        onToggle={(on) => {
-          if (on) { if (!isCroppingThis) onToggleCrop(ann.id); return; }
-          if (isCroppingThis) onToggleCrop(ann.id);
-          patch(cropReset);
-        }}
-        onReset={hasCrop ? () => patch(cropReset) : undefined}
-      >
-        <button type="button" className={"ze-format-toggle ze-format-toggle-wide" + (isCroppingThis ? " active" : "")} onClick={() => onToggleCrop(ann.id)}>
-          {isCroppingThis ? "Done Cropping" : "Edit Crop"}
-        </button>
-      </PanelSection>
+      <CropSection ann={ann} patch={patch} cropping={isCroppingThis} onToggleCrop={onToggleCrop} />
       <PanelSection id="image.basic" title="Basic" defaultOpen hint="Drag the image to move it. Drag a handle to resize; hold Shift to stretch it freely. Opacity and blend are in the Layers panel." onReset={() => patch(resetPatch([ANGLE_CONTROL]))}>
         <SizeReadout ann={ann} />
         <ControlList controls={[ANGLE_CONTROL]} source={ann} onPatch={patch} />

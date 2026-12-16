@@ -5,7 +5,7 @@
 ## How to use
 
 - **Triple-click** an image (three quick presses in the same spot, which also works with a finger) to start cropping; for an image inside a group it picks just that image first. A turned image can't be cropped. **Enter** (or **C** again) applies the crop and leaves crop mode.
-- Select an image and press **C**, or use **Edit Crop** in the Format panel's *Crop* section (also the crop button on the touch bar). Switch it off with **Done Cropping**.
+- Select an image and press **C**, or use **Crop picture** in the Format panel's *Crop* section (also the crop button on the touch bar). A small preview shows which part of the picture is kept. Press **Done** to keep the crop, or **Cancel** to put the picture back as it was before you started. When a picture is cropped the buttons become **Edit crop** and **Reset** (Reset can be undone). A rotated picture must be set to 0° first.
 - Drag the **eight handles** of the crop window. **Shift** keeps the window's proportions.
 - The crop cannot be used while the image is rotated (rotate after cropping). The window never leaves the picture and is at least 20 source pixels in size.
 - **Reset** (in the section) removes the crop: the picture grows back to its full size around the window, which stays where it is.

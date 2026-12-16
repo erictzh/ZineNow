@@ -569,3 +569,15 @@
     cursor: crosshair;
     z-index: 12;
 }
+
+/* Crop section of the image Format panel (ui/panels/format/CropSection.jsx) */
+.ze-crop-card { display: flex; flex-direction: column; gap: 10px; }
+.ze-crop-mid { display: flex; align-items: center; gap: 12px; }
+.ze-crop-thumb { position: relative; width: 96px; max-height: 96px; flex: none; border-radius: 6px; overflow: hidden; background: #3a3532; }
+.ze-crop-thumb img { width: 100%; height: 100%; object-fit: fill; display: block; }
+.ze-crop-thumb i { position: absolute; z-index: 1; border: 2px solid #ff9a70; box-sizing: border-box; box-shadow: 0 0 0 999px rgba(0, 0, 0, .5); background: transparent; }
+.ze-crop-info { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; }
+.ze-crop-info small { font-size: 11px; opacity: .7; }
+.ze-crop-btns { display: flex; gap: 8px; }
+.ze-crop-btns .ze-format-toggle { flex: 1; width: auto; }
+.ze-crop-note { font-size: 12px; opacity: .75; }

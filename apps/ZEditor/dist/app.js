@@ -10067,7 +10067,7 @@
     const shadowChroma = chroma(p.shadowTint), highlightChroma = chroma(p.highlightTint);
     const vignette = p.vignette / 100;
     const vStart = 1 - p.vignetteSize / 100 * 0.9;
-    const round = p.vignetteRound / 100;
+    const round2 = p.vignetteRound / 100;
     const grain = p.grain / 100 * 60;
     const cx = w / 2, cy = h / 2, halfDiag = Math.hypot(w, h) / 2;
     for (let y = 0; y < h; y++) {
@@ -10099,7 +10099,7 @@
           const dx = (x + 0.5 - cx) / cx, dy = (y + 0.5 - cy) / cy;
           const oval = Math.hypot(dx, dy) / Math.SQRT2;
           const circle = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / halfDiag;
-          const d = oval + (circle - oval) * round;
+          const d = oval + (circle - oval) * round2;
           const k = 1 - vignette * smoothstep(vStart, 1, d);
           r *= k;
           g *= k;
@@ -23045,6 +23045,47 @@ ${parts2.join("\n")}</g>`);
     );
   }
 
+  // apps/ZEditor/src/ui/panels/format/CropSection.jsx
+  var { useRef: useRef24 } = React;
+  var KEYS = ["x", "y", "width", "height", "cropX", "cropY", "cropW", "cropH"];
+  var round = (n) => Math.round(n);
+  function cropBox(ann) {
+    const nw = ann.naturalWidth || ann.width, nh = ann.naturalHeight || ann.height;
+    if (ann.cropW == null) return { x: 0, y: 0, w: nw, h: nh, nw, nh, cropped: false };
+    const x = ann.cropX || 0, y = ann.cropY || 0, w = ann.cropW, h = ann.cropH || nh;
+    return { x, y, w, h, nw, nh, cropped: Boolean(x || y || w !== nw || h !== nh) };
+  }
+  function CropSection({ ann, patch, cropping, onToggleCrop }) {
+    const before = useRef24(null);
+    const box = cropBox(ann);
+    const rotated = Boolean(angleOf(ann));
+    const blocked = rotated && !cropping && !box.cropped;
+    const start = () => {
+      before.current = Object.fromEntries(KEYS.map((k) => [k, ann[k]]));
+      onToggleCrop(ann.id);
+    };
+    const done = () => onToggleCrop(ann.id);
+    const cancel = () => {
+      if (before.current) patch(before.current);
+      onToggleCrop(ann.id);
+    };
+    const reset = () => patch(cropResetPatch(ann));
+    const status = cropping ? "Cropping…" : box.cropped ? "Cropped" : "Whole picture";
+    const size = round(box.w) + " × " + round(box.h) + (box.cropped ? " of " + round(box.nw) + " × " + round(box.nh) : "");
+    const frame = box.cropped || cropping ? { left: box.x / box.nw * 100 + "%", top: box.y / box.nh * 100 + "%", width: box.w / box.nw * 100 + "%", height: box.h / box.nh * 100 + "%" } : null;
+    return /* @__PURE__ */ React.createElement(
+      PanelSection,
+      {
+        id: "image.crop",
+        title: "Crop",
+        defaultOpen: true,
+        summary: status,
+        hint: "While cropping: drag inside the window to reposition the photo, drag a handle to resize the crop (hold Shift to keep its proportions). Set the rotation to 0° to crop."
+      },
+      /* @__PURE__ */ React.createElement("div", { className: "ze-crop-card" }, /* @__PURE__ */ React.createElement("div", { className: "ze-crop-mid" }, /* @__PURE__ */ React.createElement("div", { className: "ze-crop-thumb" + (frame ? " is-dim" : ""), style: { aspectRatio: box.nw + " / " + box.nh } }, ann.src && /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: false }), frame && /* @__PURE__ */ React.createElement("i", { style: frame })), /* @__PURE__ */ React.createElement("div", { className: "ze-crop-info" }, /* @__PURE__ */ React.createElement("b", null, status), /* @__PURE__ */ React.createElement("small", null, size))), blocked && /* @__PURE__ */ React.createElement("div", { className: "ze-crop-note" }, "Set the rotation to 0° to crop."), /* @__PURE__ */ React.createElement("div", { className: "ze-crop-btns" }, cropping ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle active", onClick: done }, "Done"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle", onClick: cancel }, "Cancel")) : box.cropped ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle", disabled: rotated, onClick: start }, "Edit crop"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle", onClick: reset }, "Reset")) : /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle active", disabled: blocked, onClick: start }, "Crop picture")))
+    );
+  }
+
   // apps/ZEditor/src/ui/panels/format/QrSection.jsx
   function QrSection({ ann, patch }) {
     const typeKey = ann.qrType || "custom";
@@ -23081,7 +23122,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/format/QrStyleSection.jsx
-  var { useEffect: useEffect29, useRef: useRef24 } = React;
+  var { useEffect: useEffect29, useRef: useRef25 } = React;
   function readLogo(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -23105,7 +23146,7 @@ ${parts2.join("\n")}</g>`);
   function QrStyleSection({ ann, patch }) {
     const style = normalizeStyle(ann.qrStyle);
     const text = ann.qrText || "";
-    const fileRef = useRef24(null);
+    const fileRef = useRef25(null);
     const setStyle = (change) => patch(qrPatch(text, { ...style, ...change }));
     useEffect29(() => {
       if (style.logo && !qrLogoReady(style.logo)) loadQrLogo(style.logo).then(() => patch(qrPatch(text, style)));
@@ -23144,12 +23185,12 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useAiModel.js
-  var { useState: useState34, useEffect: useEffect30, useRef: useRef25, useCallback } = React;
+  var { useState: useState34, useEffect: useEffect30, useRef: useRef26, useCallback } = React;
   function useAiModel(which = "fill", modelKey = "u2netp") {
     const bg = which === "background";
     const [state, setState] = useState34({ phase: "checking", plan: null, doneMb: 0, totalMb: 0, error: null });
-    const abortRef = useRef25(null);
-    const alive = useRef25(true);
+    const abortRef = useRef26(null);
+    const alive = useRef26(true);
     useEffect30(() => () => {
       alive.current = false;
     }, []);
@@ -23292,32 +23333,11 @@ ${parts2.join("\n")}</g>`);
     const aiOn = useAiFeatures();
     const patch = (p) => onUpdate(ann.id, p);
     const isCroppingThis = croppingAnnId === ann.id;
-    const hasCrop = ann.cropW != null && (ann.cropX || ann.cropY || ann.cropW !== ann.naturalWidth || ann.cropH !== ann.naturalHeight);
-    const cropReset = cropResetPatch(ann);
     const filterType = ann.filter && ann.filter.type || "match";
     const filterOption = IMAGE_FILTER_OPTIONS.find((o) => o.key === filterType);
     const adjustedCount = PHOTO_ADJUST_CONTROLS.filter((c) => isAdjusted(ann, c)).length;
     const filtersSummary = [adjustedCount > 0 && adjustedCount + " adjusted", filterType !== "match" && filterOption && filterOption.label].filter(Boolean).join(" · ") || void 0;
-    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: ann.qrText !== void 0 ? "Format — QR code" : "Format — Image" }, ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrSection, { ann, patch }), ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrStyleSection, { ann, patch }), /* @__PURE__ */ React.createElement(
-      PanelSection,
-      {
-        id: "image.crop",
-        title: "Crop",
-        checked: isCroppingThis || Boolean(hasCrop),
-        disabled: Boolean(angleOf(ann)) && !isCroppingThis && !hasCrop,
-        hint: "While cropping: drag inside the window to reposition the photo, drag a handle to resize the crop (hold Shift to keep its proportions). Set the rotation to 0° to crop.",
-        onToggle: (on) => {
-          if (on) {
-            if (!isCroppingThis) onToggleCrop(ann.id);
-            return;
-          }
-          if (isCroppingThis) onToggleCrop(ann.id);
-          patch(cropReset);
-        },
-        onReset: hasCrop ? () => patch(cropReset) : void 0
-      },
-      /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide" + (isCroppingThis ? " active" : ""), onClick: () => onToggleCrop(ann.id) }, isCroppingThis ? "Done Cropping" : "Edit Crop")
-    ), /* @__PURE__ */ React.createElement(PanelSection, { id: "image.basic", title: "Basic", defaultOpen: true, hint: "Drag the image to move it. Drag a handle to resize; hold Shift to stretch it freely. Opacity and blend are in the Layers panel.", onReset: () => patch(resetPatch([ANGLE_CONTROL])) }, /* @__PURE__ */ React.createElement(SizeReadout, { ann }), /* @__PURE__ */ React.createElement(ControlList, { controls: [ANGLE_CONTROL], source: ann, onPatch: patch })), /* @__PURE__ */ React.createElement(TextWrapSection, { ann, patch }), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: ann.qrText !== void 0 ? "Format — QR code" : "Format — Image" }, ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrSection, { ann, patch }), ann.qrText !== void 0 && /* @__PURE__ */ React.createElement(QrStyleSection, { ann, patch }), /* @__PURE__ */ React.createElement(CropSection, { ann, patch, cropping: isCroppingThis, onToggleCrop }), /* @__PURE__ */ React.createElement(PanelSection, { id: "image.basic", title: "Basic", defaultOpen: true, hint: "Drag the image to move it. Drag a handle to resize; hold Shift to stretch it freely. Opacity and blend are in the Layers panel.", onReset: () => patch(resetPatch([ANGLE_CONTROL])) }, /* @__PURE__ */ React.createElement(SizeReadout, { ann }), /* @__PURE__ */ React.createElement(ControlList, { controls: [ANGLE_CONTROL], source: ann, onPatch: patch })), /* @__PURE__ */ React.createElement(TextWrapSection, { ann, patch }), /* @__PURE__ */ React.createElement(
       PanelSection,
       {
         id: "image.filters",
@@ -23500,18 +23520,18 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/FontCombobox.jsx
-  var { useState: useState39, useRef: useRef26, useEffect: useEffect32, useMemo: useMemo4 } = React;
+  var { useState: useState39, useRef: useRef27, useEffect: useEffect32, useMemo: useMemo4 } = React;
   function FontCombobox({ fontOptions, setFontOptions, value, onChange }) {
     const [query, setQuery] = useState39(value || "");
     const [typed, setTyped] = useState39(false);
     const [open, setOpen] = useState39(false);
     const [highlight, setHighlight] = useState39(-1);
-    const previewFromRef = useRef26(null);
-    const listRef = useRef26(null);
+    const previewFromRef = useRef27(null);
+    const listRef = useRef27(null);
     const [status, setStatus] = useState39(null);
     const [loadingFonts, setLoadingFonts] = useState39(false);
-    const containerRef = useRef26(null);
-    const uploadInputRef = useRef26(null);
+    const containerRef = useRef27(null);
+    const uploadInputRef = useRef27(null);
     const [localFamilies, setLocalFamilies] = useState39(() => /* @__PURE__ */ new Set());
     useEffect32(() => {
       if (previewFromRef.current === null) {
@@ -23700,9 +23720,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/TextPhotoFill.jsx
-  var { useState: useState40, useRef: useRef27 } = React;
+  var { useState: useState40, useRef: useRef28 } = React;
   function TextPhotoFill({ ann, patch }) {
-    const inputRef = useRef27(null);
+    const inputRef = useRef28(null);
     const [error, setError] = useState40(null);
     const hasPhoto = Boolean(ann.fillSrc);
     async function handleChosen(e) {
@@ -24242,10 +24262,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/topbar/TopMenu.jsx
-  var { useState: useState44, useRef: useRef28, useEffect: useEffect33, useLayoutEffect: useLayoutEffect6 } = React;
+  var { useState: useState44, useRef: useRef29, useEffect: useEffect33, useLayoutEffect: useLayoutEffect6 } = React;
   function TopMenu({ label, solid, icon: icon2, tile, children }) {
     const [open, setOpen] = useState44(false);
-    const containerRef = useRef28(null);
+    const containerRef = useRef29(null);
     useEffect33(() => {
       if (!open) return;
       function handleClickOutside(e) {
@@ -24261,7 +24281,7 @@ ${parts2.join("\n")}</g>`);
         document.removeEventListener("keydown", handleEscape);
       };
     }, [open]);
-    const menuRef = useRef28(null);
+    const menuRef = useRef29(null);
     useLayoutEffect6(() => {
       const menu = menuRef.current;
       if (!open || !menu) return;
@@ -24317,7 +24337,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/GuideGroups.jsx
-  var { useState: useState45, useEffect: useEffect34, useRef: useRef29 } = React;
+  var { useState: useState45, useEffect: useEffect34, useRef: useRef30 } = React;
   var iconProps = { viewBox: "0 0 24 24", width: 13, height: 13, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var Lock = ({ on }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "11", width: "14", height: "10", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: on ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.5-2" }));
   var Eye = ({ off }) => /* @__PURE__ */ React.createElement("svg", { ...iconProps }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" }), off ? /* @__PURE__ */ React.createElement("path", { d: "M4 4l16 16" }) : /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
@@ -24325,7 +24345,7 @@ ${parts2.join("\n")}</g>`);
   function GuideGroups({ guides, unit: unit2 }) {
     const [menu, setMenu] = useState45(null);
     const [folded, setFolded] = useState45({});
-    const menuRef = useRef29(null);
+    const menuRef = useRef30(null);
     useEffect34(() => {
       if (!menu) return void 0;
       const close = (e) => {
@@ -24433,7 +24453,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/panels/LayersPanel.jsx
-  var { useState: useState46, useRef: useRef30, useEffect: useEffect35 } = React;
+  var { useState: useState46, useRef: useRef31, useEffect: useEffect35 } = React;
   function LayerThumb({ ann }) {
     if (ann.type === "image") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("img", { src: ann.src, alt: "", draggable: "false" }));
     if (ann.type === "rect") return /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb" }, /* @__PURE__ */ React.createElement("span", { className: "ze-layer-thumb-fill", style: { background: rectFillCss(ann), borderRadius: isEllipse(ann) ? "50%" : void 0 } }));
@@ -24501,19 +24521,19 @@ ${parts2.join("\n")}</g>`);
   function LayersPanel({ position, onMove, size, onResize, onSetLook, onMinimize, onClose, annotations, selectedIds, onSelect, onGroup, onUngroup, onDelete, onToggleFlag, onRename, onReorder, onRenameGroup, onSetGroupFlag, onToggleClip, onClip, onRelease, onExportGroup, onImportGroup, dataAvailable, onSetDataBlock, onSelectRange, onUpdateLayer, guides, rulerUnit }) {
     const [renamingId, setRenamingId] = useState46(null);
     const [menuOpen, setMenuOpen] = useState46(false);
-    const menuRef = useRef30(null);
+    const menuRef = useRef31(null);
     const [dropInfo, setDropInfo] = useState46(null);
     const [, setCollapseTick] = useState46(0);
-    const dragIdRef = useRef30(null);
-    const listRef = useRef30(null);
-    const panelRef = useRef30(null);
-    const headRef = useRef30(null);
+    const dragIdRef = useRef31(null);
+    const listRef = useRef31(null);
+    const panelRef = useRef31(null);
+    const headRef = useRef31(null);
     const topFirst = annotations.slice().reverse();
     const [colorEdit, setColorEdit] = useState46(null);
     const colorProp = (a) => a.type === "rect" ? (a.fillType || "solid") === "solid" ? "fillColor" : null : a.type === "text" || a.type === "stroke" ? "color" : null;
     const colorOf = (a) => a && colorProp(a) ? a[colorProp(a)] || (a.type === "rect" ? "#d9d9d9" : "#1a1a1a") : null;
     const colorEditAnn = colorEdit ? annotations.find((a) => a.id === colorEdit.id) : null;
-    const anchorRef = useRef30(null);
+    const anchorRef = useRef31(null);
     function pickLayer(ann, e, single) {
       const toggle = e.metaKey || withTouchModifier("ctrl", e), shift = withTouchModifier("shift", e);
       if (shift && !toggle && !selectedIds.includes(ann.id) && anchorRef.current !== null && anchorRef.current !== ann.id && onSelectRange) {
@@ -24530,7 +24550,7 @@ ${parts2.join("\n")}</g>`);
     const canClip = clipTargets(annotations, selectedIds).length > 0;
     const canRelease = annotations.some((a) => selectedIds.includes(a.id) && a.clipToBelow);
     const [rowMenu, setRowMenu] = useState46(null);
-    const rowMenuRef = useRef30(null);
+    const rowMenuRef = useRef31(null);
     useEffect35(() => {
       if (!menuOpen && !rowMenu) return;
       const close = () => {
@@ -24899,11 +24919,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/PanelResizer.jsx
-  var { useLayoutEffect: useLayoutEffect7, useRef: useRef31 } = React;
+  var { useLayoutEffect: useLayoutEffect7, useRef: useRef32 } = React;
   var MIN_CANVAS = 360;
   var KEY_STEP = 16;
   function PanelResizer({ bodyRef, side, cssVar, otherVar, storageKey, min, max, label }) {
-    const widthRef = useRef31(null);
+    const widthRef = useRef32(null);
     const cssPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
     const clamp6 = (px) => {
       const body = bodyRef.current;
@@ -25017,7 +25037,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useLiveThumbs.js
-  var { useState: useState47, useEffect: useEffect36, useRef: useRef32 } = React;
+  var { useState: useState47, useEffect: useEffect36, useRef: useRef33 } = React;
   var SELECTED_GAP_MS = 150;
   var OTHER_GAP_MS = 25;
   var SLOW_FACTOR = 4;
@@ -25026,17 +25046,17 @@ ${parts2.join("\n")}</g>`);
   var revokeLater = (url) => setTimeout(() => URL.revokeObjectURL(url), 1500);
   function useLiveThumbs(pages, selectedKey) {
     const [urls, setUrls] = useState47({});
-    const urlsRef = useRef32({});
-    const madeFrom = useRef32(/* @__PURE__ */ new Map());
-    const baseCache = useRef32(null);
-    const latest = useRef32({ pages, selectedKey });
-    const timer6 = useRef32(0);
-    const running = useRef32(false);
-    const lastEnd = useRef32(0);
-    const lastMs = useRef32(0);
-    const alive = useRef32(true);
+    const urlsRef = useRef33({});
+    const madeFrom = useRef33(/* @__PURE__ */ new Map());
+    const baseCache = useRef33(null);
+    const latest = useRef33({ pages, selectedKey });
+    const timer6 = useRef33(0);
+    const running = useRef33(false);
+    const lastEnd = useRef33(0);
+    const lastMs = useRef33(0);
+    const alive = useRef33(true);
     const [on, setOn] = useState47(() => !document.documentElement.classList.contains("ze-static-thumbs"));
-    const onRef = useRef32(on);
+    const onRef = useRef33(on);
     onRef.current = on;
     latest.current = { pages, selectedKey };
     useEffect36(() => {
@@ -25155,11 +25175,11 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/ThumbMenu.jsx
-  var { useState: useState48, useRef: useRef33, useEffect: useEffect37 } = React;
+  var { useState: useState48, useRef: useRef34, useEffect: useEffect37 } = React;
   function ThumbMenu({ idx, onDuplicate, onDownloadImage }) {
     const [at, setAt] = useState48(null);
-    const buttonRef = useRef33(null);
-    const menuRef = useRef33(null);
+    const buttonRef = useRef34(null);
+    const menuRef = useRef34(null);
     const close = () => setAt(null);
     useEffect37(() => {
       if (!at) return;
@@ -25285,7 +25305,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/sidebar/Sidebar.jsx
-  var { useState: useState49, useRef: useRef34, useEffect: useEffect38 } = React;
+  var { useState: useState49, useRef: useRef35, useEffect: useEffect38 } = React;
   var icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
   var InsertPdfIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }), /* @__PURE__ */ React.createElement("path", { d: "M14 3v5h5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 11v6M9 14h6" }));
   var LayoutIcon = () => /* @__PURE__ */ React.createElement("svg", { ...icon }, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "3.5", width: "17", height: "17", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M10 10v10.5" }));
@@ -25294,10 +25314,10 @@ ${parts2.join("\n")}</g>`);
   var EDGE_SCROLL_SPEED = 4;
   function Sidebar({ pages, selectedIdx, selectedPageIndices, onSelect, onSelectAll, onRotate, onDelete, onReorder, onLoadClick, onNewDocClick, onInsertPdfClick, onInsertBlank, loading: loading2, storyStates, onContinueStory, onOpenLayout, onToggleHidden, onDuplicate, onDownloadImage }) {
     const liveThumbs = useLiveThumbs(pages, pages[selectedIdx] ? pages[selectedIdx].key : null);
-    const dragIndexRef = useRef34(null);
-    const bodyRef = useRef34(null);
-    const scrollDirRef = useRef34(0);
-    const rafRef = useRef34(null);
+    const dragIndexRef = useRef35(null);
+    const bodyRef = useRef35(null);
+    const scrollDirRef = useRef35(0);
+    const rafRef = useRef35(null);
     const [dragOverInfo, setDragOverInfo] = useState49(null);
     function startAutoScroll() {
       if (rafRef.current) return;
@@ -25620,14 +25640,14 @@ ${parts2.join("\n")}</g>`);
   }
 
   // shared/js/contextMenu/ContextMenu.jsx
-  var { useState: useState51, useRef: useRef35, useLayoutEffect: useLayoutEffect8 } = React;
+  var { useState: useState51, useRef: useRef36, useLayoutEffect: useLayoutEffect8 } = React;
   function MenuIcon({ name, size = 18 }) {
     const body = MENU_ICONS[name];
     if (!body) return /* @__PURE__ */ React.createElement("span", { className: "zn-cm-noicon", style: { width: size, height: size } });
     return /* @__PURE__ */ React.createElement("svg", { className: "zn-cm-icon", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: body } });
   }
   function Fly({ items, onPick, look }) {
-    const ref = useRef35(null);
+    const ref = useRef36(null);
     const [side, setSide] = useState51("right");
     useLayoutEffect8(() => {
       const el = ref.current, parent = el && el.parentElement;
@@ -25674,7 +25694,7 @@ ${parts2.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, quick.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "zn-cm-quick" }, quick.map((it, i) => /* @__PURE__ */ React.createElement("button", { key: it.id || i, type: "button", role: "menuitem", disabled: it.disabled, className: "zn-cm-qbtn" + (it.danger ? " is-danger" : ""), onClick: () => onPick(it) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: it.icon, size: 22 }), /* @__PURE__ */ React.createElement("span", null, it.label)))), quick.length > 0 && rest.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "zn-cm-sep", role: "separator" }), rest.map((it, i) => row(it, "r" + i)));
   }
   function ContextMenu({ items, x, y, look = "list", onClose }) {
-    const ref = useRef35(null);
+    const ref = useRef36(null);
     const [stack, setStack] = useState51([]);
     const [placed, setPlaced] = useState51(null);
     const level = stack.length ? stack[stack.length - 1] : null;
@@ -25746,9 +25766,9 @@ ${parts2.join("\n")}</g>`);
   }
 
   // shared/js/sidePanelDialog/SidePanelDialog.jsx
-  var { useEffect: useEffect40, useRef: useRef36 } = React;
+  var { useEffect: useEffect40, useRef: useRef37 } = React;
   function SidePanelDialog({ open, title: title2, sections, active, onSelect, onClose, children }) {
-    const ref = useRef36(null);
+    const ref = useRef37(null);
     useEffect40(() => {
       if (!open) return void 0;
       const esc = (e) => {
@@ -26066,16 +26086,16 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/contextMenu/useZeditorContextMenu.jsx
-  var { useEffect: useEffect44, useRef: useRef37 } = React;
+  var { useEffect: useEffect44, useRef: useRef38 } = React;
   var isField = (t) => {
     const tag = t && t.tagName || "";
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(t && t.isContentEditable);
   };
   function useZeditorContextMenu(app) {
     const cm = useContextMenu();
-    const appRef = useRef37(app);
+    const appRef = useRef38(app);
     appRef.current = app;
-    const cmRef = useRef37(cm);
+    const cmRef = useRef38(cm);
     cmRef.current = cm;
     useEffect44(() => {
       function onContextMenu(e) {
@@ -27281,7 +27301,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/state/useDataMerge.js
-  var { useDeferredValue, useEffect: useEffect45, useMemo: useMemo5, useRef: useRef38, useState: useState56 } = React;
+  var { useDeferredValue, useEffect: useEffect45, useMemo: useMemo5, useRef: useRef39, useState: useState56 } = React;
   function useDataMerge({ doc, history, view, edits, selection, project, status, share }) {
     const { pages, setPages, selectedIdx, setSelectedIdx, setSelectedPageIndices, nextKeyRef, nextAnnIdRef } = doc;
     const [recordNo, setRecordNo] = useState56(0);
@@ -27402,7 +27422,7 @@ ${parts2.join("\n")}</g>`);
       selection.setTool("select");
     }
     const VIRTUAL_FIELDS = ["page in group", "pages in group", "records in group"];
-    const checkCache = useRef38(null);
+    const checkCache = useRef39(null);
     function usedCheck(from, to) {
       const key = [templatePage && templatePage.annotations, continuationPage && continuationPage.annotations, records, headers, from, to, findPhoto];
       if (checkCache.current && checkCache.current.key.every((v, i) => v === key[i])) return checkCache.current.value;
@@ -27418,7 +27438,7 @@ ${parts2.join("\n")}</g>`);
       const pictures = pictureProblems([...templatePage.annotations || [], ...continuationPage ? continuationPage.annotations || [] : []], chosen, findPhoto);
       return { ...result2, missing: result2.missing.filter((f) => !VIRTUAL_FIELDS.includes(f)), pictures, qrs, photoCount: view.dataPhotos.length };
     }
-    const listCache = useRef38(null);
+    const listCache = useRef39(null);
     const listColumns = Math.max(1, Math.min(4, view.dataListColumns));
     function listPlansFor(chosen) {
       const k = 72 / 25.4 * MAIN_SCALE;
@@ -27468,7 +27488,7 @@ ${parts2.join("\n")}</g>`);
       const colGap = view.dataListColumnGap * 72 / 25.4 * MAIN_SCALE;
       return width > (area.width + colGap) / listColumns - colGap + 1;
     })();
-    const flowCache = useRef38(null);
+    const flowCache = useRef39(null);
     function plannedPagesNow() {
       return templatePage ? plannedPages(void 0, void 0) : [];
     }
@@ -27536,7 +27556,7 @@ ${parts2.join("\n")}</g>`);
     const [perZip, setPerZip] = useState56(250);
     const [perPrint, setPerPrint] = useState56(100);
     const [startPart, setStartPart] = useState56("");
-    const cancelRef = useRef38(false);
+    const cancelRef = useRef39(false);
     const cancelExport = () => {
       cancelRef.current = true;
       setMessage("Stopping after the current record…");
@@ -28439,7 +28459,7 @@ ${parts2.join("\n")}</g>`);
   var SAMPLE_NAME = "sample-data.csv";
 
   // apps/ZEditor/src/ui/panels/DataPanel.jsx
-  var { useRef: useRef39, useState: useState58 } = React;
+  var { useRef: useRef40, useState: useState58 } = React;
   var MIN_WIDTH2 = 240;
   var MIN_HEIGHT2 = 200;
   var EDGES = [
@@ -28468,7 +28488,7 @@ ${parts2.join("\n")}</g>`);
   var SHEET_LOOK = { "name-card": ["b_name", "Name card"], "gallery-3x4": ["b_gal", "Gallery"], "label-3x7": ["b_lab", "Label 3×7"], "label-2x7": ["b_lab", "Label 2×7"], "invite-a6": ["b_inv", "Invite"] };
   var rememberedPlace = { position: null, size: null, goal: "" };
   function DataPanel({ merge, view, hasPage }) {
-    const fileRef = useRef39(null), photoRef = useRef39(null), photoFilesRef = useRef39(null), startPhotoRef = useRef39(null);
+    const fileRef = useRef40(null), photoRef = useRef40(null), photoFilesRef = useRef40(null), startPhotoRef = useRef40(null);
     const tp = merge.templatePage;
     const placement = tp && tp.dataSheet ? "sheet" : merge.flowBlocks ? "flow" : "hand";
     function setPlacement(v) {
@@ -28512,7 +28532,7 @@ ${parts2.join("\n")}</g>`);
     const [exportOpen, setExportOpen] = useState58(false);
     const [workbook, setWorkbook] = useState58(null);
     const [grid, setGrid] = useState58({ cols: 2, rows: 5, gap: 0, preset: "" });
-    const panelRef = useRef39(null), headRef = useRef39(null);
+    const panelRef = useRef40(null), headRef = useRef40(null);
     const [position, setPositionState] = useState58(rememberedPlace.position);
     const [size, setSizeState] = useState58(rememberedPlace.size);
     const setPosition = (v) => {
@@ -28817,7 +28837,7 @@ ${parts2.join("\n")}</g>`);
     const { updatePageFilter } = edits;
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "264efa6"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "1e65ac3"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
