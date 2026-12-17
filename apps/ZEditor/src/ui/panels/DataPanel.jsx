@@ -3,7 +3,7 @@
 import { readWorkbook } from "../../io/xlsxReader.js";
 import { RecordExportDialog } from "../dialogs/RecordExportDialog.jsx";
 import { CalcColumns } from "./CalcColumns.jsx";
-import { Ico, Tile, TileGrid, Sub, StepTabs, Fold } from "./dataBits.jsx";
+import { Ico, Tile, TileGrid, Sub, SubReq, OptDivider, OptRow, OptBox, StepTabs, Fold } from "./dataBits.jsx";
 import { SAMPLE_CSV, SAMPLE_NAME } from "../../model/dataMerge/sampleData.js";
 import { SHOW_ON } from "../../model/dataMerge/groups.js";
 import { GRID_PRESETS, presetByKey, customCountFor, customOverflows } from "../../model/dataMerge/layout.js";
@@ -26,19 +26,10 @@ function decodeCsv(buffer) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { return new TextDecoder("windows-1252").decode(buffer); }
 }
 
-// The goal buttons on the first screen: each only sets starting choices (placement and sheet) and explains itself with its (i).
-const GOALS = [
-  { key: "one", icon: "page", label: "One per page", info: "One record per page, and you design the page.", example: "Examples: certificates, tickets, one letter each." },
-  { key: "sheet", icon: "cards", label: "Cards on a sheet", info: "Several cards per page. Pick the size in step 2: name card (10 on A4), address label (21), invitation (4).", example: "Examples: name cards, labels." },
-  { key: "photo", icon: "photo", label: "Photo cards", info: "A sheet of 12 photo cards (3×4, Gallery) with each picture filled to its box.", example: "Example: a folder of photos with captions." },
-  { key: "list", icon: "list", label: "A list", info: "The entries flow down the page and carry on to the next.", example: "Examples: directory, price list, schedule." },
-  { key: "letters", icon: "letters", label: "Long letters", info: "One record per page, but text that does not fit runs onto a second page.", example: "Example: long personal letters." },
-  { key: "custom", icon: "sliders", label: "Customized", info: "No preset. You set everything yourself in the steps.", example: "" },
-];
 // How each ready-made sheet looks in the Sheet row: its picture and its short name.
 const SHEET_LOOK = { "name-card": ["b_name", "Name card"], "gallery-3x4": ["b_gal", "Gallery"], "label-3x7": ["b_lab", "Label 3×7"], "label-2x7": ["b_lab", "Label 2×7"], "invite-a6": ["b_inv", "Invite"] };
 
-let rememberedPlace = { position: null, size: null, goal: "" };
+let rememberedPlace = { position: null, size: null };
 
 export function DataPanel({ merge, view, hasPage }) {
   const fileRef = useRef(null), photoRef = useRef(null), photoFilesRef = useRef(null), startPhotoRef = useRef(null);
@@ -55,23 +46,11 @@ export function DataPanel({ merge, view, hasPage }) {
   const [fileOpen, setFileOpen] = useState(false);
   const [step, setStepNow] = useState(0); // 0..3: Data, Layout, Link, Make
   const setStep = (n) => { setStepNow(n); if (merge.message) merge.setMessage(""); }; // a note from the last action does not follow you to another step
-  const [goal, setGoalState] = useState(rememberedPlace.goal);
-  const [info, setInfo] = useState("");
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
   const [hideTemplate, setHideTemplate] = useState(true);
   const [confirming, setConfirming] = useState(false);
-  const setGoal = (g) => { rememberedPlace.goal = g; setGoalState(g); };
-  // A goal only sets the starting layout: a sheet, flowing blocks, or one record per page.
-  function chooseGoal(g) {
-    setGoal(g);
-    if (!hasPage) return;
-    if (g === "one" || g === "letters") setPlacement("hand");
-    else if (g === "sheet") setPlacement("sheet");
-    else if (g === "list") setPlacement("flow");
-    else if (g === "photo") { if (placement === "flow") merge.setFlowBlocks(false); merge.chooseSheet("gallery-3x4"); }
-  }
   const [exportOpen, setExportOpen] = useState(false);
   const [workbook, setWorkbook] = useState(null); // an Excel file with several sheets, waiting for the person to choose one: { file, sheets, pick }
   const [grid, setGrid] = useState({ cols: 2, rows: 5, gap: 0, preset: "" });
@@ -179,8 +158,8 @@ export function DataPanel({ merge, view, hasPage }) {
       <TileGrid cols={2}>
         <Tile icon="sheet" label="Spreadsheet" onClick={() => fileRef.current && fileRef.current.click()} />
         <Tile icon="folderphoto" label="Photo folder" onClick={() => startPhotoRef.current && startPhotoRef.current.click()} />
-        {parsed && <Tile icon="flask" label="Sample" title="Sample data (32 made-up rows)" onClick={() => merge.connect(SAMPLE_NAME, SAMPLE_CSV)} />}
-        {parsed && <Tile icon="paste" label="Paste" on={pasting} onClick={() => setPasting(!pasting)} />}
+        <Tile icon="flask" label="Sample" title="Sample data (32 made-up rows)" onClick={() => merge.connect(SAMPLE_NAME, SAMPLE_CSV)} />
+        <Tile icon="paste" label="Paste" on={pasting} onClick={() => setPasting(!pasting)} />
       </TileGrid>
       {workbook && (
         <div className="ze-data-calc-form">
@@ -194,8 +173,6 @@ export function DataPanel({ merge, view, hasPage }) {
           </div>
         </div>
       )}
-      {!parsed && <button type="button" className="ze-data-link" onClick={() => setPasting(!pasting)}>{pasting ? "Hide" : "Or paste the rows here"}</button>}
-      {!parsed && <button type="button" className="ze-data-link" onClick={() => merge.connect(SAMPLE_NAME, SAMPLE_CSV)}>Or try it with sample data (32 made-up rows)</button>}
       {pasting && (
         <>
           <textarea className="ze-data-paste" rows={6} placeholder={"name,city\nAna,Penang\nBen,Ipoh"} value={pasted} onChange={(e) => setPasted(e.target.value)} />
@@ -253,29 +230,27 @@ export function DataPanel({ merge, view, hasPage }) {
         {!parsed && (
           <div className="ze-data-section ze-dp-first">
             {view.dataTemplateColumns.length > 0 && <p className="ze-data-help"><strong>This template needs a CSV with these columns:</strong> {view.dataTemplateColumns.join(", ")}.</p>}
-            <p className="ze-dp-q">What are you making?</p>
-            <TileGrid>
-              {GOALS.map((g) => <Tile key={g.key} icon={g.icon} label={g.label} on={goal === g.key} onClick={() => chooseGoal(g.key)} info onInfo={() => setInfo(info === g.key ? "" : g.key)} infoOpen={info === g.key} />)}
-            </TileGrid>
-            {info && <div className="ze-dp-pop" role="note"><strong>{GOALS.find((g) => g.key === info).label}</strong>{GOALS.find((g) => g.key === info).info}<em>{GOALS.find((g) => g.key === info).example}</em></div>}
-            <p className="ze-data-help">Picking one only sets sensible starting choices. You can change everything afterwards.{!hasPage && " Open a page first to use the choices."}</p>
-            <Sub>Your data</Sub>
+            <SubReq>Your data</SubReq>
             {sources}
+            <p className="ze-data-help">Steps 2 to 4 unlock once your data is loaded.</p>
           </div>
         )}
         {parsed && (
           <div role="tabpanel" className="ze-data-tabpanel ze-dp-pad">
             {step === 0 && (
               <>
+                <SubReq>Your data</SubReq>
                 {sources}
-                <Sub>Order</Sub>
+                <OptDivider />
+                <OptRow title="Order" now={view.dataOrder === "file" ? "As in file" : view.dataOrder === "id-asc" ? "Lowest first" : "Highest first"} use="Use when you want the pages in a different order than the file, for example lowest id first.">
                 <TileGrid>
                   <Tile icon="folder" label="As in file" on={view.dataOrder === "file"} onClick={() => view.setDataOrder("file")} />
                   {idColumn && <Tile icon="az" label="Lowest first" sub={"by “" + idColumn + "”"} on={view.dataOrder === "id-asc"} onClick={() => view.setDataOrder("id-asc")} />}
                   {idColumn && <Tile icon="down" label="Highest first" sub={"by “" + idColumn + "”"} on={view.dataOrder === "id-desc"} onClick={() => view.setDataOrder("id-desc")} />}
                 </TileGrid>
                 {!idColumn && <p className="ze-data-help">To order rows yourself, add a column named id.</p>}
-                <Sub>Photos</Sub>
+                </OptRow>
+                <OptRow title="Photos" now={view.dataPhotos.length === 0 ? "none chosen" : view.dataPhotos.length + " chosen"} use="Use when each row has its own picture. Add a column with file names like ana.jpg, then choose the folder." open={view.dataPhotos.length > 0}>
                 <TileGrid cols={2}>
                   <Tile icon="folderphoto" label="Choose photo folder" onClick={() => photoRef.current && photoRef.current.click()} />
                   {view.dataPhotos.length > 0 && <Tile icon="sheet" label="Make one row per photo" onClick={merge.rowsFromPhotos} />}
@@ -284,22 +259,24 @@ export function DataPanel({ merge, view, hasPage }) {
                 <p className="ze-data-help">{view.dataPhotos.length === 0 ? "No photos chosen yet. Put a different photo on each page or block: add a column that holds each photo's file name (for example ana.jpg), choose the folder here, then link a picture in step 3." : view.dataPhotos.length + " photo" + (view.dataPhotos.length === 1 ? "" : "s") + " kept in this project (shrunk to 1600 px)."}
                   {view.dataPhotos.length > 0 && <>{" "}<button type="button" className="ze-data-link" onClick={() => view.setDataPhotos([])}>Remove all</button></>}</p>
                 {view.dataPhotos.length > 0 && <p className="ze-data-help">“Make one row per photo”: no spreadsheet needed, each photo becomes one card, in file-name order. It replaces a connected file.</p>}
-                <Fold title="More: Calculated columns">
+                </OptRow>
+                <OptRow title="Calculated columns" use="Use when you need a new value made from other columns, such as full name from first + last.">
                   <CalcColumns headers={headers} records={merge.records} recordNo={merge.recordNo} defs={view.dataCalc} onAdd={merge.addCalc} onRemove={merge.removeCalc} />
-                </Fold>
+                </OptRow>
               </>
             )}
             {step === 1 && (
               <>
+                <SubReq>How are the pages filled?</SubReq>
                 <TileGrid>
-                  <Tile icon="one" label="One per page" on={placement === "hand"} disabled={!hasPage} onClick={() => setPlacement("hand")} />
-                  <Tile icon="flow" label="Flow" on={placement === "flow"} disabled={!hasPage} onClick={() => setPlacement("flow")} />
-                  <Tile icon="cards" label="Cards" on={placement === "sheet"} disabled={!hasPage} onClick={() => setPlacement("sheet")} />
+                  <Tile icon="one" label="One per page" sub="certificates, tickets" on={placement === "hand"} disabled={!hasPage} onClick={() => setPlacement("hand")} />
+                  <Tile icon="flow" label="Flow" sub="directory, price list" on={placement === "flow"} disabled={!hasPage} onClick={() => setPlacement("flow")} />
+                  <Tile icon="cards" label="Cards" sub="name cards, labels" on={placement === "sheet"} disabled={!hasPage} onClick={() => setPlacement("sheet")} />
                 </TileGrid>
                 <p className="ze-data-help">{placement === "hand" ? "One record per page, or place copies of a data block by hand: each takes the next record." : placement === "flow" ? "The data blocks stack down the page, with a new page when one does not fit (directory, list)." : "Several cards or labels on each sheet."}</p>
                 {placement === "sheet" && (
                   <>
-                    <Sub>Sheet</Sub>
+                    <SubReq text="Required · pick one">Sheet</SubReq>
                     <TileGrid>
                       {GRID_PRESETS.map((p) => <Tile key={p.key} icon={SHEET_LOOK[p.key] ? SHEET_LOOK[p.key][0] : "b_own"} size={50} label={SHEET_LOOK[p.key] ? SHEET_LOOK[p.key][1] : p.label} sub={p.cols * p.rows + " per page"} title={p.label} on={merge.templatePage && merge.templatePage.dataSheet === p.key} disabled={!hasPage} onClick={() => merge.chooseSheet(p.key)} />)}
                       <Tile icon="b_own" size={50} label="My own" sub="your size" on={Boolean(merge.customSheet)} disabled={!hasPage} onClick={() => !merge.customSheet && merge.chooseSheet("custom")} />
@@ -327,21 +304,21 @@ export function DataPanel({ merge, view, hasPage }) {
                     {merge.sheetMode && (
                       <>
                         <p className="ze-data-help">Label and card sizes are a guide: check them against your own sheet and print one test page on plain paper first.</p>
-                        <label className="ze-data-row">Space between blocks (mm){" "}
-                          <input className="ze-data-num" type="number" min="0" max="30" step="0.5" placeholder={String(Math.round(Math.max(merge.sheetPreset.gap.x, merge.sheetPreset.gap.y) * 10) / 10)} value={view.dataSheetGap === null ? "" : view.dataSheetGap}
-                            onChange={(e) => merge.setSheetGap(e.target.value === "" ? null : Math.max(0, Math.min(30, Number(e.target.value) || 0)))} />
-                        </label>
-                        <p className="ze-data-help">{view.dataSheetGap === null ? "Empty: the sheet's own spacing." : "As many blocks fit as there is room for (keeping about 6 mm free round them for cutting marks), centred on the page. The dashed frame (with your card in it) moved to the first card's place: move it to line it up with a real sheet."} {merge.sheetPerPage} blocks on each sheet.</p>
-                        <Sub>Print</Sub>
+                      <OptDivider />
+                      <OptBox title="Space between blocks" use={"Use when blocks look too tight or too loose. " + (view.dataSheetGap === null ? "Empty means the sheet's own spacing. " : "") + merge.sheetPerPage + " blocks on each sheet."} control={<span><input className="ze-data-num" type="number" min="0" max="30" step="0.5" placeholder={String(Math.round(Math.max(merge.sheetPreset.gap.x, merge.sheetPreset.gap.y) * 10) / 10)} value={view.dataSheetGap === null ? "" : view.dataSheetGap} onChange={(e) => merge.setSheetGap(e.target.value === "" ? null : Math.max(0, Math.min(30, Number(e.target.value) || 0)))} /> mm</span>} />
+                      {view.dataSheetGap !== null && <p className="ze-data-help">As many blocks fit as there is room for (keeping about 6 mm free round them for cutting marks), centred on the page. The dashed frame (with your card in it) moved to the first card's place: move it to line it up with a real sheet.</p>}
+                      <OptRow title="Print marks" now={view.dataSheetMarks || view.dataSheetOutline ? "on" : "off"} use="Use when you will cut the sheet by hand: cut marks in the margins, outlines around each block." open={view.dataSheetMarks || view.dataSheetOutline}>
                         <TileGrid cols={2}>
                           <Tile icon="cut" label="Cut marks" title="Print cutting marks in the margins" on={view.dataSheetMarks} onClick={() => view.setDataSheetMarks(!view.dataSheetMarks)} />
                           <Tile icon="frame" label="Outlines" title="Print the outline of each block (to help cutting)" on={view.dataSheetOutline} onClick={() => view.setDataSheetOutline(!view.dataSheetOutline)} />
                         </TileGrid>
                         {view.dataSheetMarks && merge.sheetMarksCount === 0 && <p className="ze-data-warn">There is no room for cutting marks: the blocks leave no margin on this page. Move the frame in, or use a smaller card.</p>}
+                      </OptRow>
                       </>
                     )}
                   </>
                 )}
+                {placement !== "sheet" && <SubReq>Data block</SubReq>}
                 {placement !== "sheet" && <p className="ze-data-help">Design one data block, select its items and press <strong>Make data block</strong>.</p>}
                 {placement !== "sheet" && (
                   <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.markDataBlock(!merge.selected.isBlock)}>
@@ -351,16 +328,24 @@ export function DataPanel({ merge, view, hasPage }) {
                 {placement !== "sheet" && merge.selected.count === 0 && <p className="ze-data-help">Select the items of one data block first.</p>}
                 {placement === "flow" && (
                   <>
+                    <OptDivider />
+                    <OptRow title="Container" now={merge.selected.isListArea ? "set" : "whole page, 10 mm margin"} use="Use when the blocks should stay inside a box you drew. Select a rectangle first." open={merge.selected.isListArea}>
                     <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || !merge.selected.isRect} onClick={() => merge.setListArea(!merge.selected.isListArea)}>
                       {merge.selected.isListArea ? "Not the container" : "Use the selected rectangle as the container (optional)"}
                     </button>
                     <p className="ze-data-help">The container is where the blocks may flow. Without one they fill the page inside a 10 mm margin. Text boxes without a fixed height grow, and what is below them moves down.</p>
+                    </OptRow>
+                    <OptBox use="Use when you want the blocks side by side, up to 4 columns.">
                     <label className="ze-data-row">Columns{" "}
                       <select value={view.dataListColumns} onChange={(e) => view.setDataListColumns(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select>
                       {view.dataListColumns > 1 && <> gap (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListColumnGap} onChange={(e) => view.setDataListColumnGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></>}
                     </label>
+                    </OptBox>
+                    <OptBox use="Use when blocks look too tight or too loose.">
                     <label className="ze-data-row">Space between blocks (mm) <input className="ze-data-num" type="number" min="0" max="50" step="0.5" value={view.dataListGap} onChange={(e) => view.setDataListGap(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} /></label>
+                    </OptBox>
                     {merge.listTooWide && <p className="ze-data-warn">The data block is wider than a column, so it would run into the next one. Make it narrower, or use fewer columns.</p>}
+                    <OptRow title="Heading" use="Use to start a new heading whenever a column changes, such as a new city or group." open={merge.listHasHeading}>
                     <button type="button" className="ze-btn ze-data-wide" disabled={!hasPage || merge.selected.count === 0} onClick={() => merge.setListHeading(!merge.selected.isListHeading)}>
                       {merge.selected.isListHeading ? "Not the heading" : "Make heading (optional)"}
                     </button>
@@ -375,12 +360,14 @@ export function DataPanel({ merge, view, hasPage }) {
                         <label className="ze-data-row"><input type="checkbox" checked={view.dataListNewPage} onChange={(e) => view.setDataListNewPage(e.target.checked)} /> Start each new heading on a new page</label>
                       </>
                     )}
+                    </OptRow>
                     <p className="ze-data-help">{merge.listMode ? "Ready: " + merge.plannedPages(undefined, undefined).length + " page" + (merge.plannedPages(undefined, undefined).length === 1 ? "" : "s") + " for the rows. " : "No data block yet. "}{merge.listHasArea ? "Container: drawn." : "Container: the page inside its margins."}{merge.listHasHeading ? " Heading: set." : ""}</p>
                     {merge.listOverflow && <p className="ze-data-warn">At least one data block is taller than the container, so it gets a page of its own and may run off it. Make the container taller or the block shorter.</p>}
                   </>
                 )}
                 {placement === "hand" && <p className="ze-data-help">{merge.pageSlotCount === 0 ? "No data blocks on this page" + (merge.slotCount === 0 ? ": one record per page." : ".") : merge.pageSlotCount + " data block" + (merge.pageSlotCount === 1 ? "" : "s") + " on this page: each takes the next record."}</p>}
-                <Fold title="More layout options: grouping, continuation pages, long letters" open={goal === "letters" || merge.blockMode || merge.letterMode}>
+                {placement === "hand" && <OptDivider />}
+                <OptRow title="More layout options" use="Use when text runs longer than one page (long letters), or to group records under a heading." open={merge.blockMode || merge.letterMode}>
                   {merge.blockMode && (
                     <>
                       <label className="ze-data-row">Group by{" "}
@@ -422,16 +409,16 @@ export function DataPanel({ merge, view, hasPage }) {
                   <p className="ze-data-help">For letters: mark the text box that holds the long text. When a record's text is too long for the box, it carries on in a second page, and a third if needed; short ones stay on one page. Give the box a fixed height (draw it with the Text tool).</p>
                   <label className="ze-data-row"><input type="checkbox" disabled={!merge.selected.isText} checked={merge.selected.flowText} onChange={(e) => merge.setFlowText(e.target.checked)} /> The selected text box continues on the next page when it is full</label>
                   {merge.flowProblem && <p className="ze-data-warn">The long-text box has no fixed height, so it just grows and never fills. Draw it with the Text tool, or set its frame height.</p>}
-                </Fold>
+                </OptRow>
               </>
             )}
             {step === 2 && (
               <>
-                <Sub>Selected on the page</Sub>
+                <SubReq>Selected on the page</SubReq>
                 <div className="ze-dp-sel"><Ico name={selKind === "Picture" || selKind === "QR code" ? (selKind === "QR code" ? "qr" : "photo") : "text"} size={18} /><span>{selKind || "Nothing"}</span><em>{selKind ? "click another to switch" : "click an item on the page"}</em></div>
                 {(selKind === "Text" || !selKind || selKind === "Items") && (
                   <>
-                    <Sub>{selKind === "Text" ? "Put a column in it" : "Columns"}</Sub>
+                    <SubReq>{selKind === "Text" ? "Put a column in it" : "Columns"}</SubReq>
                     <p className="ze-data-help">{hasPage ? (selKind === "Text" ? "Click a column to put it in the selected text box." : "Click a column to put it in a new text box on the page.") : "Open a page first."}</p>
                     <div className="ze-data-chips">
                       {headers.map((h) => <button key={h} type="button" className={"ze-data-chip" + (usedHere(h) ? " is-used" : "")} disabled={!hasPage} title={"Insert {{" + h + "}}"} onClick={() => merge.insertField(h)}>{usedHere(h) ? "✓ " : ""}{h}</button>)}
@@ -477,37 +464,41 @@ export function DataPanel({ merge, view, hasPage }) {
                     <p className="ze-data-help">Mix words and columns, for example https://example.com/{"{{id}}"}. Each page gets its own code, drawn square and centred in the picture. Print one and scan it before you print many. The Format panel has more kinds (Wi-Fi, contact card, email…).</p>
                   </>
                 )}
-                <Sub>Not on the page yet?</Sub>
+                <OptDivider />
+                <OptRow title="Not on the page yet?" use="Use when your page is missing a text, picture or QR code that you want to fill from a column." open={noLink}>
                 <TileGrid>
                   <Tile icon="text" label="+ Text" disabled={!hasPage} onClick={merge.addText} />
                   <Tile icon="photo" label="+ Picture" disabled={!hasPage} onClick={merge.addPicture} />
                   <Tile icon="qr" label="+ QR code" disabled={!hasPage} onClick={merge.addQr} />
                 </TileGrid>
                 <p className="ze-data-help">Add an item, then select it and choose its column above. A QR code can show a different value on each page, such as a link or a ticket number.</p>
+                </OptRow>
               </>
             )}
             {step === 3 && (
               <>
-                <Sub>Check</Sub>
+                <SubReq>Check</SubReq>
                 {warnNodes.length === 0 ? <p className="ze-dp-ok">✓ Nothing to fix: every column the page uses is in the file.</p> : warnNodes}
-                <Sub>Which rows</Sub>
+                <OptDivider />
+                <OptRow title="Which rows" now={range.from || range.to ? "rows " + (range.from || 1) + " to " + (range.to || count) : "all " + count} use="Use for a test run, for example rows 1 to 3. Empty means all rows.">
                 <div className="ze-data-row">Make pages for rows{" "}
                   <input className="ze-data-num" type="number" min="1" max={count} placeholder="1" aria-label="From row" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
                   {" "}to{" "}
                   <input className="ze-data-num" type="number" min="1" max={count} placeholder={String(count)} aria-label="To row" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
                 </div>
-                <Sub>After</Sub>
-                <TileGrid cols={2}>
+                </OptRow>
+                <OptRow title="Hide design page" now={hideTemplate ? "on" : "off"} use="Use to keep your template page out of the final PDF.">
                   <Tile icon="eyeoff" label="Hide design page" title="Hide the page you designed (skipped when exporting)" on={hideTemplate} onClick={() => setHideTemplate(!hideTemplate)} />
+                </OptRow>
+                <OptRow title="Export records" use="Use for one file per person, after the pages are made. Makes files, zips or print PDFs, one per record.">
                   <Tile icon="export" label="Export records" title={merge.exportGroups.length === 0 ? "Make pages first (data blocks put several records on a page, so they cannot be split by record)" : "One PDF for each record, with all of its pages"} disabled={merge.exportGroups.length === 0} onClick={() => setExportOpen(true)} />
-                </TileGrid>
-                <p className="ze-data-help">Export records makes files, zips or print PDFs, one per record, after the pages are made.</p>
-                <Fold title="This row's values">
+                </OptRow>
+                <OptRow title="This row's values" use="Use to check what the current row holds.">
                   <div className="ze-data-rowvalues" aria-label="The chosen row">
                     {headers.slice(0, 8).map((h) => <div key={h}><span>{h}</span><strong title={String((merge.records[merge.recordNo] || {})[h] || "")}>{String((merge.records[merge.recordNo] || {})[h] || "") || "—"}</strong></div>)}
                     {headers.length > 8 && <div><span>…</span><strong>{headers.length - 8} more columns</strong></div>}
                   </div>
-                </Fold>
+                </OptRow>
               </>
             )}
           </div>

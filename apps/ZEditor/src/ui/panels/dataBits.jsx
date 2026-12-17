@@ -51,3 +51,33 @@ export function Fold({ title, children, open }) {
     </details>
   );
 }
+
+// Required / optional marks. A "Required" tag sits on a heading for what must be filled in; an "Optional" divider then separates the
+// rest, which is shown as slim rows that say when to use them.
+export const Req = ({ text = "Required" }) => <span className="ze-dp-tag is-req">{text}</span>;
+export const SubReq = ({ children, text }) => <div className="ze-dp-sub ze-dp-subreq">{children}<Req text={text} /></div>;
+export const OptDivider = () => <div className="ze-dp-optdiv" role="separator"><span>Optional</span></div>;
+
+// An optional setting that opens in place: a slim row with its name, its current value and a "Use when…" line.
+export function OptRow({ title, now, use, open, children }) {
+  return (
+    <details className="ze-dp-optrow" open={open}>
+      <summary>
+        <span className="ze-dp-opt-name">{title}{now ? <em>{now}</em> : null}</span>
+        {use && <span className="ze-dp-opt-use">{use}</span>}
+      </summary>
+      <div className="ze-dp-opt-body">{children}</div>
+    </details>
+  );
+}
+
+// An optional setting that is just one value: the row itself holds the control, so nothing opens. `control` is the input; `children`
+// are controls that already carry their own label.
+export function OptBox({ use, control, title, children }) {
+  return (
+    <div className="ze-dp-optrow is-inline">
+      {title ? <div className="ze-dp-opt-top"><span className="ze-dp-opt-name">{title}</span>{control}</div> : children}
+      {use && <span className="ze-dp-opt-use">{use}</span>}
+    </div>
+  );
+}
