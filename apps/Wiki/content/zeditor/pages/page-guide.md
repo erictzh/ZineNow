@@ -4,7 +4,7 @@
 
 ## How to use
 
-- **Page menu → Page Guide:** the switch shows or hides the lines; **Customize…** sets:
+- **Page → Page guide:** the switch at the top shows or hides the lines; below it you set:
   - **Format:** Match Page Size, Half Letter, Digest, A5, A6, Quarter Letter, US Letter or A4. The trim box is drawn this size, centred on the page.
   - **Horizontal padding (mm):** how far inside the trim the safe area sits at the **left and right** (default 6.4 mm).
   - **Vertical padding (mm):** how far inside the trim it sits at the **top and bottom** (default 6.4 mm). For example 10 mm horizontal and 20 mm vertical.

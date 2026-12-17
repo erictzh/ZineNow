@@ -4,7 +4,7 @@
 
 ## How to use
 
-In *Page menu → Filter → Customize…*, or an image's own Filter setting:
+In *Page → Filter*, or an image's own Filter setting:
 - **Grayscale:** no settings.
 - **Duotone:** choose a **Dark tone** and a **Light tone** (defaults `#1a1a1a` and `#ffe066`). Shadows take the dark colour, highlights the light one.
 - **Threshold:** **Cutoff** (0–255, default 128), **Ink color** and **Paper color**. Pixels brighter than the cutoff become paper, the rest ink. Slide the cutoff right to get more ink, left for less.

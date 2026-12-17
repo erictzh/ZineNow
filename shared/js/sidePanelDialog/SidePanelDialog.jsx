@@ -3,6 +3,7 @@
 //
 //   <SidePanelDialog
 //     open={open} title="Project" onClose={...}
+//     (a section may also have `group`: a heading shown above the first section of each group, and `on`: a small green dot)
 //     sections={[{ id: "open", label: "Open", icon: "folderOpen" }, { id: "save", label: "Save", icon: "save", badge: "!" }]}
 //     active={section} onSelect={setSection}>
 //     ...the content of the active section...
@@ -42,12 +43,16 @@ export function SidePanelDialog({ open, title, sections, active, onSelect, onClo
       <div className="zn-spd" role="dialog" aria-label={title} tabIndex={-1} ref={ref} onMouseDown={(e) => e.stopPropagation()}>
         <nav className="zn-spd-nav" aria-label={title + " sections"} onKeyDown={onNavKey}>
           <div className="zn-spd-title">{title}</div>
-          {sections.map((s) => (
-            <button key={s.id} type="button" disabled={s.disabled} className={"zn-spd-tab" + (s.id === active ? " is-active" : "")} aria-current={s.id === active ? "page" : undefined} onClick={() => onSelect(s.id)}>
+          {sections.map((s, i) => (
+            <React.Fragment key={s.id}>
+            {s.group && s.group !== (sections[i - 1] || {}).group && <div className="zn-spd-group">{s.group}</div>}
+            <button type="button" disabled={s.disabled} className={"zn-spd-tab" + (s.id === active ? " is-active" : "")} aria-current={s.id === active ? "page" : undefined} onClick={() => onSelect(s.id)}>
               <MenuIcon name={s.icon} size={18} />
               <span>{s.label}</span>
               {s.badge && <span className="zn-spd-badge">{s.badge}</span>}
+              {s.on && <span className="zn-spd-on" title="Switched on" />}
             </button>
+            </React.Fragment>
           ))}
         </nav>
         <section className="zn-spd-body">

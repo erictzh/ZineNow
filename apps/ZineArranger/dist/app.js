@@ -5578,7 +5578,7 @@
   (function showBuildNumber() {
     var subtitle = document.querySelector(".topbar-subtitle");
     if (!subtitle) return;
-    subtitle.textContent += " · build 8121b63";
+    subtitle.textContent += " · build 76868e5";
     subtitle.title = "Build number: changes whenever the app is updated";
   })();
   setUpCredit();

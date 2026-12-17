@@ -4,7 +4,7 @@
 
 ## How to use
 
-*Page menu → Filter → Halftone → Customize…* (or an image's own Filter setting):
+*Page → Filter → Halftone* (or an image's own Filter setting):
 - **Color:** **Monochrome** (one ink) or **Full color (CMYK)** (four inks).
 - **Screen:** **Dots / Lines** or **1-Bit Dither** (solid squares in a fixed pattern).
 - **Dots ↔ Lines (%):** 0 is round dots, 100 is continuous lines; in between the dots stretch into lines. Hidden for dither.

@@ -4,7 +4,7 @@
 
 ## How to use
 
-*Page menu → Page Numbers* (switch), then **Customize…**:
+*Page → Page numbers* (switch at the top), then:
 - **Start numbering on page** and **Stop after page** (empty means the last): which pages carry a number. They count positions in the document.
 - **First page shows number:** the number the first numbered page gets. Use 5, for instance, if your zine continues another.
 - **Position:** the four corners, centres top or bottom, or **Bottom / Top, outer corner**.
