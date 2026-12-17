@@ -13,7 +13,7 @@ The **Line** tool (**L**) draws a straight line between two points. It has a col
     - **Dashed:** **Dash length** and **Gap**.
     - **Dotted:** **Dot spacing** (round dots).
     - **Double:** **Space between the lines** (two lines with a gap between them).
-  - **Ends:** Round, Flat or Square (not for dotted, whose dots are always round).
+  - **Line cap:** Round, Flat or Square (not for dotted, whose dots are always round).
 - Dash length, gap, dot spacing and the space between double lines are in **multiples of the thickness** (shown with ×), so the pattern keeps its shape when the line gets thicker or thinner.
 - A line is a layer called "Line". Select it to change its settings, drag it to move it, and drag the round knob above it to turn it. It exports like any drawing (PNG, JPG, PDF and SVG).
 - Not in this version: dragging a line's end points to change its length (draw it again, or turn it), and arrowheads.
@@ -36,6 +36,6 @@ A line is stored as a pen **stroke** with `tool: "line"` and exactly two points,
 
 ## Ends and arrowheads
 
-- **Start / End of the line:** each end can be left plain, get a filled **Arrow**, an **Open arrow** (a V) or a **Dot**. They are sized from the thickness, so a thicker line gets a bigger head. Set them before drawing (they apply to the next line) or on a selected line.
+- **Line ends:** switch between **Start of the line** and **End of the line**, then pick a shape from the grid of small drawings. Four common ones show first (None, Triangle, Open V, Dot); **Show more shapes** adds Stealth, Curved, Diamond, Square, Open circle, Bar, Slash, Crow's foot (three lines, "many" in database diagrams) and Double chevron. Each end keeps its own **Size** (50–400%), an optional own **colour** (untick "Same color as the line") and, for closed shapes, a **Filled** tick (off draws an outline). The base size comes from the thickness, so a thicker line gets a bigger head. Set them before drawing (they apply to the next line) or on a selected line.
 - **Move an end:** select a line and drag the round handle at either end. The other end stays where it is. Hold **Shift** to snap to 0°, 45° or 90°. On a touch screen the handles have a larger touch area.
 - Arrowheads are drawn in every export (PDF, pictures, SVG).

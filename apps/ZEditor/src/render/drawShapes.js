@@ -31,8 +31,8 @@ function drawLineOnCanvas(ctx, ann, scaleFactor) {
     ctx.save();
     ctx.scale(scaleFactor, scaleFactor);
     const path = new Path2D(h.d);
-    if (h.filled) ctx.fill(path);
-    else { ctx.lineWidth = width / scaleFactor; ctx.stroke(path); }
+    if (h.filled) { ctx.fillStyle = h.color || color; ctx.fill(path); }
+    else { ctx.strokeStyle = h.color || color; ctx.lineJoin = "round"; ctx.lineWidth = width / scaleFactor; ctx.stroke(path); }
     ctx.restore();
   }
   ctx.restore();

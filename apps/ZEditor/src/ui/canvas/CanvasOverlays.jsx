@@ -14,7 +14,7 @@ export function LiveStroke({ drawing, pageSize }) {
           strokeDasharray={p.dasharray ? p.dasharray.join(" ") : undefined} />
       ))}
       {drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => (
-        <path key={"h" + i} d={h.d} fill={h.filled ? drawing.color : "none"} stroke={h.filled ? "none" : drawing.color} strokeWidth={drawing.width} strokeLinecap="round" strokeLinejoin="round" />
+        <path key={"h" + i} d={h.d} fill={h.filled ? (h.color || drawing.color) : "none"} stroke={h.filled ? "none" : (h.color || drawing.color)} strokeWidth={drawing.width} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {drawing && drawing.tool !== "line" && (drawing.taper > 0 ? (
         <path

@@ -27,7 +27,7 @@ export function StrokeShape({ ann, tool, isSelected, onPress }) {
             <path key={i} d={pieceD(p)} fill="none" stroke={color} strokeWidth={p.width} strokeLinecap={p.cap} strokeDasharray={p.dasharray ? p.dasharray.join(" ") : undefined} style={{ pointerEvents: "none" }} />
           ))}
           {lineHeads(ann).map((h, i) => (
-            <path key={"h" + i} d={h.d} fill={h.filled ? color : "none"} stroke={h.filled ? "none" : color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: "none" }} />
+            <path key={"h" + i} d={h.d} fill={h.filled ? (h.color || color) : "none"} stroke={h.filled ? "none" : (h.color || color)} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: "none" }} />
           ))}
           {/* A dotted or dashed line has gaps, so an invisible solid line over it is what is clicked. */}
           <path data-ann-id={ann.id} d={pieceD({ points: ann.points })} fill="none" stroke="transparent" strokeWidth={Math.max(width, 12)} strokeLinecap="round"

@@ -2,7 +2,8 @@
 // defaults (the next line) and for a selected line, so both look and work the same; `onChange` gets what changed, in the names of
 // model/lineStyles.js (`width` is the thickness).
 
-import { LINE_CAPS, LINE_HEADS, LINE_COLOR_SWATCHES, LINE_STYLES, LINE_STYLE_OPTIONS, LINE_WIDTH_MAX, LINE_WIDTH_MIN, STYLE_HAS_CAP, lineSettings } from "../../model/lineStyles.js";
+import { LINE_CAPS, LINE_COLOR_SWATCHES, LINE_STYLES, LINE_STYLE_OPTIONS, LINE_WIDTH_MAX, LINE_WIDTH_MIN, STYLE_HAS_CAP, lineSettings } from "../../model/lineStyles.js";
+import { LineEndsPicker } from "./LineEndsPicker.jsx";
 import { CustomColorInput } from "./inputs.jsx";
 
 const unit = (v) => (Math.round(v * 10) / 10).toString();
@@ -39,7 +40,7 @@ export function LineFields({ value, onChange }) {
       {options.map(([field, label, min, max, step]) => slider(field, label, min, max, step, s[field], "×"))}
       {STYLE_HAS_CAP[s.lineStyle] && (
         <div className="ze-format-field">
-          <span className="ze-format-label">Ends</span>
+          <span className="ze-format-label">Line cap</span>
           <div className="ze-seg-tabs" role="group" aria-label="Line ends">
             {LINE_CAPS.map(([key, label]) => (
               <button key={key} type="button" className={"ze-seg-tab" + (s.lineCap === key ? " active" : "")} aria-pressed={s.lineCap === key} onClick={() => onChange({ lineCap: key })}>{label}</button>
@@ -47,16 +48,7 @@ export function LineFields({ value, onChange }) {
           </div>
         </div>
       )}
-      {[["arrowStart", "Start of the line"], ["arrowEnd", "End of the line"]].map(([field, label]) => (
-        <div className="ze-format-field" key={field}>
-          <span className="ze-format-label">{label}</span>
-          <div className="ze-seg-tabs" role="group" aria-label={label}>
-            {LINE_HEADS.map(([key, text]) => (
-              <button key={key} type="button" className={"ze-seg-tab" + (s[field] === key ? " active" : "")} aria-pressed={s[field] === key} onClick={() => onChange({ [field]: key })}>{text}</button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <LineEndsPicker value={value} onChange={onChange} />
       {s.lineStyle !== "solid" && <span className="ze-format-hint">The "×" settings are in multiples of the thickness, so the pattern keeps its shape when the line is thicker or thinner.</span>}
     </React.Fragment>
   );

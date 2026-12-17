@@ -470,3 +470,15 @@ button.ze-format-color-input { display: inline-block; }
 .ze-size-box { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
 .ze-size-box > span { font-size: 11px; font-weight: 600; color: var(--ui-fg-muted); }
 .ze-size-box .ze-format-number { width: 100%; min-width: 0; }
+
+/* Line ends picker: a grid of small drawings, then size, colour and filled for the chosen end. */
+.ze-end-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.ze-end-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; border-radius: 8px; border: 1px solid var(--ui-border); background: #1d1816; color: var(--ui-fg-muted); font-size: 10.5px; cursor: pointer; }
+.ze-end-cell:hover { color: var(--ui-fg); }
+.ze-end-cell.active { border-color: var(--ui-accent); color: var(--ui-fg); }
+.ze-end-cell.active .ze-end-pv { color: var(--ui-accent); }
+.ze-end-pv { color: var(--ui-fg); }
+.ze-end-more { margin-top: 6px; padding: 4px 0; background: none; border: none; color: var(--ui-accent); font-size: 12px; text-decoration: underline; cursor: pointer; text-align: left; }
+.ze-end-color { align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.ze-end-grid + .ze-end-more, .ze-end-more + .ze-format-field { margin-top: 8px; }
+.ze-end-grid ~ .ze-format-field { margin-top: 10px; }
