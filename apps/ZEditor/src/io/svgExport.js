@@ -108,7 +108,7 @@ function rectSvg(ann, defs, nextId) {
 function strokeSvg(ann) {
   if (isLine(ann)) {
     const cap = (p) => p.cap === "butt" ? "butt" : p.cap;
-    const heads = lineHeads(ann).map((h) => `<path d="${h.d}" fill="${h.filled ? (ann.color || "#1a1a1a") : "none"}"${h.filled ? "" : ` stroke="${ann.color || "#1a1a1a"}" stroke-width="${num(ann.strokeWidth || 3)}" stroke-linecap="round" stroke-linejoin="round"`}/>`).join("");
+    const heads = lineHeads(ann).map((h) => `<path d="${h.d}" fill="${h.filled ? (h.color || ann.color || "#1a1a1a") : "none"}"${h.filled ? "" : ` stroke="${h.color || ann.color || "#1a1a1a"}" stroke-width="${num(ann.strokeWidth || 3)}" stroke-linecap="round" stroke-linejoin="round"`}/>`).join("");
     return heads + linePieces(ann).map((p) => `<path d="${pieceD(p)}" fill="none" stroke="${ann.color || "#1a1a1a"}" stroke-width="${num(p.width)}" stroke-linecap="${cap(p)}"${p.dasharray ? ` stroke-dasharray="${p.dasharray.map(num).join(" ")}"` : ""}/>`).join("");
   }
   const isHi = ann.tool === "highlighter";

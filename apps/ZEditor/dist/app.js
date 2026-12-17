@@ -10326,9 +10326,26 @@
     dotted: [["dotSpacing", "Dot spacing", 1.5, 8, 0.5, 2.5]],
     double: [["doubleGap", "Space between the lines", 0.3, 4, 0.1, 1]]
   };
-  var LINE_HEADS = [["none", "None"], ["arrow", "Arrow"], ["open", "Open arrow"], ["dot", "Dot"]];
+  var LINE_HEADS = [
+    ["none", "None", "main", false],
+    ["arrow", "Triangle", "main", true],
+    ["open", "Open V", "main", false],
+    ["dot", "Dot", "main", true],
+    ["stealth", "Stealth", "more", true],
+    ["curved", "Curved", "more", true],
+    ["diamond", "Diamond", "more", true],
+    ["square", "Square", "more", true],
+    ["ocircle", "Open circle", "more", false],
+    ["bar", "Bar", "more", false],
+    ["slash", "Slash", "more", false],
+    ["crow", "Crow's foot", "more", false],
+    ["chevrons", "Double chevron", "more", false]
+  ];
+  var headIsClosed = (kind) => LINE_HEADS.some(([k, , , closed]) => k === kind && closed);
+  var HEAD_SIZE_MIN = 0.5;
+  var HEAD_SIZE_MAX = 4;
   var STYLE_HAS_CAP = { solid: true, dashed: true, dotted: false, double: true };
-  var LINE_DEFAULTS = { color: "#1a1a1a", width: 3, lineStyle: "solid", lineCap: "round", arrowStart: "none", arrowEnd: "none", dash: 3, gap: 2, dotSpacing: 2.5, doubleGap: 1 };
+  var LINE_DEFAULTS = { color: "#1a1a1a", width: 3, lineStyle: "solid", lineCap: "round", arrowStart: "none", arrowEnd: "none", arrowStartSize: 1, arrowEndSize: 1, arrowStartColor: "", arrowEndColor: "", arrowStartFilled: true, arrowEndFilled: true, dash: 3, gap: 2, dotSpacing: 2.5, doubleGap: 1 };
   var clamp = (v, lo, hi, fallback) => {
     const n = Number(v);
     return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
@@ -10342,14 +10359,21 @@
       lineStyle: pick(s.lineStyle, LINE_STYLES, LINE_DEFAULTS.lineStyle),
       lineCap: pick(s.lineCap, LINE_CAPS, LINE_DEFAULTS.lineCap),
       arrowStart: pick(s.arrowStart, LINE_HEADS, "none"),
-      arrowEnd: pick(s.arrowEnd, LINE_HEADS, "none")
+      arrowEnd: pick(s.arrowEnd, LINE_HEADS, "none"),
+      arrowStartSize: clamp(s.arrowStartSize, HEAD_SIZE_MIN, HEAD_SIZE_MAX, 1),
+      arrowEndSize: clamp(s.arrowEndSize, HEAD_SIZE_MIN, HEAD_SIZE_MAX, 1),
+      arrowStartColor: /^#[0-9a-f]{6}$/i.test(s.arrowStartColor || "") ? s.arrowStartColor : "",
+      // "" = the line's colour
+      arrowEndColor: /^#[0-9a-f]{6}$/i.test(s.arrowEndColor || "") ? s.arrowEndColor : "",
+      arrowStartFilled: s.arrowStartFilled !== false,
+      arrowEndFilled: s.arrowEndFilled !== false
     };
     for (const list of Object.values(LINE_STYLE_OPTIONS)) for (const [field, , min, max, , def] of list) out[field] = clamp(s[field], min, max, def);
     return out;
   }
   function lineFields(defaults) {
     const s = lineSettings(defaults);
-    return { color: s.color, strokeWidth: s.width, lineStyle: s.lineStyle, lineCap: s.lineCap, arrowStart: s.arrowStart, arrowEnd: s.arrowEnd, dash: s.dash, gap: s.gap, dotSpacing: s.dotSpacing, doubleGap: s.doubleGap };
+    return { color: s.color, strokeWidth: s.width, lineStyle: s.lineStyle, lineCap: s.lineCap, arrowStart: s.arrowStart, arrowEnd: s.arrowEnd, arrowStartSize: s.arrowStartSize, arrowEndSize: s.arrowEndSize, arrowStartColor: s.arrowStartColor, arrowEndColor: s.arrowEndColor, arrowStartFilled: s.arrowStartFilled, arrowEndFilled: s.arrowEndFilled, dash: s.dash, gap: s.gap, dotSpacing: s.dotSpacing, doubleGap: s.doubleGap };
   }
   function snapLineEnd(start, end, step = 45) {
     const dx = end[0] - start[0], dy = end[1] - start[1];
@@ -10378,12 +10402,27 @@
     return [{ ...base, points: [a, b], dasharray: null }];
   }
   var headLength = (width) => 3.5 * width + 6;
+  function headCut(kind, filled) {
+    if (kind === "arrow") return 0.8;
+    if (kind === "stealth" || kind === "curved") return 0.6;
+    if (kind === "ocircle") return 0.45;
+    if (kind === "diamond") return 0.5;
+    if (kind === "square") return 0.4;
+    if (kind === "dot" && !filled) return 0.45;
+    return 0;
+  }
+  var endLength = (s, which, length) => Math.min(headLength(s.width) * s[which + "Size"], length);
   function shortenedForHeads(points, s) {
     const [a, b] = points;
     const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
     if (length === 0) return [a, b];
-    const cut = headLength(s.width) * 0.8;
-    const ca = s.arrowStart === "arrow" ? Math.min(cut, length / 2) : 0, cb = s.arrowEnd === "arrow" ? Math.min(cut, length / 2) : 0;
+    const cut = (which) => {
+      const kind = s[which];
+      if (kind === "none") return 0;
+      const full = headLength(s.width) * s[which + "Size"] * headCut(kind, s[which + "Filled"]);
+      return Math.min(full, length / 2);
+    };
+    const ca = cut("arrowStart"), cb = cut("arrowEnd");
     const ux = dx / length, uy = dy / length;
     return [[a[0] + ux * ca, a[1] + uy * ca], [b[0] - ux * cb, b[1] - uy * cb]];
   }
@@ -10392,31 +10431,55 @@
     const [a, b] = ann.points;
     const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
     if (length === 0) return [];
-    const len = Math.min(headLength(s.width), length);
     const n = (v) => Math.round(v * 100) / 100;
+    const pt = (p) => `${n(p[0])},${n(p[1])}`;
     const out = [];
-    const head = (kind, tip, ux, uy) => {
+    const head = (which, tip, ux, uy) => {
+      const kind = s[which];
+      if (kind === "none") return;
+      const len = endLength(s, which, length);
+      const color = s[which + "Color"] || s.color;
+      const filledOn = s[which + "Filled"];
       const nx = -uy, ny = ux;
-      if (kind === "arrow") {
-        const hw = len * 0.45, bx = tip[0] - ux * len, by = tip[1] - uy * len;
-        out.push({ filled: true, d: `M ${n(tip[0])},${n(tip[1])} L ${n(bx + nx * hw)},${n(by + ny * hw)} L ${n(bx - nx * hw)},${n(by - ny * hw)} Z` });
+      const at = (back, side) => [tip[0] - ux * back + nx * side, tip[1] - uy * back + ny * side];
+      const closed = (pts) => "M " + pts.map(pt).join(" L ") + " Z";
+      const push = (d, filled) => out.push({ d, filled, color });
+      const hw = len * 0.45;
+      if (kind === "arrow") push(closed([tip, at(len, hw), at(len, -hw)]), filledOn);
+      else if (kind === "stealth") push(closed([tip, at(len, hw), at(len * 0.62, 0), at(len, -hw)]), filledOn);
+      else if (kind === "curved") {
+        const b1 = at(len, hw), b2 = at(len, -hw), nt = at(len * 0.68, 0);
+        push(`M ${pt(tip)} Q ${pt(at(len * 0.5, hw * 0.35))} ${pt(b1)} Q ${pt(at(len * 0.8, hw * 0.25))} ${pt(nt)} Q ${pt(at(len * 0.8, -hw * 0.25))} ${pt(b2)} Q ${pt(at(len * 0.5, -hw * 0.35))} ${pt(tip)} Z`, filledOn);
+      } else if (kind === "diamond") push(closed([at(-len * 0.55, 0), at(0, len * 0.4), at(len * 0.55, 0), at(0, -len * 0.4)]), filledOn);
+      else if (kind === "square") {
+        const h = len * 0.4;
+        push(closed([at(h, h), at(h, -h), at(-h, -h), at(-h, h)]), filledOn);
+      } else if (kind === "dot" || kind === "ocircle") {
+        const r = len * 0.45;
+        push(`M ${n(tip[0] - r)},${n(tip[1])} a ${n(r)},${n(r)} 0 1,0 ${n(2 * r)},0 a ${n(r)},${n(r)} 0 1,0 ${n(-2 * r)},0 Z`, kind === "dot" && filledOn);
       } else if (kind === "open") {
         const c = Math.cos(Math.PI / 6) * len, sn = Math.sin(Math.PI / 6) * len;
-        const p1 = [tip[0] - ux * c + nx * sn, tip[1] - uy * c + ny * sn], p2 = [tip[0] - ux * c - nx * sn, tip[1] - uy * c - ny * sn];
-        out.push({ filled: false, d: `M ${n(p1[0])},${n(p1[1])} L ${n(tip[0])},${n(tip[1])} L ${n(p2[0])},${n(p2[1])}` });
-      } else if (kind === "dot") {
-        const r = len * 0.45;
-        out.push({ filled: true, d: `M ${n(tip[0] - r)},${n(tip[1])} a ${n(r)},${n(r)} 0 1,0 ${n(2 * r)},0 a ${n(r)},${n(r)} 0 1,0 ${n(-2 * r)},0 Z` });
+        push(`M ${pt(at(c, sn))} L ${pt(tip)} L ${pt(at(c, -sn))}`, false);
+      } else if (kind === "bar") push(`M ${pt(at(0, len * 0.5))} L ${pt(at(0, -len * 0.5))}`, false);
+      else if (kind === "slash") push(`M ${pt(at(len * 0.25, len * 0.5))} L ${pt(at(-len * 0.25, -len * 0.5))}`, false);
+      else if (kind === "crow") {
+        const base = at(len, 0);
+        push(`M ${pt(base)} L ${pt(at(0, len * 0.5))} M ${pt(base)} L ${pt(tip)} M ${pt(base)} L ${pt(at(0, -len * 0.5))}`, false);
+      } else if (kind === "chevrons") {
+        const c = Math.cos(Math.PI / 6) * len * 0.7, sn = Math.sin(Math.PI / 6) * len * 0.7, back = len * 0.55;
+        const v = (off) => `M ${pt(at(c + off, sn))} L ${pt(at(off, 0))} L ${pt(at(c + off, -sn))}`;
+        push(`${v(0)} ${v(back)}`, false);
       }
     };
-    head(s.arrowStart, a, -dx / length, -dy / length);
-    head(s.arrowEnd, b, dx / length, dy / length);
+    head("arrowStart", a, -dx / length, -dy / length);
+    head("arrowEnd", b, dx / length, dy / length);
     return out;
   }
   function lineExtent(ann) {
     const s = lineSettings(ann);
     const base = s.lineStyle === "double" ? s.width * (2 + s.doubleGap) : s.width;
-    return s.arrowStart !== "none" || s.arrowEnd !== "none" ? Math.max(base, headLength(s.width) * 0.95) : base;
+    const size = Math.max(s.arrowStart !== "none" ? s.arrowStartSize : 0, s.arrowEnd !== "none" ? s.arrowEndSize : 0);
+    return size > 0 ? Math.max(base, headLength(s.width) * 0.95 * size) : base;
   }
   var isLine = (ann) => Boolean(ann) && ann.type === "stroke" && ann.tool === "line";
   var pieceD = (piece) => `M ${piece.points[0][0]},${piece.points[0][1]} L ${piece.points[1][0]},${piece.points[1][1]}`;
@@ -10446,8 +10509,12 @@
       ctx.save();
       ctx.scale(scaleFactor, scaleFactor);
       const path = new Path2D(h.d);
-      if (h.filled) ctx.fill(path);
-      else {
+      if (h.filled) {
+        ctx.fillStyle = h.color || color;
+        ctx.fill(path);
+      } else {
+        ctx.strokeStyle = h.color || color;
+        ctx.lineJoin = "round";
         ctx.lineWidth = width / scaleFactor;
         ctx.stroke(path);
       }
@@ -11833,7 +11900,7 @@
   function strokeSvg(ann) {
     if (isLine(ann)) {
       const cap = (p) => p.cap === "butt" ? "butt" : p.cap;
-      const heads = lineHeads(ann).map((h) => `<path d="${h.d}" fill="${h.filled ? ann.color || "#1a1a1a" : "none"}"${h.filled ? "" : ` stroke="${ann.color || "#1a1a1a"}" stroke-width="${num2(ann.strokeWidth || 3)}" stroke-linecap="round" stroke-linejoin="round"`}/>`).join("");
+      const heads = lineHeads(ann).map((h) => `<path d="${h.d}" fill="${h.filled ? h.color || ann.color || "#1a1a1a" : "none"}"${h.filled ? "" : ` stroke="${h.color || ann.color || "#1a1a1a"}" stroke-width="${num2(ann.strokeWidth || 3)}" stroke-linecap="round" stroke-linejoin="round"`}/>`).join("");
       return heads + linePieces(ann).map((p) => `<path d="${pieceD(p)}" fill="none" stroke="${ann.color || "#1a1a1a"}" stroke-width="${num2(p.width)}" stroke-linecap="${cap(p)}"${p.dasharray ? ` stroke-dasharray="${p.dasharray.map(num2).join(" ")}"` : ""}/>`).join("");
     }
     const isHi = ann.tool === "highlighter";
@@ -12227,7 +12294,7 @@ ${parts2.join("\n")}</g>`);
         color: stroke.color,
         strokeWidth: stroke.strokeWidth,
         taper: stroke.taper || 0,
-        ...stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, arrowStart: stroke.arrowStart, arrowEnd: stroke.arrowEnd, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}
+        ...stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, arrowStart: stroke.arrowStart, arrowEnd: stroke.arrowEnd, arrowStartSize: stroke.arrowStartSize, arrowEndSize: stroke.arrowEndSize, arrowStartColor: stroke.arrowStartColor, arrowEndColor: stroke.arrowEndColor, arrowStartFilled: stroke.arrowStartFilled, arrowEndFilled: stroke.arrowEndFilled, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}
         // the Line tool's style fields
       }]);
     }
@@ -20464,7 +20531,7 @@ ${parts2.join("\n")}</g>`);
     const pickable = tool === "select" && !ann.locked;
     const selectCursor = { cursor: pickable ? "move" : "default" };
     const line = isLine(ann);
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, line && /* @__PURE__ */ React.createElement(React.Fragment, null, linePieces(ann).map((p, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: pieceD(p), fill: "none", stroke: color, strokeWidth: p.width, strokeLinecap: p.cap, strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0, style: { pointerEvents: "none" } })), lineHeads(ann).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? color : "none", stroke: h.filled ? "none" : color, strokeWidth: width, strokeLinecap: "round", strokeLinejoin: "round", style: { pointerEvents: "none" } })), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, line && /* @__PURE__ */ React.createElement(React.Fragment, null, linePieces(ann).map((p, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: pieceD(p), fill: "none", stroke: color, strokeWidth: p.width, strokeLinecap: p.cap, strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0, style: { pointerEvents: "none" } })), lineHeads(ann).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? h.color || color : "none", stroke: h.filled ? "none" : h.color || color, strokeWidth: width, strokeLinecap: "round", strokeLinejoin: "round", style: { pointerEvents: "none" } })), /* @__PURE__ */ React.createElement(
       "path",
       {
         "data-ann-id": ann.id,
@@ -20777,7 +20844,7 @@ ${parts2.join("\n")}</g>`);
         strokeLinecap: p.cap,
         strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0
       }
-    )), drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? drawing.color : "none", stroke: h.filled ? "none" : drawing.color, strokeWidth: drawing.width, strokeLinecap: "round", strokeLinejoin: "round" })), drawing && drawing.tool !== "line" && (drawing.taper > 0 ? /* @__PURE__ */ React.createElement(
+    )), drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? h.color || drawing.color : "none", stroke: h.filled ? "none" : h.color || drawing.color, strokeWidth: drawing.width, strokeLinecap: "round", strokeLinejoin: "round" })), drawing && drawing.tool !== "line" && (drawing.taper > 0 ? /* @__PURE__ */ React.createElement(
       "path",
       {
         d: taperedPathD(drawing.points, drawing.width, drawing.taper),
@@ -23497,13 +23564,30 @@ ${parts2.join("\n")}</g>`);
     )));
   }
 
+  // apps/ZEditor/src/ui/controls/LineEndsPicker.jsx
+  function HeadPreview({ kind }) {
+    const ann = { type: "stroke", tool: "line", points: [[3, 12], [53, 12]], strokeWidth: 2, color: "#000", arrowEnd: kind };
+    return /* @__PURE__ */ React.createElement("svg", { className: "ze-end-pv", viewBox: "0 0 64 24", width: "52", height: "20", "aria-hidden": "true" }, linePieces(ann).map((p, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: `M ${p.points[0]} L ${p.points[1]}`, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" })), lineHeads(ann).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? "currentColor" : "none", stroke: h.filled ? "none" : "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
+  }
+  function LineEndsPicker({ value, onChange }) {
+    const s = lineSettings(value);
+    const [which, setWhich] = React.useState("arrowEnd");
+    const [more, setMore] = React.useState(false);
+    const kind = s[which];
+    const inMore = LINE_HEADS.some(([k, , group]) => k === kind && group === "more");
+    const showMore = more || inMore;
+    const cells = LINE_HEADS.filter(([, , group]) => group === "main" || showMore);
+    const color = s[which + "Color"], size = s[which + "Size"];
+    return /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line ends"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Which end" }, [["arrowStart", "Start of the line"], ["arrowEnd", "End of the line"]].map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (which === key ? " active" : ""), "aria-pressed": which === key, onClick: () => setWhich(key) }, label))), /* @__PURE__ */ React.createElement("div", { className: "ze-end-grid", role: "group", "aria-label": "Shape" }, cells.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-end-cell" + (kind === key ? " active" : ""), "aria-pressed": kind === key, title: label, onClick: () => onChange({ [which]: key }) }, /* @__PURE__ */ React.createElement(HeadPreview, { kind: key }), /* @__PURE__ */ React.createElement("span", null, label)))), !inMore && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-end-more", "aria-expanded": more, onClick: () => setMore(!more) }, more ? "Show fewer" : "Show more shapes"), kind !== "none" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (", Math.round(size * 100), "%)"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "ze-format-slider", min: HEAD_SIZE_MIN, max: HEAD_SIZE_MAX, step: 0.05, value: size, "aria-label": "Size of the end", onChange: (e) => onChange({ [which + "Size"]: Number(e.target.value) }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-end-color" }, /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !color, onChange: (e) => onChange({ [which + "Color"]: e.target.checked ? "" : s.color }) }), " ", /* @__PURE__ */ React.createElement("span", null, "Same color as the line")), color && /* @__PURE__ */ React.createElement(CustomColorInput, { value: color, onChange: (c) => onChange({ [which + "Color"]: c }) })), headIsClosed(kind) && /* @__PURE__ */ React.createElement("label", { className: "ze-format-check" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: s[which + "Filled"], onChange: (e) => onChange({ [which + "Filled"]: e.target.checked }) }), " ", /* @__PURE__ */ React.createElement("span", null, "Filled"))));
+  }
+
   // apps/ZEditor/src/ui/controls/LineFields.jsx
   var unit = (v) => (Math.round(v * 10) / 10).toString();
   function LineFields({ value, onChange }) {
     const s = lineSettings(value);
     const options = LINE_STYLE_OPTIONS[s.lineStyle];
     const slider = (field, label, min, max, step, current3, suffix) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: field }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label, " (", unit(current3), suffix, ")"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "ze-format-slider", min, max, step, value: current3, "aria-label": label, onChange: (e) => onChange({ [field]: Number(e.target.value) }) }));
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Color"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-format-swatches" }, LINE_COLOR_SWATCHES.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "ze-format-swatch" + (s.color === c ? " active" : ""), style: { backgroundColor: c }, title: c, onClick: () => onChange({ color: c }) })), /* @__PURE__ */ React.createElement(CustomColorInput, { value: s.color, onChange: (c) => onChange({ color: c }) }))), slider("width", "Thickness", LINE_WIDTH_MIN, LINE_WIDTH_MAX, 0.5, s.width, "px"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line style"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line style" }, LINE_STYLES.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineStyle === key ? " active" : ""), "aria-pressed": s.lineStyle === key, onClick: () => onChange({ lineStyle: key }) }, label)))), options.map(([field, label, min, max, step]) => slider(field, label, min, max, step, s[field], "×")), STYLE_HAS_CAP[s.lineStyle] && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Ends"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line ends" }, LINE_CAPS.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineCap === key ? " active" : ""), "aria-pressed": s.lineCap === key, onClick: () => onChange({ lineCap: key }) }, label)))), [["arrowStart", "Start of the line"], ["arrowEnd", "End of the line"]].map(([field, label]) => /* @__PURE__ */ React.createElement("div", { className: "ze-format-field", key: field }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, label), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": label }, LINE_HEADS.map(([key, text]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s[field] === key ? " active" : ""), "aria-pressed": s[field] === key, onClick: () => onChange({ [field]: key }) }, text))))), s.lineStyle !== "solid" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'The "×" settings are in multiples of the thickness, so the pattern keeps its shape when the line is thicker or thinner.'));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Color"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row ze-format-swatches" }, LINE_COLOR_SWATCHES.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "ze-format-swatch" + (s.color === c ? " active" : ""), style: { backgroundColor: c }, title: c, onClick: () => onChange({ color: c }) })), /* @__PURE__ */ React.createElement(CustomColorInput, { value: s.color, onChange: (c) => onChange({ color: c }) }))), slider("width", "Thickness", LINE_WIDTH_MIN, LINE_WIDTH_MAX, 0.5, s.width, "px"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line style"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line style" }, LINE_STYLES.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineStyle === key ? " active" : ""), "aria-pressed": s.lineStyle === key, onClick: () => onChange({ lineStyle: key }) }, label)))), options.map(([field, label, min, max, step]) => slider(field, label, min, max, step, s[field], "×")), STYLE_HAS_CAP[s.lineStyle] && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Line cap"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "group", "aria-label": "Line ends" }, LINE_CAPS.map(([key, label]) => /* @__PURE__ */ React.createElement("button", { key, type: "button", className: "ze-seg-tab" + (s.lineCap === key ? " active" : ""), "aria-pressed": s.lineCap === key, onClick: () => onChange({ lineCap: key }) }, label)))), /* @__PURE__ */ React.createElement(LineEndsPicker, { value, onChange }), s.lineStyle !== "solid" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'The "×" settings are in multiples of the thickness, so the pattern keeps its shape when the line is thicker or thinner.'));
   }
 
   // apps/ZEditor/src/ui/panels/format/LineFormat.jsx
@@ -28809,7 +28893,7 @@ ${parts2.join("\n")}</g>`);
     const { updatePageFilter } = edits;
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "7f0ee2d"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "aed34ad"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

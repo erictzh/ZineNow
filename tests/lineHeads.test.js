@@ -14,3 +14,15 @@ ok(both.length === 2 && both[0].filled && !both[1].filled, "dot filled, open str
 ok(lineExtent(a) > lineExtent(base), "arrowhead widens the bounds");
 const tiny = { ...base, points: [[0, 0], [3, 0]], arrowStart: "arrow", arrowEnd: "arrow" };
 const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line never flips");
+// More shapes, size, colour, filled
+{
+  const kinds = ["arrow", "stealth", "curved", "diamond", "square", "dot", "ocircle", "open", "bar", "slash", "crow", "chevrons"];
+  ok(kinds.every((k) => lineHeads({ ...base, arrowEnd: k }).length === 1), "every shape draws one head");
+  ok(lineSettings({ arrowEnd: "bogus" }).arrowEnd === "none" && lineSettings({ arrowEndSize: 99 }).arrowEndSize === 4, "size clamps");
+  const big = lineHeads({ ...base, arrowEnd: "stealth", arrowEndSize: 2 })[0], small = lineHeads({ ...base, arrowEnd: "stealth" })[0];
+  ok(big.d !== small.d, "size changes the drawing");
+  ok(lineHeads({ ...base, arrowEnd: "arrow", arrowEndColor: "#ff0000" })[0].color === "#ff0000", "own colour");
+  ok(!lineHeads({ ...base, arrowEnd: "diamond", arrowEndFilled: false })[0].filled, "outline");
+  ok(lineHeads({ ...base, arrowEnd: "dot" })[0].filled, "old dot still filled");
+  ok(lineExtent({ ...base, arrowEnd: "dot", arrowEndSize: 3 }) > lineExtent({ ...base, arrowEnd: "dot" }), "bigger head widens bounds");
+}
