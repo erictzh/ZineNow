@@ -7,7 +7,7 @@ The top bar is ZEditor's menu bar. On the left is the app name with its **build 
 - **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z): the buttons grey out when there is nothing to undo or redo.
 - **Reload** (the circular arrow): reloads the app to pick up a new version and keeps your work: pages, items, title and the file you save to come back. The undo history starts fresh.
 - **Zine title:** names the saved project and the exported PDF. Press Enter or Escape to leave the box.
-- **Page menu:** each row is an on/off switch for one page feature, with **Customize…** beside it. Customize swaps the menu to that feature's settings in the same pop-up (with a back arrow) instead of opening a second window. Rows: Filter, Onion Skin, Page Numbers, Ruler Guide and Page Guide.
+- **Page** opens the **Page panel**, a window like the Project panel (Esc or click outside closes it). The list on the left is grouped: *Page setup* (Layout, Size, Bleed), *Look* (Filter, Onion skin) and *Marks and guides* (Page numbers, Ruler guides, Page guide). A green dot on a name means that feature is switched on. Each section has a chip saying what it changes (*This page*, *This page or all pages*, *All pages*) and, for features that can be switched off, a switch at the top.
 - **Project button:** opens the **Project panel** (see the Project panel page): a window with a list down the left (Open, Save, New project, Data template, Fonts, Backups, Downloaded files). Ctrl+S and Ctrl+Shift+S still save at once. The button's label turns into "Saving…" and then "Saved ✓".
 - **Export menu:** Export PDF, page as PNG or JPG, selection as SVG, Send to ZineArranger.
 - A menu closes when you click outside it or press **Escape**.
@@ -24,9 +24,9 @@ Every menu is the same small component, `TopMenu`: a trigger button plus a panel
 
 The panel hangs under its button, right-aligned. On a narrow window that can push it past the left edge, so after each layout the code measures it and, if its left edge is less than 8 px from the screen edge, shifts it back with a CSS `translateX`. A `ResizeObserver` repeats the check whenever the panel changes size (for example when you open a Customize view).
 
-### Rows are data
+### Sections are data
 
-The Page menu does not hard-code its rows. `Topbar` hands `PageMenuBody` a list of row objects (`key`, `label`, `checked`, `onToggle`, `settings`), and the menu draws a switch for each and swaps to `settings` when you press Customize…. Adding a page feature to the menu means adding one object to that list.
+The Page panel (`ui/page/PagePanel.jsx`) lists its sections in one array (`id`, `label`, `icon`, `group`, `on`) and keeps what each one shows in a `content` object. The shared window (`shared/js/sidePanelDialog/`) draws the list, the group headings and the green dots. Adding a page feature means adding one section and one `content` entry; the settings components in `ui/settings/` are reused as they were.
 
 ### The build number
 
@@ -60,17 +60,6 @@ Every menu in the bar (Page, Project, Export) is this one component. A **compone
 ```
 
 **The Logic:** the curly braces in the parameters, `{ label, detail, ... }`, **destructure** one object into separate variables. `onClick={() => { close(); onClick(); }}` is an **arrow function**: pressing the row closes the menu first, then runs the real action. `{detail && <span>...}` shows the second line only if there is one.
-
-### `PageMenuBody`: rows as data
-
-```js file=apps/ZEditor/src/ui/topbar/PageMenu.jsx fn=PageMenuBody
-```
-
-**The Logic:**
-- `rows` is an array of plain **objects** (`{ key, label, checked, onToggle, settings }`), built in `Topbar.jsx`. The menu does not know what a "Filter" is: it just draws one row per object.
-- `customizing` remembers which row's settings are open. `rows.find(...)` looks for the object with that key; if there is one, the menu draws its `settings` with a back arrow instead of the list.
-- `rows.map((row) => ...)` turns each data object into a screen element; `key={row.key}` helps React tell the rows apart.
-- The switch is a `<input type="checkbox">` dressed up with CSS: `checked={row.checked}` shows the state, `onChange` calls `row.onToggle` with the new value.
 
 ### `buildNumberFor`: where the build number comes from
 

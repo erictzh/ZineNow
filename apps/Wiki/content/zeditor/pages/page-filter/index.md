@@ -4,7 +4,7 @@ A **page filter** gives a page a photocopier or screen-print look: grayscale, du
 
 ## How to use
 
-1. Open **Page menu → Filter**. The switch turns the filter on or off; **Customize…** opens its settings.
+1. Open **Page → Filter**. The switch turns the filter on or off; its settings are right below.
 2. Pick a type: **Grayscale**, **Duotone** (choose a dark and a light tone), **Threshold** (cut-off, ink and paper colours) or **Halftone** (colour mode, screen, dots↔lines, size, angle, ink colour).
 3. The filter belongs to the **page(s) you have selected**. Shift+click several pages in the sidebar to set them all at once; other pages keep their own setting.
 4. Turning the switch off remembers the type, so turning it on again brings it back with its settings.

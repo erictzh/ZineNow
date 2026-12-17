@@ -4,7 +4,7 @@
 
 ## How to use
 
-- **Page menu → Onion Skin** switches it on. **Customize…** sets the **Opacity** (5% to 80% in steps of 5; default 30%).
+- **Page → Onion skin** switches it on. Below the switch is the **Opacity** (5% to 80% in steps of 5; default 30%).
 - It shows page *n − 1* while you edit page *n*. On the first page there is nothing to show.
 - The ghost does **not** update while you edit the previous page. Switch to another page and back to refresh it.
 

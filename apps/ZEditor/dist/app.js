@@ -25669,6 +25669,14 @@ ${parts2.join("\n")}</g>`);
     rotate: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
     download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
     more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    pageLayout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M10 10v11"/>',
+    pageSize: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 6v4M11 6v3M15 6v4M19 6v3"/>',
+    pageBleed: '<rect x="3" y="3" width="18" height="18" rx="1" stroke-dasharray="2 2"/><rect x="6" y="6" width="12" height="12"/>',
+    pageFilter: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+    pageOnion: '<rect x="4" y="4" width="12" height="14" rx="1"/><rect x="8" y="7" width="12" height="14" rx="1" stroke-dasharray="2 2"/>',
+    pageNumbers: '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
+    pageRuler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+    pageGuide: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h16M9 4v16" stroke-dasharray="2 2"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     back_arrow: '<path d="M15 6l-6 6 6 6"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
@@ -25880,7 +25888,7 @@ ${parts2.join("\n")}</g>`);
         });
       }
     }
-    return /* @__PURE__ */ React.createElement("div", { className: "zn-spd-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd", role: "dialog", "aria-label": title2, tabIndex: -1, ref, onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("nav", { className: "zn-spd-nav", "aria-label": title2 + " sections", onKeyDown: onNavKey }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd-title" }, title2), sections.map((s) => /* @__PURE__ */ React.createElement("button", { key: s.id, type: "button", disabled: s.disabled, className: "zn-spd-tab" + (s.id === active ? " is-active" : ""), "aria-current": s.id === active ? "page" : void 0, onClick: () => onSelect(s.id) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: s.icon, size: 18 }), /* @__PURE__ */ React.createElement("span", null, s.label), s.badge && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-badge" }, s.badge)))), /* @__PURE__ */ React.createElement("section", { className: "zn-spd-body" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "zn-spd-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×"), children)));
+    return /* @__PURE__ */ React.createElement("div", { className: "zn-spd-backdrop", onMouseDown: onClose }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd", role: "dialog", "aria-label": title2, tabIndex: -1, ref, onMouseDown: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("nav", { className: "zn-spd-nav", "aria-label": title2 + " sections", onKeyDown: onNavKey }, /* @__PURE__ */ React.createElement("div", { className: "zn-spd-title" }, title2), sections.map((s, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: s.id }, s.group && s.group !== (sections[i - 1] || {}).group && /* @__PURE__ */ React.createElement("div", { className: "zn-spd-group" }, s.group), /* @__PURE__ */ React.createElement("button", { type: "button", disabled: s.disabled, className: "zn-spd-tab" + (s.id === active ? " is-active" : ""), "aria-current": s.id === active ? "page" : void 0, onClick: () => onSelect(s.id) }, /* @__PURE__ */ React.createElement(MenuIcon, { name: s.icon, size: 18 }), /* @__PURE__ */ React.createElement("span", null, s.label), s.badge && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-badge" }, s.badge), s.on && /* @__PURE__ */ React.createElement("span", { className: "zn-spd-on", title: "Switched on" }))))), /* @__PURE__ */ React.createElement("section", { className: "zn-spd-body" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "zn-spd-close", "aria-label": "Close", title: "Close (Esc)", onClick: onClose }, "×"), children)));
   }
   function PanelHead({ title: title2, lead }) {
     return /* @__PURE__ */ React.createElement("header", { className: "zn-spd-head" }, /* @__PURE__ */ React.createElement("h2", null, title2), lead && /* @__PURE__ */ React.createElement("p", null, lead));
@@ -28769,33 +28777,10 @@ ${parts2.join("\n")}</g>`);
     ), /* @__PURE__ */ React.createElement(RecordExportDialog, { open: exportOpen, onClose: () => setExportOpen(false), merge, view }));
   }
 
-  // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
-  var { useState: useState59 } = React;
-  function PageSizeSettings({ page, onApply }) {
-    const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
-    const [presetKey, setPresetKey] = useState59("custom");
-    const [landscape, setLandscape] = useState59(current3.width > current3.height);
-    const [wText, setWText] = useState59(String(current3.width));
-    const [hText, setHText] = useState59(String(current3.height));
-    const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
-    const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
-    const choose = (key) => {
-      setPresetKey(key);
-      const chosen = PAGE_SIZE_PRESETS.find((p) => p.key === key);
-      if (chosen && chosen.preferLandscape) setLandscape(true);
-      if (chosen) {
-        const s = presetSizeMm(chosen, chosen.preferLandscape || landscape);
-        setWText(String(s.width));
-        setHText(String(s.height));
-      }
-    };
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Paper size"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: presetKey, onChange: (e) => choose(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "custom" }, "Custom size (mm)"), PAGE_SIZE_PRESETS.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.key, value: p.key }, p.label)))), preset ? /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Orientation"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: landscape ? "landscape" : "portrait", onChange: (e) => setLandscape(e.target.value === "landscape") }, /* @__PURE__ */ React.createElement("option", { value: "portrait" }, "Portrait"), /* @__PURE__ */ React.createElement("option", { value: "landscape" }, "Landscape"))) : /* @__PURE__ */ React.createElement("div", { className: "ze-format-inline" }, /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: SIZE_MIN_MM, max: SIZE_MAX_MM, step: "0.5", "aria-label": "Width (mm)", title: "Width (mm)", value: wText, onChange: (e) => setWText(e.target.value), onBlur: () => setWText(String(size.width)) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: 0 } }, "×"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: SIZE_MIN_MM, max: SIZE_MAX_MM, step: "0.5", "aria-label": "Height (mm)", title: "Height (mm)", value: hText, onChange: (e) => setHText(e.target.value), onBlur: () => setHText(String(size.height)) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: 0 } }, "mm")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Will be ", size.width, " × ", size.height, " mm (the trimmed size; a bleed adds to it)."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => onApply(size.width, size.height, false) }, "Apply to this page"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => onApply(size.width, size.height, true) }, "Apply to all pages")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Items stay where they are (measured from the top-left corner); the size is not a scale. Blank pages only."));
-  }
-
   // apps/ZEditor/src/ui/settings/BleedSettings.jsx
-  var { useState: useState60 } = React;
+  var { useState: useState59 } = React;
   function BleedSettings({ currentMm, onApply }) {
-    const [text, setText] = useState60(String(currentMm || 0));
+    const [text, setText] = useState59(String(currentMm || 0));
     const value = cleanBleedMm(text);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Bleed (mm)"), /* @__PURE__ */ React.createElement(
       NumberBox,
@@ -28865,35 +28850,127 @@ ${parts2.join("\n")}</g>`);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Start numbering on page"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: "1", max: Math.max(1, pageCount), value: settings.from, onChange: (e) => onChange({ from: whole(e.target.value, 1, 1) }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Stop after page (empty = last)"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: "1", max: Math.max(1, pageCount), placeholder: "last", "data-allow-empty": true, value: settings.to || "", onChange: (e) => onChange({ to: e.target.value === "" ? 0 : whole(e.target.value, 0, 1) }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "First page shows number"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", step: "1", value: settings.first, onChange: (e) => onChange({ first: Math.round(Number(e.target.value)) || 0 }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Position"), /* @__PURE__ */ React.createElement(SelectInput, { options: PAGE_NUMBER_POSITIONS, value: settings.position, onChange: (position) => onChange({ position }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Style"), /* @__PURE__ */ React.createElement(SelectInput, { options: PAGE_NUMBER_FORMATS, value: settings.format, onChange: (format) => onChange({ format }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Size (pt)"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: "4", max: "48", value: settings.size, onChange: (e) => onChange({ size: Math.min(48, whole(e.target.value, 10, 4)) }) })), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Distance from edge (mm)"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: "0", max: "75", step: "0.5", value: marginInToMm(settings.marginIn), onChange: (e) => onChange({ marginIn: Math.min(3, mmToMarginIn(e.target.value)) }) })), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Color"), /* @__PURE__ */ React.createElement(ColorPickerButton, { ariaLabel: "Page number colour", value: settings.color, onChange: (hex3) => onChange({ color: hex3 }) })), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, 'Pages are counted by their place in the document. "Outer corner" puts odd pages on the right and even pages on the left, like a printed booklet. Drawn on top of everything in Export PDF and Send to ZineArranger.'));
   }
 
+  // apps/ZEditor/src/ui/settings/PageSizeSettings.jsx
+  var { useState: useState60 } = React;
+  function PageSizeSettings({ page, onApply }) {
+    const current3 = page ? trimSizeMm(page) : { width: 148, height: 210 };
+    const [presetKey, setPresetKey] = useState60("custom");
+    const [landscape, setLandscape] = useState60(current3.width > current3.height);
+    const [wText, setWText] = useState60(String(current3.width));
+    const [hText, setHText] = useState60(String(current3.height));
+    const preset = PAGE_SIZE_PRESETS.find((p) => p.key === presetKey);
+    const size = preset ? presetSizeMm(preset, landscape) : { width: cleanSizeMm(wText, current3.width), height: cleanSizeMm(hText, current3.height) };
+    const choose = (key) => {
+      setPresetKey(key);
+      const chosen = PAGE_SIZE_PRESETS.find((p) => p.key === key);
+      if (chosen && chosen.preferLandscape) setLandscape(true);
+      if (chosen) {
+        const s = presetSizeMm(chosen, chosen.preferLandscape || landscape);
+        setWText(String(s.width));
+        setHText(String(s.height));
+      }
+    };
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Paper size"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: presetKey, onChange: (e) => choose(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "custom" }, "Custom size (mm)"), PAGE_SIZE_PRESETS.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.key, value: p.key }, p.label)))), preset ? /* @__PURE__ */ React.createElement("label", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Orientation"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: landscape ? "landscape" : "portrait", onChange: (e) => setLandscape(e.target.value === "landscape") }, /* @__PURE__ */ React.createElement("option", { value: "portrait" }, "Portrait"), /* @__PURE__ */ React.createElement("option", { value: "landscape" }, "Landscape"))) : /* @__PURE__ */ React.createElement("div", { className: "ze-format-inline" }, /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: SIZE_MIN_MM, max: SIZE_MAX_MM, step: "0.5", "aria-label": "Width (mm)", title: "Width (mm)", value: wText, onChange: (e) => setWText(e.target.value), onBlur: () => setWText(String(size.width)) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: 0 } }, "×"), /* @__PURE__ */ React.createElement(NumberBox, { className: "ze-format-number", min: SIZE_MIN_MM, max: SIZE_MAX_MM, step: "0.5", "aria-label": "Height (mm)", title: "Height (mm)", value: hText, onChange: (e) => setHText(e.target.value), onBlur: () => setHText(String(size.height)) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: 0 } }, "mm")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Will be ", size.width, " × ", size.height, " mm (the trimmed size; a bleed adds to it)."), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => onApply(size.width, size.height, false) }, "Apply to this page"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", onClick: () => onApply(size.width, size.height, true) }, "Apply to all pages")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Items stay where they are (measured from the top-left corner); the size is not a scale. Blank pages only."));
+  }
+
   // apps/ZEditor/src/ui/settings/RulersSettings.jsx
   function RulersSettings({ unit: unit2, onUnitChange, guides, onClearGuides, snap: snap2, onSnapChange, locked, onLockedChange }) {
     const sorted = [...guides].sort((a, b) => a.axis === b.axis ? a.pos - b.pos : a.axis === "x" ? -1 : 1);
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Units"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: unit2, onChange: (e) => onUnitChange(e.target.value) }, RULER_UNITS.map((u) => /* @__PURE__ */ React.createElement("option", { key: u.key, value: u.key }, u.label)))), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: snap2, onChange: (e) => onSnapChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Snap items to guides and to other items (Alt while dragging: no snap)")), /* @__PURE__ */ React.createElement("label", { className: "ze-format-field", style: { display: "flex", flexDirection: "row", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: locked, onChange: (e) => onLockedChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Lock guides (freeze them where they are)")), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Guides on this page (", guides.length, ")"), sorted.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint", style: { margin: "0 0 6px" } }, sorted.map((g) => (g.axis === "x" ? "| " : "— ") + formatInUnit(g.pos, unit2)).join(" · ")), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", disabled: locked || !guides.length, onClick: onClearGuides }, "Clear all guides (every page)")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Drag from the top ruler for a horizontal guide, or from the left ruler for a vertical one. Drag a guide to move it, or back onto its ruler to remove it. Hold Shift to land on whole units. Guides show on every page, are saved with the project, and never print."));
   }
 
-  // apps/ZEditor/src/ui/topbar/PageMenu.jsx
-  var { useState: useState61 } = React;
-  function PageMenuBody({ rows, close }) {
-    const [customizing, setCustomizing] = useState61(null);
-    const active = rows.find((r) => r.key === customizing);
-    if (active) {
-      return /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings" }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-settings-head" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-back", title: "Back", onClick: () => setCustomizing(null) }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 20 20", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12.5 5.5L8 10l4.5 4.5" }))), /* @__PURE__ */ React.createElement("span", null, active.label)), active.settings);
-    }
-    return rows.map((row) => /* @__PURE__ */ React.createElement("div", { key: row.key, className: "ze-menu-toggle-row" + (row.disabled ? " disabled" : "") }, /* @__PURE__ */ React.createElement("div", { className: "ze-menu-toggle-text" }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-toggle-label" }, row.label), row.detail && /* @__PURE__ */ React.createElement("span", { className: "ze-menu-toggle-detail" }, row.detail)), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-customize", disabled: row.disabled, onClick: () => {
-      if (row.onOpen) {
-        row.onOpen();
-        if (close) close();
-      } else setCustomizing(row.key);
-    } }, row.openLabel || "Customize…"), !row.noToggle && /* @__PURE__ */ React.createElement("label", { className: "toggle-switch", title: (row.checked ? "Turn off " : "Turn on ") + row.label }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: row.checked, disabled: row.disabled, onChange: (e) => row.onToggle(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "toggle-slider" }))));
+  // apps/ZEditor/src/ui/page/PagePanel.jsx
+  var GROUPS2 = { setup: "Page setup", look: "Look", marks: "Marks and guides" };
+  var Chip = ({ children }) => /* @__PURE__ */ React.createElement("span", { className: "zn-spd-chip" }, children);
+  var headTitle = (name, chip) => /* @__PURE__ */ React.createElement(React.Fragment, null, name, /* @__PURE__ */ React.createElement(Chip, null, chip));
+  function SwitchRow({ title: title2, note, checked, disabled, onChange }) {
+    return /* @__PURE__ */ React.createElement("label", { className: "ze-panel-switch ze-panel-switch-wide" + (disabled ? " is-off" : "") }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, title2), /* @__PURE__ */ React.createElement("small", null, note)), /* @__PURE__ */ React.createElement("span", { className: "toggle-switch" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked, disabled, onChange: (e) => onChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "toggle-slider" })));
+  }
+  function PagePanel({ open, section, setSection, onClose, doc, view, edits, pageBleed, pageSize, guideSet, dialogs }) {
+    if (!open) return null;
+    const { pages, selectedPage, pageFilter } = doc;
+    const { updatePageFilter } = edits;
+    const blank = Boolean(selectedPage) && selectedPage.isBlank && !selectedPage.isCanvas;
+    const filterOn2 = pageFilter.type !== "none";
+    const sections = [
+      { id: "layout", label: "Layout", icon: "pageLayout", group: GROUPS2.setup },
+      { id: "size", label: "Size", icon: "pageSize", group: GROUPS2.setup },
+      { id: "bleed", label: "Bleed", icon: "pageBleed", group: GROUPS2.setup },
+      { id: "filter", label: "Filter", icon: "pageFilter", group: GROUPS2.look, on: filterOn2 },
+      { id: "onion", label: "Onion skin", icon: "pageOnion", group: GROUPS2.look, on: view.onionSkinOn },
+      { id: "numbers", label: "Page numbers", icon: "pageNumbers", group: GROUPS2.marks, on: view.pageNumbers.on },
+      { id: "rulers", label: "Ruler guides", icon: "pageRuler", group: GROUPS2.marks, on: view.rulersOn },
+      { id: "guides", label: "Page guide", icon: "pageGuide", group: GROUPS2.marks, on: view.guidesOn }
+    ];
+    const blankOnly = /* @__PURE__ */ React.createElement(PanelNote, null, selectedPage ? "This page was made from a PDF or is a canvas, so its size is fixed. Pick a blank page to change it." : "There is no page yet.");
+    const content = {
+      layout: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Layout", "Adds pages"), lead: "Ready-made pages to start from." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "pageLayout", title: "Choose a layout…", note: "Pick from ready-made pages", disabled: pages.length === 0, onClick: () => {
+        onClose();
+        dialogs.setLayoutOpen(true);
+      } }))),
+      size: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Size", "This page or all pages"), lead: blank ? "Now " + trimSizeMm(selectedPage).width + " × " + trimSizeMm(selectedPage).height + " mm. The paper size of a blank page." : "The paper size of a blank page." }), blank ? /* @__PURE__ */ React.createElement(PageSizeSettings, { key: selectedPage.key + ":" + selectedPage.width + "x" + selectedPage.height, page: selectedPage, onApply: pageSize.setPageSizeMm }) : blankOnly),
+      bleed: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Bleed", "This page or all pages"), lead: blank ? selectedPage.bleedMm > 0 ? selectedPage.bleedMm + " mm on this page." : "None on this page." : "Extra picture past the cut edge." }), blank ? /* @__PURE__ */ React.createElement(BleedSettings, { key: selectedPage.key + ":" + selectedPage.bleedMm, currentMm: selectedPage.bleedMm, onApply: pageBleed.setPageBleed }) : blankOnly),
+      filter: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Filter", "This page"), lead: "A colour effect over the whole page." }), /* @__PURE__ */ React.createElement(
+        SwitchRow,
+        {
+          title: "Filter",
+          disabled: !selectedPage,
+          checked: filterOn2,
+          note: filterOn2 ? (PAGE_FILTER_OPTIONS.find((o) => o.key === pageFilter.type) || PAGE_FILTER_OPTIONS[0]).label : "Off",
+          onChange: (on) => updatePageFilter(on ? { type: pageFilter.lastType && pageFilter.lastType !== "none" ? pageFilter.lastType : "grayscale" } : { type: "none", lastType: pageFilter.type })
+        }
+      ), /* @__PURE__ */ React.createElement("div", { className: "ze-panel-gap" }), /* @__PURE__ */ React.createElement(
+        FilterSettings,
+        {
+          filterType: pageFilter.type,
+          onFilterTypeChange: (type) => updatePageFilter({ type }),
+          duotoneDark: pageFilter.darkColor || DEFAULT_DUOTONE_DARK,
+          duotoneLight: pageFilter.lightColor || DEFAULT_DUOTONE_LIGHT,
+          onDuotoneDarkChange: (darkColor) => updatePageFilter({ darkColor }),
+          onDuotoneLightChange: (lightColor) => updatePageFilter({ lightColor }),
+          filter: pageFilter,
+          onFilterPatch: updatePageFilter
+        }
+      )),
+      onion: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Onion skin", "All pages"), lead: "See the previous page faintly under this one." }), /* @__PURE__ */ React.createElement(SwitchRow, { title: "Onion skin", note: view.onionSkinOn ? "On" : "Off", checked: view.onionSkinOn, onChange: view.setOnionSkinOn }), /* @__PURE__ */ React.createElement("div", { className: "ze-panel-gap" }), /* @__PURE__ */ React.createElement(OnionSkinSettings, { opacity: view.onionSkinOpacity, onOpacityChange: view.setOnionSkinOpacity })),
+      numbers: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Page numbers", "All pages"), lead: "Numbers printed on the pages." }), /* @__PURE__ */ React.createElement(SwitchRow, { title: "Page numbers", note: view.pageNumbers.on ? "On" : "Off", checked: view.pageNumbers.on, onChange: (on) => view.setPageNumbers((current3) => ({ ...current3, on })) }), /* @__PURE__ */ React.createElement("div", { className: "ze-panel-gap" }), /* @__PURE__ */ React.createElement(PageNumbersSettings, { settings: view.pageNumbers, pageCount: pages.length, onChange: (patch) => view.setPageNumbers((current3) => ({ ...current3, ...patch })) })),
+      rulers: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Ruler guides", "All pages"), lead: "Rulers along the page edges, and the guide lines you drag out of them." }), /* @__PURE__ */ React.createElement(SwitchRow, { title: "Rulers and guides", note: guideSet.visible.length ? guideSet.visible.length + " guide" + (guideSet.visible.length === 1 ? "" : "s") : "No guides yet", checked: view.rulersOn, onChange: view.setRulersOn }), /* @__PURE__ */ React.createElement("div", { className: "ze-panel-gap" }), /* @__PURE__ */ React.createElement(
+        RulersSettings,
+        {
+          unit: view.rulerUnit,
+          onUnitChange: view.setRulerUnit,
+          guides: guideSet.visible,
+          onClearGuides: guideSet.clearAll,
+          snap: view.snapToGuidesOn,
+          onSnapChange: view.setSnapToGuidesOn,
+          locked: view.guidesLocked,
+          onLockedChange: view.setGuidesLocked
+        }
+      )),
+      guides: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: headTitle("Page guide", "All pages"), lead: "A fixed frame on every page: margins and bleed lines for a paper format." }), /* @__PURE__ */ React.createElement(SwitchRow, { title: "Page guide", note: view.guidesOn ? "On" : "Off", checked: view.guidesOn, onChange: view.setGuidesOn }), /* @__PURE__ */ React.createElement("div", { className: "ze-panel-gap" }), /* @__PURE__ */ React.createElement(
+        GuidesSettings,
+        {
+          format: view.guideFormat,
+          onFormatChange: view.setGuideFormat,
+          marginXIn: view.guideMarginXIn,
+          onMarginXChange: view.setGuideMarginXIn,
+          marginYIn: view.guideMarginYIn,
+          onMarginYChange: view.setGuideMarginYIn,
+          bleedIn: view.guideBleedIn,
+          onBleedChange: view.setGuideBleedIn
+        }
+      ))
+    };
+    return /* @__PURE__ */ React.createElement(SidePanelDialog, { open: true, title: "Page", sections, active: section, onSelect: setSection, onClose }, content[section] || content.layout);
   }
 
   // apps/ZEditor/src/ui/topbar/Topbar.jsx
   function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize, guideSet, project, dialogs, exporter, status }) {
-    const { pages, selectedPage, pageFilter } = doc;
-    const { updatePageFilter } = edits;
+    const { pages, selectedPage } = doc;
+    const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "aed34ad"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "3462c5b"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -28919,125 +28996,7 @@ ${parts2.join("\n")}</g>`);
         },
         onBlur: () => setDocTitle((t) => t.trim())
       }
-    ), /* @__PURE__ */ React.createElement(TopMenu, { label: "Page" }, ({ close }) => /* @__PURE__ */ React.createElement(
-      PageMenuBody,
-      {
-        close,
-        rows: [
-          {
-            key: "layout",
-            label: "Layout",
-            detail: "ready-made pages",
-            noToggle: true,
-            openLabel: "Choose…",
-            disabled: doc.pages.length === 0,
-            onOpen: () => dialogs.setLayoutOpen(true)
-          },
-          {
-            key: "size",
-            label: "Size",
-            detail: selectedPage && selectedPage.isBlank && !selectedPage.isCanvas ? trimSizeMm(selectedPage).width + " × " + trimSizeMm(selectedPage).height + " mm" : "blank pages only",
-            noToggle: true,
-            openLabel: "Set…",
-            disabled: !selectedPage || !selectedPage.isBlank || selectedPage.isCanvas,
-            settings: /* @__PURE__ */ React.createElement(PageSizeSettings, { key: selectedPage ? selectedPage.key + ":" + selectedPage.width + "x" + selectedPage.height : "none", page: selectedPage, onApply: pageSize.setPageSizeMm })
-          },
-          {
-            key: "bleed",
-            label: "Bleed",
-            detail: selectedPage && selectedPage.isBlank && !selectedPage.isCanvas ? selectedPage.bleedMm > 0 ? selectedPage.bleedMm + " mm on this page" : "none on this page" : "blank pages only",
-            noToggle: true,
-            openLabel: "Set…",
-            disabled: !selectedPage || !selectedPage.isBlank || selectedPage.isCanvas,
-            settings: /* @__PURE__ */ React.createElement(BleedSettings, { key: selectedPage ? selectedPage.key + ":" + selectedPage.bleedMm : "none", currentMm: selectedPage ? selectedPage.bleedMm : 0, onApply: pageBleed.setPageBleed })
-          },
-          {
-            key: "filter",
-            label: "Filter",
-            // Per page, so it needs a page to act on. Turning it off
-            // remembers the filter it was on, and turning it back on
-            // restores that (its settings stay on the page throughout).
-            disabled: !selectedPage,
-            detail: pageFilter.type !== "none" ? (PAGE_FILTER_OPTIONS.find((o) => o.key === pageFilter.type) || PAGE_FILTER_OPTIONS[0]).label : null,
-            checked: pageFilter.type !== "none",
-            onToggle: (on) => updatePageFilter(on ? { type: pageFilter.lastType && pageFilter.lastType !== "none" ? pageFilter.lastType : "grayscale" } : { type: "none", lastType: pageFilter.type }),
-            settings: /* @__PURE__ */ React.createElement(
-              FilterSettings,
-              {
-                filterType: pageFilter.type,
-                onFilterTypeChange: (type) => updatePageFilter({ type }),
-                duotoneDark: pageFilter.darkColor || DEFAULT_DUOTONE_DARK,
-                duotoneLight: pageFilter.lightColor || DEFAULT_DUOTONE_LIGHT,
-                onDuotoneDarkChange: (darkColor) => updatePageFilter({ darkColor }),
-                onDuotoneLightChange: (lightColor) => updatePageFilter({ lightColor }),
-                filter: pageFilter,
-                onFilterPatch: updatePageFilter
-              }
-            )
-          },
-          {
-            key: "onion",
-            label: "Onion Skin",
-            checked: view.onionSkinOn,
-            onToggle: view.setOnionSkinOn,
-            settings: /* @__PURE__ */ React.createElement(OnionSkinSettings, { opacity: view.onionSkinOpacity, onOpacityChange: view.setOnionSkinOpacity })
-          },
-          {
-            key: "pageNumbers",
-            label: "Page Numbers",
-            checked: view.pageNumbers.on,
-            onToggle: (on) => view.setPageNumbers((current3) => ({ ...current3, on })),
-            settings: /* @__PURE__ */ React.createElement(
-              PageNumbersSettings,
-              {
-                settings: view.pageNumbers,
-                pageCount: pages.length,
-                onChange: (patch) => view.setPageNumbers((current3) => ({ ...current3, ...patch }))
-              }
-            )
-          },
-          {
-            key: "rulers",
-            label: "Ruler Guide",
-            detail: guideSet.visible.length ? String(guideSet.visible.length) : null,
-            checked: view.rulersOn,
-            onToggle: view.setRulersOn,
-            settings: /* @__PURE__ */ React.createElement(
-              RulersSettings,
-              {
-                unit: view.rulerUnit,
-                onUnitChange: view.setRulerUnit,
-                guides: guideSet.visible,
-                onClearGuides: guideSet.clearAll,
-                snap: view.snapToGuidesOn,
-                onSnapChange: view.setSnapToGuidesOn,
-                locked: view.guidesLocked,
-                onLockedChange: view.setGuidesLocked
-              }
-            )
-          },
-          {
-            key: "guides",
-            label: "Page Guide",
-            checked: view.guidesOn,
-            onToggle: view.setGuidesOn,
-            settings: /* @__PURE__ */ React.createElement(
-              GuidesSettings,
-              {
-                format: view.guideFormat,
-                onFormatChange: view.setGuideFormat,
-                marginXIn: view.guideMarginXIn,
-                onMarginXChange: view.setGuideMarginXIn,
-                marginYIn: view.guideMarginYIn,
-                onMarginYChange: view.setGuideMarginYIn,
-                bleedIn: view.guideBleedIn,
-                onBleedChange: view.setGuideBleedIn
-              }
-            )
-          }
-        ]
-      }
-    )), /* @__PURE__ */ React.createElement("div", { className: "ze-topbar-control" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-trigger", "aria-haspopup": "dialog", title: "Open, save and manage this project", onClick: () => dialogs.openProjectPanel("open") }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-trigger-label" }, savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project"))), /* @__PURE__ */ React.createElement(TopMenu, { label: exporting ? "Exporting…" : sendingToArranger ? "Sending…" : "Export", solid: true }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+    ), /* @__PURE__ */ React.createElement("div", { className: "ze-topbar-control" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-trigger", "aria-haspopup": "dialog", title: "Page set-up, looks, page numbers and guides", onClick: () => setPageSection("layout") }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-trigger-label" }, "Page"))), /* @__PURE__ */ React.createElement(PagePanel, { open: Boolean(pageSection), section: pageSection, setSection: setPageSection, onClose: () => setPageSection(null), doc, view, edits, pageBleed, pageSize, guideSet, dialogs }), /* @__PURE__ */ React.createElement("div", { className: "ze-topbar-control" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-menu-trigger", "aria-haspopup": "dialog", title: "Open, save and manage this project", onClick: () => dialogs.openProjectPanel("open") }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-trigger-label" }, savingProject ? "Saving…" : justSaved ? "Saved ✓" : "Project"))), /* @__PURE__ */ React.createElement(TopMenu, { label: exporting ? "Exporting…" : sendingToArranger ? "Sending…" : "Export", solid: true }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
       MenuItem,
       {
         close,

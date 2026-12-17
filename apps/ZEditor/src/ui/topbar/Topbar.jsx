@@ -1,21 +1,12 @@
 // The top bar: brand, undo/redo, the zine title, and the Page / Project / Export menus.
 
-import { DEFAULT_DUOTONE_DARK, DEFAULT_DUOTONE_LIGHT, PAGE_FILTER_OPTIONS } from "../../model/pageFilters.js";
-import { PageSizeSettings } from "../settings/PageSizeSettings.jsx";
-import { trimSizeMm } from "../../model/pageSize.js";
-import { BleedSettings } from "../settings/BleedSettings.jsx";
-import { FilterSettings } from "../settings/FilterSettings.jsx";
-import { GuidesSettings } from "../settings/GuidesSettings.jsx";
-import { OnionSkinSettings } from "../settings/OnionSkinSettings.jsx";
 import { shareAvailable } from "../../../../../shared/js/share.js";
-import { PageNumbersSettings } from "../settings/PageNumbersSettings.jsx";
-import { RulersSettings } from "../settings/RulersSettings.jsx";
-import { PageMenuBody } from "./PageMenu.jsx";
+import { PagePanel } from "../page/PagePanel.jsx";
 import { MenuCheck, MenuItem, TopMenu } from "./TopMenu.jsx";
 
 export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize, guideSet, project, dialogs, exporter, status }) {
-  const { pages, selectedPage, pageFilter } = doc;
-  const { updatePageFilter } = edits;
+  const { pages, selectedPage } = doc;
+  const [pageSection, setPageSection] = React.useState(null); // the Page panel: the section showing, or null when closed
   const { docTitle, setDocTitle, savingProject, justSaved } = project;
   const { exporting, sendingToArranger } = exporter;
 
@@ -66,126 +57,13 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }}
           onBlur={() => setDocTitle((t) => t.trim())}
         />
-        <TopMenu label="Page">
-          {({ close }) => (
-            <PageMenuBody
-              close={close}
-              rows={[
-                {
-                  key: "layout",
-                  label: "Layout",
-                  detail: "ready-made pages",
-                  noToggle: true,
-                  openLabel: "Choose…",
-                  disabled: doc.pages.length === 0,
-                  onOpen: () => dialogs.setLayoutOpen(true),
-                },
-                {
-                  key: "size",
-                  label: "Size",
-                  detail: selectedPage && selectedPage.isBlank && !selectedPage.isCanvas ? trimSizeMm(selectedPage).width + " × " + trimSizeMm(selectedPage).height + " mm" : "blank pages only",
-                  noToggle: true,
-                  openLabel: "Set…",
-                  disabled: !selectedPage || !selectedPage.isBlank || selectedPage.isCanvas,
-                  settings: <PageSizeSettings key={selectedPage ? selectedPage.key + ":" + selectedPage.width + "x" + selectedPage.height : "none"} page={selectedPage} onApply={pageSize.setPageSizeMm} />,
-                },
-                {
-                  key: "bleed",
-                  label: "Bleed",
-                  detail: selectedPage && selectedPage.isBlank && !selectedPage.isCanvas ? (selectedPage.bleedMm > 0 ? selectedPage.bleedMm + " mm on this page" : "none on this page") : "blank pages only",
-                  noToggle: true,
-                  openLabel: "Set…",
-                  disabled: !selectedPage || !selectedPage.isBlank || selectedPage.isCanvas,
-                  settings: <BleedSettings key={selectedPage ? selectedPage.key + ":" + selectedPage.bleedMm : "none"} currentMm={selectedPage ? selectedPage.bleedMm : 0} onApply={pageBleed.setPageBleed} />,
-                },
-                {
-                  key: "filter",
-                  label: "Filter",
-                  // Per page, so it needs a page to act on. Turning it off
-                  // remembers the filter it was on, and turning it back on
-                  // restores that (its settings stay on the page throughout).
-                  disabled: !selectedPage,
-                  detail: pageFilter.type !== "none"
-                    ? (PAGE_FILTER_OPTIONS.find((o) => o.key === pageFilter.type) || PAGE_FILTER_OPTIONS[0]).label
-                    : null,
-                  checked: pageFilter.type !== "none",
-                  onToggle: (on) => updatePageFilter(on
-                    ? { type: pageFilter.lastType && pageFilter.lastType !== "none" ? pageFilter.lastType : "grayscale" }
-                    : { type: "none", lastType: pageFilter.type }),
-                  settings: (
-                    <FilterSettings
-                      filterType={pageFilter.type}
-                      onFilterTypeChange={(type) => updatePageFilter({ type })}
-                      duotoneDark={pageFilter.darkColor || DEFAULT_DUOTONE_DARK}
-                      duotoneLight={pageFilter.lightColor || DEFAULT_DUOTONE_LIGHT}
-                      onDuotoneDarkChange={(darkColor) => updatePageFilter({ darkColor })}
-                      onDuotoneLightChange={(lightColor) => updatePageFilter({ lightColor })}
-                      filter={pageFilter}
-                      onFilterPatch={updatePageFilter}
-                    />
-                  ),
-                },
-                {
-                  key: "onion",
-                  label: "Onion Skin",
-                  checked: view.onionSkinOn,
-                  onToggle: view.setOnionSkinOn,
-                  settings: <OnionSkinSettings opacity={view.onionSkinOpacity} onOpacityChange={view.setOnionSkinOpacity} />,
-                },
-                {
-                  key: "pageNumbers",
-                  label: "Page Numbers",
-                  checked: view.pageNumbers.on,
-                  onToggle: (on) => view.setPageNumbers((current) => ({ ...current, on })),
-                  settings: (
-                    <PageNumbersSettings
-                      settings={view.pageNumbers}
-                      pageCount={pages.length}
-                      onChange={(patch) => view.setPageNumbers((current) => ({ ...current, ...patch }))}
-                    />
-                  ),
-                },
-                {
-                  key: "rulers",
-                  label: "Ruler Guide",
-                  detail: guideSet.visible.length ? String(guideSet.visible.length) : null,
-                  checked: view.rulersOn,
-                  onToggle: view.setRulersOn,
-                  settings: (
-                    <RulersSettings
-                      unit={view.rulerUnit}
-                      onUnitChange={view.setRulerUnit}
-                      guides={guideSet.visible}
-                      onClearGuides={guideSet.clearAll}
-                      snap={view.snapToGuidesOn}
-                      onSnapChange={view.setSnapToGuidesOn}
-                      locked={view.guidesLocked}
-                      onLockedChange={view.setGuidesLocked}
-                    />
-                  ),
-                },
-                {
-                  key: "guides",
-                  label: "Page Guide",
-                  checked: view.guidesOn,
-                  onToggle: view.setGuidesOn,
-                  settings: (
-                    <GuidesSettings
-                      format={view.guideFormat}
-                      onFormatChange={view.setGuideFormat}
-                      marginXIn={view.guideMarginXIn}
-                      onMarginXChange={view.setGuideMarginXIn}
-                      marginYIn={view.guideMarginYIn}
-                      onMarginYChange={view.setGuideMarginYIn}
-                      bleedIn={view.guideBleedIn}
-                      onBleedChange={view.setGuideBleedIn}
-                    />
-                  ),
-                },
-              ]}
-            />
-          )}
-        </TopMenu>
+        {/* Page opens the Page panel (ui/page/PagePanel.jsx), not a menu: layout, size, bleed, filter, onion skin, page numbers, guides. */}
+        <div className="ze-topbar-control">
+          <button type="button" className="ze-menu-trigger" aria-haspopup="dialog" title="Page set-up, looks, page numbers and guides" onClick={() => setPageSection("layout")}>
+            <span className="ze-menu-trigger-label">Page</span>
+          </button>
+        </div>
+        <PagePanel open={Boolean(pageSection)} section={pageSection} setSection={setPageSection} onClose={() => setPageSection(null)} doc={doc} view={view} edits={edits} pageBleed={pageBleed} pageSize={pageSize} guideSet={guideSet} dialogs={dialogs} />
         {/* Project opens the Project panel (ui/project/ProjectPanel.jsx), not a menu: open, save, new, template, fonts, backups, downloads. */}
         <div className="ze-topbar-control">
           <button type="button" className="ze-menu-trigger" aria-haspopup="dialog" title="Open, save and manage this project" onClick={() => dialogs.openProjectPanel("open")}>

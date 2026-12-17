@@ -1,6 +1,6 @@
 ## Intro
 
-**Layout** (Page menu) gives you **ready-made pages**, like the layouts in slide apps: grey boxes where pictures go, and text boxes already filled with lorem ipsum so you can see how real text will sit. There are 11: full text, picture above or below the text, picture left or right of the text, title and text, full picture, two columns, cover, picture and caption, and title with two columns. Everything a layout makes is an ordinary item (a rectangle and text boxes) that you can move, resize, restyle or delete.
+**Layout** (Page panel) gives you **ready-made pages**, like the layouts in slide apps: grey boxes where pictures go, and text boxes already filled with lorem ipsum so you can see how real text will sit. There are 11: full text, picture above or below the text, picture left or right of the text, title and text, full picture, two columns, cover, picture and caption, and title with two columns. Everything a layout makes is an ordinary item (a rectangle and text boxes) that you can move, resize, restyle or delete.
 
 ## How to use
 
