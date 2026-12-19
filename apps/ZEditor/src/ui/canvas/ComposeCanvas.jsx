@@ -41,7 +41,7 @@ const { useState, useRef, useEffect, useLayoutEffect } = React;
 export function ComposeCanvas({
   pdfDocsRef, page, guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn, tool,
   pageFilter, onionGhostSrc, onionSkinOpacity, pageNumberSpec: numberSpec,
-  penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper, lineDefaults,
+  penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper, highlighterInk, lineDefaults,
   annotations, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId, priorityAnnId,
   onSelectAnnotation, onSelectAnnotations, onMoveAnnotations, onRotateAnnotations, onAddText, onAddRect, onAddStroke, onUpdateAnnotation, onEraseStroke, onToggleCrop,
   onStartTextEdit, onFinishTextEdit, onLinkNextFrame, onUnlinkNextFrame, snapGuides, snapItems,
@@ -317,7 +317,8 @@ export function ComposeCanvas({
     const color = tool === "highlighter" ? highlighterColor : penColor;
     const width = tool === "highlighter" ? highlighterWidth : penWidth;
     const taper = tool === "highlighter" ? highlighterTaper : penTaper;
-    drawingRef.current = { tool, color, width, taper, points: [[start.x, start.y]] };
+    const ink = tool === "highlighter" ? { realistic: Boolean(highlighterInk && highlighterInk.realistic), glow: highlighterInk ? highlighterInk.glow : 0 } : {};
+    drawingRef.current = { tool, color, width, taper, ...ink, points: [[start.x, start.y]] };
     setDrawTick((t) => t + 1);
     // Highlighter: while Shift is held (or the touch bar's Shift is on) the stroke is a straight line from where the Shift began to the pointer,
     // snapped to flat, upright or 45° when it is within a few degrees of that. Letting go of Shift goes back to drawing freehand from the pointer.
@@ -343,6 +344,7 @@ export function ComposeCanvas({
           color: drawingRef.current.color,
           strokeWidth: drawingRef.current.width,
           taper: drawingRef.current.taper,
+          ...(drawingRef.current.tool === "highlighter" ? { realistic: drawingRef.current.realistic, glow: drawingRef.current.glow } : {}),
         });
       }
       drawingRef.current = null;

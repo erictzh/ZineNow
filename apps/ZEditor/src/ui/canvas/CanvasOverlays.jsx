@@ -2,13 +2,13 @@
 
 import { MAIN_SCALE } from "../../constants.js";
 import { lineHeads, linePieces, pieceD } from "../../model/lineStyles.js";
-import { smoothPathD, taperedPathD } from "../../model/strokes.js";
+import { highlighterPasses, isRealisticInk, smoothPathD, taperedPathD } from "../../model/strokes.js";
 import { GuidesOverlay } from "./GuidesOverlay.jsx";
 
 // The pen/highlighter stroke while the mouse is still down.
 export function LiveStroke({ drawing, pageSize }) {
   return (
-    <svg className="ze-stroke-svg" width={pageSize.width} height={pageSize.height}>
+    <svg className="ze-stroke-svg" width={pageSize.width} height={pageSize.height} style={drawing && isRealisticInk(drawing) ? { mixBlendMode: "multiply" } : undefined}>
       {drawing && drawing.tool === "line" && linePieces({ ...drawing.line, points: drawing.points }).map((p, i) => (
         <path key={i} d={pieceD(p)} fill="none" stroke={drawing.color} strokeWidth={p.width} strokeLinecap={p.cap}
           strokeDasharray={p.dasharray ? p.dasharray.join(" ") : undefined} />
@@ -16,24 +16,11 @@ export function LiveStroke({ drawing, pageSize }) {
       {drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => (
         <path key={"h" + i} d={h.d} fill={h.filled ? (h.color || drawing.color) : "none"} stroke={h.filled ? "none" : (h.color || drawing.color)} strokeWidth={drawing.width} strokeLinecap="round" strokeLinejoin="round" />
       ))}
-      {drawing && drawing.tool !== "line" && (drawing.taper > 0 ? (
-        <path
-          d={taperedPathD(drawing.points, drawing.width, drawing.taper)}
-          fill={drawing.color}
-          fillOpacity={drawing.tool === "highlighter" ? 0.45 : 1}
-          stroke="none"
-        />
+      {drawing && drawing.tool !== "line" && highlighterPasses(drawing).map((pass, i) => (drawing.taper > 0 ? (
+        <path key={i} d={taperedPathD(drawing.points, drawing.width * pass.scale, drawing.taper)} fill={drawing.color} fillOpacity={drawing.tool === "highlighter" ? pass.opacity : 1} stroke="none" />
       ) : (
-        <path
-          d={smoothPathD(drawing.points)}
-          fill="none"
-          stroke={drawing.color}
-          strokeWidth={drawing.width}
-          strokeOpacity={drawing.tool === "highlighter" ? 0.45 : 1}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
+        <path key={i} d={smoothPathD(drawing.points)} fill="none" stroke={drawing.color} strokeWidth={drawing.width * pass.scale} strokeOpacity={drawing.tool === "highlighter" ? pass.opacity : 1} strokeLinecap="round" strokeLinejoin="round" />
+      )))}
     </svg>
   );
 }

@@ -1,7 +1,7 @@
 // Draws pen/highlighter strokes and rectangles/ellipses on a canvas.
 
 import { isLine, lineHeads, linePieces } from "../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { drawBoxWithEffects } from "./boxEffects.js";
 import { paintRectFill } from "./gradients.js";
 
@@ -46,16 +46,19 @@ export function drawStrokeOnCanvas(ctx, ann, scaleFactor) {
   const taper = ann.taper || 0;
   const pts = ann.points.map((p) => [p[0] * scaleFactor, p[1] * scaleFactor]);
   ctx.save();
-  ctx.globalAlpha = isHi ? 0.45 : 1;
-  if (taper > 0) {
-    ctx.fillStyle = color;
-    ctx.fill(new Path2D(taperedPathD(pts, width, taper)));
-  } else {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke(new Path2D(smoothPathD(pts)));
+  // A realistic highlighter is a few passes (a soft glow, then the stroke); the blend (multiply) is applied around the whole item by the caller.
+  for (const pass of highlighterPasses(ann)) {
+    ctx.globalAlpha = isHi ? pass.opacity : 1;
+    if (taper > 0) {
+      ctx.fillStyle = color;
+      ctx.fill(new Path2D(taperedPathD(pts, width * pass.scale, taper)));
+    } else {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width * pass.scale;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(smoothPathD(pts)));
+    }
   }
   ctx.restore();
 }

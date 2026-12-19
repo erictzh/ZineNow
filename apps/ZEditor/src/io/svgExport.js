@@ -10,7 +10,7 @@ import { imageEdgeOutline, imageShadowOffset } from "../model/imageEffects.js";
 import { rectOutline } from "../model/outlines.js";
 import { RECT_CONTROLS } from "../model/rect.js";
 import { isLine, lineHeads, linePieces, pieceD } from "../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { textLook } from "../model/text/textLook.js";
 import { traceContentBounds, traceDrawList } from "../model/trace/traceLayer.js";
 import { flattenedImagePatch, rasterizedRectPatch, rasterizedTextPatch } from "../render/bake.js";
@@ -114,9 +114,11 @@ function strokeSvg(ann) {
   const isHi = ann.tool === "highlighter";
   const color = ann.color || (isHi ? HIGHLIGHTER_DEFAULTS.color : PEN_DEFAULTS.color);
   const width = ann.strokeWidth || (isHi ? HIGHLIGHTER_DEFAULTS.width : PEN_DEFAULTS.width);
-  const alpha = isHi ? ` opacity="0.45"` : "";
-  if (ann.taper > 0) return `<path d="${taperedPathD(ann.points, width, ann.taper)}" fill="${color}"${alpha}/>`;
-  return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num(width)}" stroke-linecap="round" stroke-linejoin="round"${alpha}/>`;
+  return highlighterPasses(ann).map((pass) => {
+    const alpha = isHi ? ` opacity="${num(pass.opacity)}"` : "";
+    if (ann.taper > 0) return `<path d="${taperedPathD(ann.points, width * pass.scale, ann.taper)}" fill="${color}"${alpha}/>`;
+    return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num(width * pass.scale)}" stroke-linecap="round" stroke-linejoin="round"${alpha}/>`;
+  }).join("");
 }
 
 // Text with a look SVG text can't carry is embedded as a picture instead (see textAsPicture).

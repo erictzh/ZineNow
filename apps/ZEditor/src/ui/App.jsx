@@ -226,6 +226,7 @@ export function App() {
                 highlighterColor={t.highlighterColor}
                 highlighterWidth={t.highlighterWidth}
                 highlighterTaper={t.highlighterTaper}
+                highlighterInk={t.highlighterInk}
                 lineDefaults={t.lineDefaults}
                 annotations={selectedPage ? (selectedPage.annotations || []) : []}
                 selectedAnnId={selectedAnnId}
