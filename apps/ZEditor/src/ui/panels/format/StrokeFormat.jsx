@@ -2,7 +2,7 @@
 
 import { HIGHLIGHTER_COLOR_SWATCHES, HIGHLIGHTER_DEFAULTS, PEN_COLOR_SWATCHES, PEN_DEFAULTS } from "../../../model/strokes.js";
 import { PanelSection } from "../../controls/PanelSection.jsx";
-import { StrokeFormatFields } from "../../controls/StrokeFormatFields.jsx";
+import { HighlighterInkFields, StrokeFormatFields } from "../../controls/StrokeFormatFields.jsx";
 import { FormatPanelShell } from "./FormatPanelShell.jsx";
 
 export function StrokeFormat({ ann, onUpdate }) {
@@ -23,6 +23,11 @@ export function StrokeFormat({ ann, onUpdate }) {
           onTaper={(t) => patch({ taper: t })}
         />
       </PanelSection>
+      {isHi && (
+        <PanelSection id="stroke.ink" title="Ink" defaultOpen>
+          <HighlighterInkFields realistic={ann.realistic === true} glow={ann.glow == null ? 40 : ann.glow} onRealistic={(realistic) => patch({ realistic, ...(realistic && ann.glow == null ? { glow: 40 } : {}) })} onGlow={(glow) => patch({ glow })} />
+        </PanelSection>
+      )}
     </FormatPanelShell>
   );
 }

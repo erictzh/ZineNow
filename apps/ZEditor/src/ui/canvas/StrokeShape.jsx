@@ -2,7 +2,7 @@
 
 import { bboxOf } from "../../model/annotations.js";
 import { isLine, lineHeads, linePieces, pieceD } from "../../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, smoothPathD, taperedPathD } from "../../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../../model/strokes.js";
 
 // ---- One freehand stroke (pen or highlighter) -----------------------
 // Rendered as a smoothed SVG path; a dashed bounding box appears around
@@ -34,30 +34,15 @@ export function StrokeShape({ ann, tool, isSelected, onPress }) {
             style={{ pointerEvents: pickable ? "stroke" : "none", ...selectCursor }} onMouseDown={handleMouseDown} />
         </React.Fragment>
       )}
-      {!line && (taper > 0 ? (
-        <path
-          data-ann-id={ann.id}
-          d={taperedPathD(ann.points, width, taper)}
-          fill={color}
-          fillOpacity={isHi ? 0.45 : 1}
-          stroke="none"
-          style={{ pointerEvents: pickable ? "fill" : "none", ...selectCursor }}
-          onMouseDown={handleMouseDown}
-        />
-      ) : (
-        <path
-          data-ann-id={ann.id}
-          d={smoothPathD(ann.points)}
-          fill="none"
-          stroke={color}
-          strokeWidth={width}
-          strokeOpacity={isHi ? 0.45 : 1}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ pointerEvents: pickable ? "stroke" : "none", ...selectCursor }}
-          onMouseDown={handleMouseDown}
-        />
-      ))}
+      {!line && highlighterPasses(ann).map((pass, i, all) => {
+        const main = i === all.length - 1; // the last pass is the stroke itself; the ones before it are the soft glow, which is not clickable
+        const hit = main ? { "data-ann-id": ann.id, onMouseDown: handleMouseDown, style: { pointerEvents: pickable ? (taper > 0 ? "fill" : "stroke") : "none", ...selectCursor } } : { style: { pointerEvents: "none" } };
+        return taper > 0 ? (
+          <path key={i} d={taperedPathD(ann.points, width * pass.scale, taper)} fill={color} fillOpacity={isHi ? pass.opacity : 1} stroke="none" {...hit} />
+        ) : (
+          <path key={i} d={smoothPathD(ann.points)} fill="none" stroke={color} strokeWidth={width * pass.scale} strokeOpacity={isHi ? pass.opacity : 1} strokeLinecap="round" strokeLinejoin="round" {...hit} />
+        );
+      })}
       {isSelected && (
         <rect
           x={box.x - 6} y={box.y - 6}

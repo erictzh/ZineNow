@@ -6,7 +6,7 @@ import { RECT_CONTROLS } from "../model/rect.js";
 import { MAGIC_ERASER_DEFAULTS } from "../model/magicEraser.js";
 import { MARQUEE_DEFAULTS } from "../model/marquee.js";
 import { SOFT_ERASER_DEFAULTS } from "../model/softEraser.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS } from "../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, HIGHLIGHTER_INK_DEFAULTS, PEN_DEFAULTS } from "../model/strokes.js";
 import { DEFAULT_FONT_OPTIONS } from "../model/text/textControls.js";
 import { TEXT_STYLES_STORAGE_KEY, captureTextStyle, readStoredTextStyles, resolvedStyleProps, styleDiff } from "../model/text/textStyles.js";
 
@@ -59,6 +59,7 @@ export function useToolDefaults() {
   const [highlighterColor, setHighlighterColor] = useState(HIGHLIGHTER_DEFAULTS.color);
   const [highlighterWidth, setHighlighterWidth] = useState(HIGHLIGHTER_DEFAULTS.width);
   const [highlighterTaper, setHighlighterTaper] = useState(0);
+  const [highlighterInk, setHighlighterInk] = useState(HIGHLIGHTER_INK_DEFAULTS); // realistic ink on/off and its glow, for the next highlighter stroke
   // Text tool defaults — applied to each NEW text box; editing an
   // existing one only changes that one annotation, same relationship
   // pen/highlighter defaults already have to their own strokes.
@@ -77,7 +78,7 @@ export function useToolDefaults() {
     lineDefaults, setLineDefaults,
     penColor, setPenColor, penWidth, setPenWidth, penTaper, setPenTaper,
     eraserMode, setEraserMode, softEraser, setSoftEraser, magicEraser, setMagicEraser, marquee, setMarquee,
-    highlighterColor, setHighlighterColor, highlighterWidth, setHighlighterWidth, highlighterTaper, setHighlighterTaper,
+    highlighterColor, setHighlighterColor, highlighterWidth, setHighlighterWidth, highlighterTaper, setHighlighterTaper, highlighterInk, setHighlighterInk,
     textFontFamily, setTextFontFamily, textFontSize, setTextFontSize, textBold, setTextBold,
     textItalic, setTextItalic, textUnderline, setTextUnderline, textColor, setTextColor, textAlign, setTextAlign,
     rectDefaults, setRectDefaults,

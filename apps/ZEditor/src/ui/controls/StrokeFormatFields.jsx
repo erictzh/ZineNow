@@ -52,3 +52,23 @@ export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth,
     </React.Fragment>
   );
 }
+
+// The realistic highlighter's settings: ink that multiplies with what is under it, and a soft glow where it bleeds into the paper.
+export function HighlighterInkFields({ realistic, glow, onRealistic, onGlow }) {
+  return (
+    <React.Fragment>
+      <label className="ze-format-check">
+        <input type="checkbox" checked={Boolean(realistic)} onChange={(e) => onRealistic(e.target.checked)} />
+        <span>Realistic ink</span>
+        <span className="ze-format-hint">Dark words stay dark and the paper takes the ink colour, like a real marker. Off is a plain see-through layer.</span>
+      </label>
+      {realistic && (
+        <div className="ze-format-field">
+          <span className="ze-format-label">Glow ({Math.round(glow)}%)</span>
+          <input type="range" className="ze-format-slider" min="0" max="100" step="1" value={glow} aria-label="Glow" onChange={(e) => onGlow(Number(e.target.value))} />
+          <span className="ze-format-hint">A soft edge where the ink bleeds into the paper.</span>
+        </div>
+      )}
+    </React.Fragment>
+  );
+}

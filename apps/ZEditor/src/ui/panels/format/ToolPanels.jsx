@@ -12,7 +12,7 @@ import { useAiModel } from "../../../state/useAiModel.js";
 import { AiModelDialog } from "../../dialogs/AiModelDialog.jsx";
 import { SliderNumberInput, StepperNumberInput } from "../../controls/inputs.jsx";
 import { PanelSection, resetPatch } from "../../controls/PanelSection.jsx";
-import { StrokeFormatFields } from "../../controls/StrokeFormatFields.jsx";
+import { HighlighterInkFields, StrokeFormatFields } from "../../controls/StrokeFormatFields.jsx";
 import { TextBasicSection } from "../TextBasicSection.jsx";
 import { FormatPanelShell } from "./FormatPanelShell.jsx";
 
@@ -268,6 +268,12 @@ export function StrokeToolPanel({ tool, toolDefaults: t }) {
           onTaper={isHi ? t.setHighlighterTaper : t.setPenTaper}
         />
       </PanelSection>
+      {isHi && (
+        <PanelSection id="stroke.ink" title="Ink" defaultOpen>
+          <HighlighterInkFields realistic={t.highlighterInk.realistic} glow={t.highlighterInk.glow}
+            onRealistic={(realistic) => t.setHighlighterInk((cur) => ({ ...cur, realistic }))} onGlow={(glow) => t.setHighlighterInk((cur) => ({ ...cur, glow }))} />
+        </PanelSection>
+      )}
     </FormatPanelShell>
   );
 }

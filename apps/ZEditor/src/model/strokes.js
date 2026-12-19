@@ -95,3 +95,18 @@ export function taperedPathD(points, baseWidth, taper) {
   d += " Z";
   return d;
 }
+
+// ---- Realistic highlighter ink ---------------------------------------
+// A highlighter stroke is either "plain" (a 45% see-through layer, the old look) or "realistic": it multiplies with what is under it (dark words stay
+// dark, paper turns the ink colour, coloured words are tinted) and has a soft glow around it where the ink bleeds into the paper. `glow` is 0 to 100.
+// Drawn as a few passes, widest and faintest first: [{ scale (of the thickness), opacity }]. One function, so the page, the live preview, the
+// picture and the SVG export all agree.
+export const HIGHLIGHTER_INK_DEFAULTS = { realistic: true, glow: 40 };
+export const isRealisticInk = (ann) => Boolean(ann) && ann.tool === "highlighter" && ann.realistic === true;
+export function highlighterPasses(ann) {
+  if (ann.tool !== "highlighter") return [{ scale: 1, opacity: 1 }];
+  if (ann.realistic !== true) return [{ scale: 1, opacity: 0.45 }];
+  const glow = Math.min(100, Math.max(0, Number(ann.glow) || 0)) / 100;
+  const halo = glow > 0 ? [1.5, 1.35, 1.2, 1.08].map((scale) => ({ scale, opacity: glow * 0.12 })) : [];
+  return [...halo, { scale: 1, opacity: 0.85 }];
+}

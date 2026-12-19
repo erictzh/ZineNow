@@ -40,5 +40,7 @@ export function opacityOf(ann) {
 
 // "normal" is left unset in CSS and canvas, so unblended items render exactly as before.
 export function blendOf(ann) {
+  // Realistic highlighter ink multiplies unless its blend was chosen by hand.
+  if (ann && ann.tool === "highlighter" && ann.realistic === true && ann.blend == null) return "multiply";
   return controlValues(ann, [BLEND_CONTROL]).blend;
 }

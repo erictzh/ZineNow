@@ -1,3 +1,5 @@
+import { highlighterPasses, isRealisticInk } from "../apps/ZEditor/src/model/strokes.js";
+import { blendOf } from "../apps/ZEditor/src/model/controls.js";
 import { lineHeads, linePieces, lineExtent, lineSettings, lineFields } from "../apps/ZEditor/src/model/lineStyles.js";
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const base = { type: "stroke", tool: "line", points: [[0, 0], [100, 0]], strokeWidth: 4, color: "#000000" };
@@ -25,4 +27,13 @@ const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line neve
   ok(!lineHeads({ ...base, arrowEnd: "diamond", arrowEndFilled: false })[0].filled, "outline");
   ok(lineHeads({ ...base, arrowEnd: "dot" })[0].filled, "old dot still filled");
   ok(lineExtent({ ...base, arrowEnd: "dot", arrowEndSize: 3 }) > lineExtent({ ...base, arrowEnd: "dot" }), "bigger head widens bounds");
+}
+// Realistic highlighter ink
+{
+  const plain = { type: "stroke", tool: "highlighter" }, real = { ...plain, realistic: true, glow: 50 };
+  ok(highlighterPasses(plain).length === 1 && highlighterPasses(plain)[0].opacity === 0.45, "plain highlighter unchanged");
+  ok(highlighterPasses(real).length === 5 && highlighterPasses(real)[4].opacity === 0.85, "realistic: glow passes then the stroke");
+  ok(highlighterPasses({ ...real, glow: 0 }).length === 1, "no glow, no halo passes");
+  ok(blendOf(real) === "multiply" && blendOf(plain) === "normal" && blendOf({ ...real, blend: "normal" }) === "normal", "realistic multiplies unless set by hand");
+  ok(isRealisticInk(real) && !isRealisticInk(plain), "isRealisticInk");
 }
