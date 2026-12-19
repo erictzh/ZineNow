@@ -319,9 +319,21 @@ export function ComposeCanvas({
     const taper = tool === "highlighter" ? highlighterTaper : penTaper;
     drawingRef.current = { tool, color, width, taper, points: [[start.x, start.y]] };
     setDrawTick((t) => t + 1);
+    // Highlighter: while Shift is held (or the touch bar's Shift is on) the stroke is a straight line from where the Shift began to the pointer,
+    // snapped to flat, upright or 45° when it is within a few degrees of that. Letting go of Shift goes back to drawing freehand from the pointer.
+    const committed = [[start.x, start.y]];
     trackPointerDrag((ev) => {
       const p = overlayPoint(ev);
-      drawingRef.current.points.push([p.x, p.y]);
+      if (tool === "highlighter" && (ev.shiftKey || withTouchModifier("shift", ev))) {
+        const from = committed[committed.length - 1], raw = [p.x, p.y];
+        const snapped = snapLineEnd(from, raw, 45);
+        const ax = raw[0] - from[0], ay = raw[1] - from[1], bx = snapped[0] - from[0], by = snapped[1] - from[1];
+        const near = Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) < (4 * Math.PI) / 180; // within 4° of a snap direction
+        drawingRef.current.points = [...committed, near ? snapped : raw];
+      } else {
+        committed.push([p.x, p.y]);
+        drawingRef.current.points = committed.slice();
+      }
       setDrawTick((t) => t + 1);
     }, () => {
       if (drawingRef.current && drawingRef.current.points.length > 1) {
