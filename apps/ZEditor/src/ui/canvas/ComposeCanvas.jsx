@@ -317,7 +317,7 @@ export function ComposeCanvas({
     const color = tool === "highlighter" ? highlighterColor : penColor;
     const width = tool === "highlighter" ? highlighterWidth : penWidth;
     const taper = tool === "highlighter" ? highlighterTaper : penTaper;
-    const ink = tool === "highlighter" ? { realistic: Boolean(highlighterInk && highlighterInk.realistic), glow: highlighterInk ? highlighterInk.glow : 0 } : {};
+    const ink = tool === "highlighter" ? { realistic: Boolean(highlighterInk && highlighterInk.realistic) } : {};
     drawingRef.current = { tool, color, width, taper, ...ink, points: [[start.x, start.y]] };
     setDrawTick((t) => t + 1);
     // Highlighter: while Shift is held (or the touch bar's Shift is on) the stroke is a straight line from where the Shift began to the pointer,
@@ -344,7 +344,7 @@ export function ComposeCanvas({
           color: drawingRef.current.color,
           strokeWidth: drawingRef.current.width,
           taper: drawingRef.current.taper,
-          ...(drawingRef.current.tool === "highlighter" ? { realistic: drawingRef.current.realistic, glow: drawingRef.current.glow } : {}),
+          ...(drawingRef.current.tool === "highlighter" ? { realistic: drawingRef.current.realistic } : {}),
         });
       }
       drawingRef.current = null;
