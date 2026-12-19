@@ -222,7 +222,7 @@ export function useAnnotationEdits({ doc, history, selection, toolDefaults }) {
     updateAnnotationsFor(selectedIdx, (anns) => [...anns, {
       id, type: "stroke", tool: stroke.tool, points: stroke.points,
       color: stroke.color, strokeWidth: stroke.strokeWidth, taper: stroke.taper || 0,
-      ...(stroke.tool === "highlighter" ? { realistic: stroke.realistic, glow: stroke.glow } : {}), // realistic ink (see model/strokes.js)
+      ...(stroke.tool === "highlighter" ? { realistic: stroke.realistic } : {}), // realistic ink (see model/strokes.js)
       ...(stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, arrowStart: stroke.arrowStart, arrowEnd: stroke.arrowEnd, arrowStartSize: stroke.arrowStartSize, arrowEndSize: stroke.arrowEndSize, arrowStartColor: stroke.arrowStartColor, arrowEndColor: stroke.arrowEndColor, arrowStartFilled: stroke.arrowStartFilled, arrowEndFilled: stroke.arrowEndFilled, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}), // the Line tool's style fields
     }]);
   }

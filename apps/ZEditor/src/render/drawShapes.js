@@ -46,7 +46,7 @@ export function drawStrokeOnCanvas(ctx, ann, scaleFactor) {
   const taper = ann.taper || 0;
   const pts = ann.points.map((p) => [p[0] * scaleFactor, p[1] * scaleFactor]);
   ctx.save();
-  // A realistic highlighter is a few passes (a soft glow, then the stroke); the blend (multiply) is applied around the whole item by the caller.
+  // A realistic highlighter is a few passes (one stroke now); the blend (multiply) is applied around the whole item by the caller.
   for (const pass of highlighterPasses(ann)) {
     ctx.globalAlpha = isHi ? pass.opacity : 1;
     if (taper > 0) {

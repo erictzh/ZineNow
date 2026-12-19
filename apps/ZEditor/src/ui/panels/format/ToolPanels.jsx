@@ -270,8 +270,7 @@ export function StrokeToolPanel({ tool, toolDefaults: t }) {
       </PanelSection>
       {isHi && (
         <PanelSection id="stroke.ink" title="Ink" defaultOpen>
-          <HighlighterInkFields realistic={t.highlighterInk.realistic} glow={t.highlighterInk.glow}
-            onRealistic={(realistic) => t.setHighlighterInk((cur) => ({ ...cur, realistic }))} onGlow={(glow) => t.setHighlighterInk((cur) => ({ ...cur, glow }))} />
+          <HighlighterInkFields realistic={t.highlighterInk.realistic} onRealistic={(realistic) => t.setHighlighterInk((cur) => ({ ...cur, realistic }))} />
         </PanelSection>
       )}
     </FormatPanelShell>

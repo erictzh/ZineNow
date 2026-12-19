@@ -59,7 +59,7 @@ export function useToolDefaults() {
   const [highlighterColor, setHighlighterColor] = useState(HIGHLIGHTER_DEFAULTS.color);
   const [highlighterWidth, setHighlighterWidth] = useState(HIGHLIGHTER_DEFAULTS.width);
   const [highlighterTaper, setHighlighterTaper] = useState(0);
-  const [highlighterInk, setHighlighterInk] = useState(HIGHLIGHTER_INK_DEFAULTS); // realistic ink on/off and its glow, for the next highlighter stroke
+  const [highlighterInk, setHighlighterInk] = useState(HIGHLIGHTER_INK_DEFAULTS); // realistic ink on/off for the next highlighter stroke
   // Text tool defaults — applied to each NEW text box; editing an
   // existing one only changes that one annotation, same relationship
   // pen/highlighter defaults already have to their own strokes.

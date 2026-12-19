@@ -30,10 +30,9 @@ const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line neve
 }
 // Realistic highlighter ink
 {
-  const plain = { type: "stroke", tool: "highlighter" }, real = { ...plain, realistic: true, glow: 50 };
+  const plain = { type: "stroke", tool: "highlighter" }, real = { ...plain, realistic: true };
   ok(highlighterPasses(plain).length === 1 && highlighterPasses(plain)[0].opacity === 0.45, "plain highlighter unchanged");
-  ok(highlighterPasses(real).length === 5 && highlighterPasses(real)[4].opacity === 0.85, "realistic: glow passes then the stroke");
-  ok(highlighterPasses({ ...real, glow: 0 }).length === 1, "no glow, no halo passes");
+  ok(highlighterPasses(real).length === 1 && highlighterPasses(real)[0].opacity === 0.85, "realistic: one stronger pass, no halo");
   ok(blendOf(real) === "multiply" && blendOf(plain) === "normal" && blendOf({ ...real, blend: "normal" }) === "normal", "realistic multiplies unless set by hand");
   ok(isRealisticInk(real) && !isRealisticInk(plain), "isRealisticInk");
 }

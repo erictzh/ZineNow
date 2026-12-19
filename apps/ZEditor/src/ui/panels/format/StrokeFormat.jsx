@@ -25,7 +25,7 @@ export function StrokeFormat({ ann, onUpdate }) {
       </PanelSection>
       {isHi && (
         <PanelSection id="stroke.ink" title="Ink" defaultOpen>
-          <HighlighterInkFields realistic={ann.realistic === true} glow={ann.glow == null ? 40 : ann.glow} onRealistic={(realistic) => patch({ realistic, ...(realistic && ann.glow == null ? { glow: 40 } : {}) })} onGlow={(glow) => patch({ glow })} />
+          <HighlighterInkFields realistic={ann.realistic === true} onRealistic={(realistic) => patch({ realistic })} />
         </PanelSection>
       )}
     </FormatPanelShell>
