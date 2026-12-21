@@ -13,7 +13,6 @@ const { useState, useEffect, useRef, useLayoutEffect, useContext, createContext 
 // App.jsx provides a function that returns the colours the document already uses (model/documentColors.js); it is asked once, when a picker opens.
 export const DocumentColorsContext = createContext(null);
 
-const ZINE_PALETTE = ["#000000", "#1a1a1a", "#8a8a8a", "#ffffff", "#f2e8d5", "#e63946", "#ff6b00", "#ffd400", "#2fbf71", "#2a6df4", "#7b2cbf", "#ff4fa3"];
 const RECENT_KEY = "zinenow.recentColors";
 const RECENT_MAX = 12;
 
@@ -132,10 +131,6 @@ function PickerPanel({ value, onChange, popRef, style }) {
       </div>
       {inDocument.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">In this document</span><div className="ze-cp-swatches">{inDocument.map(swatch)}</div></div>)}
       {recent.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">Recent</span><div className="ze-cp-swatches">{recent.map(swatch)}</div></div>)}
-      <div className="ze-cp-group">
-        <span className="ze-cp-label">Zine colours</span>
-        <div className="ze-cp-swatches">{ZINE_PALETTE.map(swatch)}</div>
-      </div>
       {typeof window !== "undefined" && window.EyeDropper && (
         <button type="button" className="ze-cp-eye" onClick={() => { new window.EyeDropper().open().then((r) => applyHex(r.sRGBHex.toLowerCase())).catch(() => {}); }}>
           Pick a colour from the screen
