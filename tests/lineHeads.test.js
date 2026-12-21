@@ -1,4 +1,4 @@
-import { highlighterPasses, isRealisticInk } from "../apps/ZEditor/src/model/strokes.js";
+import { highlighterPasses, isRealisticInk, taperedPathD } from "../apps/ZEditor/src/model/strokes.js";
 import { blendOf } from "../apps/ZEditor/src/model/controls.js";
 import { lineHeads, linePieces, lineExtent, lineSettings, lineFields } from "../apps/ZEditor/src/model/lineStyles.js";
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -35,4 +35,9 @@ const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line neve
   ok(highlighterPasses(real).length === 1 && highlighterPasses(real)[0].opacity === 0.85, "realistic: one stronger pass, no halo");
   ok(blendOf(real) === "multiply" && blendOf(plain) === "normal" && blendOf({ ...real, blend: "normal" }) === "normal", "realistic multiplies unless set by hand");
   ok(isRealisticInk(real) && !isRealisticInk(plain), "isRealisticInk");
+}
+// A tapered stroke with only two points (a Shift straight line) keeps its middle width, not a needle
+{
+  const d = taperedPathD([[0, 0], [100, 0]], 14, 0.38);
+  ok(d.includes("L 38,7") && d.includes("L 62,7"), "two-point taper is full width in the middle: " + d);
 }

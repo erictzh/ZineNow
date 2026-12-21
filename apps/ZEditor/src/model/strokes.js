@@ -57,14 +57,34 @@ export function strokeHitTest(point, ann) {
 // THAT POINT, narrowing near both ends when taper > 0. `taper` is a
 // fraction (0–0.45) of the stroke's total length that each end spends
 // ramping in/out; 0 means constant width (no taper) the whole way.
-export function taperedPathD(points, baseWidth, taper) {
-  if (points.length < 2) return "";
-  const dists = [0];
-  for (let i = 1; i < points.length; i++) {
-    dists.push(dists[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
-  }
-  const total = dists[dists.length - 1] || 1;
+export function taperedPathD(rawPoints, baseWidth, taper) {
+  if (rawPoints.length < 2) return "";
   const tf = Math.min(0.45, Math.max(0, taper));
+  let points = rawPoints;
+  let dists = [0];
+  for (let i = 1; i < points.length; i++) dists.push(dists[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  const total = dists[dists.length - 1] || 1;
+  // The width changes in a straight line between the two ends of the taper and the middle, so a point is needed exactly where each taper
+  // ends. A stroke with only a few points (a straight line made with Shift has two) would otherwise have none and come out as a needle.
+  if (tf > 0 && total > 0) {
+    const withKinks = [], withDists = [];
+    const kinks = [tf * total, (1 - tf) * total];
+    for (let i = 0; i < points.length; i++) {
+      if (i > 0) {
+        for (const k of kinks) {
+          if (k > dists[i - 1] + 1e-6 && k < dists[i] - 1e-6) {
+            const f = (k - dists[i - 1]) / (dists[i] - dists[i - 1]);
+            withKinks.push([points[i - 1][0] + (points[i][0] - points[i - 1][0]) * f, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * f]);
+            withDists.push(k);
+          }
+        }
+      }
+      withKinks.push(points[i]);
+      withDists.push(dists[i]);
+    }
+    points = withKinks;
+    dists = withDists;
+  }
 
   function widthAt(t) {
     if (tf <= 0) return baseWidth;
