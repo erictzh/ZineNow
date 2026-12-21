@@ -11989,7 +11989,8 @@
     d += " Z";
     return d;
   }
-  var HIGHLIGHTER_INK_DEFAULTS = { realistic: true };
+  var HIGHLIGHTER_INK_DEFAULTS = { realistic: true, tip: "square" };
+  var strokeCap = (ann) => ann && ann.tool === "highlighter" && ann.tip === "square" ? "square" : "round";
   var isRealisticInk = (ann) => Boolean(ann) && ann.tool === "highlighter" && ann.realistic === true;
   function highlighterPasses(ann) {
     if (ann.tool !== "highlighter") return [{ scale: 1, opacity: 1 }];
@@ -12223,7 +12224,7 @@
       } else {
         ctx.strokeStyle = color;
         ctx.lineWidth = width * pass.scale;
-        ctx.lineCap = "round";
+        ctx.lineCap = strokeCap(ann);
         ctx.lineJoin = "round";
         ctx.stroke(new Path2D(smoothPathD(pts)));
       }
@@ -13593,7 +13594,7 @@
     return highlighterPasses(ann).map((pass) => {
       const alpha = isHi ? ` opacity="${num2(pass.opacity)}"` : "";
       if (ann.taper > 0) return `<path d="${taperedPathD(ann.points, width * pass.scale, ann.taper)}" fill="${color}"${alpha}/>`;
-      return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num2(width * pass.scale)}" stroke-linecap="round" stroke-linejoin="round"${alpha}/>`;
+      return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num2(width * pass.scale)}" stroke-linecap="${strokeCap(ann)}" stroke-linejoin="round"${alpha}/>`;
     }).join("");
   }
   function plainTextLook(ann) {
@@ -13980,7 +13981,7 @@ ${parts2.join("\n")}</g>`);
         color: stroke.color,
         strokeWidth: stroke.strokeWidth,
         taper: stroke.taper || 0,
-        ...stroke.tool === "highlighter" ? { realistic: stroke.realistic } : {},
+        ...stroke.tool === "highlighter" ? { realistic: stroke.realistic, tip: stroke.tip } : {},
         // realistic ink (see model/strokes.js)
         ...stroke.tool === "line" ? { lineStyle: stroke.lineStyle, lineCap: stroke.lineCap, arrowStart: stroke.arrowStart, arrowEnd: stroke.arrowEnd, arrowStartSize: stroke.arrowStartSize, arrowEndSize: stroke.arrowEndSize, arrowStartColor: stroke.arrowStartColor, arrowEndColor: stroke.arrowEndColor, arrowStartFilled: stroke.arrowStartFilled, arrowEndFilled: stroke.arrowEndFilled, dash: stroke.dash, gap: stroke.gap, dotSpacing: stroke.dotSpacing, doubleGap: stroke.doubleGap } : {}
         // the Line tool's style fields
@@ -16897,7 +16898,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "0fa7074", file: "version.json" },
+      version: { current: "26387d3", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -22346,7 +22347,7 @@ ${parts2.join("\n")}</g>`);
     )), !line && highlighterPasses(ann).map((pass, i, all) => {
       const main = i === all.length - 1;
       const hit = main ? { "data-ann-id": ann.id, onMouseDown: handleMouseDown, style: { pointerEvents: pickable ? taper > 0 ? "fill" : "stroke" : "none", ...selectCursor } } : { style: { pointerEvents: "none" } };
-      return taper > 0 ? /* @__PURE__ */ React.createElement("path", { key: i, d: taperedPathD(ann.points, width * pass.scale, taper), fill: color, fillOpacity: isHi ? pass.opacity : 1, stroke: "none", ...hit }) : /* @__PURE__ */ React.createElement("path", { key: i, d: smoothPathD(ann.points), fill: "none", stroke: color, strokeWidth: width * pass.scale, strokeOpacity: isHi ? pass.opacity : 1, strokeLinecap: "round", strokeLinejoin: "round", ...hit });
+      return taper > 0 ? /* @__PURE__ */ React.createElement("path", { key: i, d: taperedPathD(ann.points, width * pass.scale, taper), fill: color, fillOpacity: isHi ? pass.opacity : 1, stroke: "none", ...hit }) : /* @__PURE__ */ React.createElement("path", { key: i, d: smoothPathD(ann.points), fill: "none", stroke: color, strokeWidth: width * pass.scale, strokeOpacity: isHi ? pass.opacity : 1, strokeLinecap: strokeCap(ann), strokeLinejoin: "round", ...hit });
     }), isSelected && /* @__PURE__ */ React.createElement(
       "rect",
       {
@@ -22623,7 +22624,7 @@ ${parts2.join("\n")}</g>`);
         strokeLinecap: p.cap,
         strokeDasharray: p.dasharray ? p.dasharray.join(" ") : void 0
       }
-    )), drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? h.color || drawing.color : "none", stroke: h.filled ? "none" : h.color || drawing.color, strokeWidth: drawing.width, strokeLinecap: "round", strokeLinejoin: "round" })), drawing && drawing.tool !== "line" && highlighterPasses(drawing).map((pass, i) => drawing.taper > 0 ? /* @__PURE__ */ React.createElement("path", { key: i, d: taperedPathD(drawing.points, drawing.width * pass.scale, drawing.taper), fill: drawing.color, fillOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, stroke: "none" }) : /* @__PURE__ */ React.createElement("path", { key: i, d: smoothPathD(drawing.points), fill: "none", stroke: drawing.color, strokeWidth: drawing.width * pass.scale, strokeOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, strokeLinecap: "round", strokeLinejoin: "round" })));
+    )), drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? h.color || drawing.color : "none", stroke: h.filled ? "none" : h.color || drawing.color, strokeWidth: drawing.width, strokeLinecap: "round", strokeLinejoin: "round" })), drawing && drawing.tool !== "line" && highlighterPasses(drawing).map((pass, i) => drawing.taper > 0 ? /* @__PURE__ */ React.createElement("path", { key: i, d: taperedPathD(drawing.points, drawing.width * pass.scale, drawing.taper), fill: drawing.color, fillOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, stroke: "none" }) : /* @__PURE__ */ React.createElement("path", { key: i, d: smoothPathD(drawing.points), fill: "none", stroke: drawing.color, strokeWidth: drawing.width * pass.scale, strokeOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, strokeLinecap: strokeCap(drawing), strokeLinejoin: "round" })));
   }
   function BrushCursor({ pos, softEraser }) {
     return /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor", style: { left: pos.x, top: pos.y, width: softEraser.size, height: softEraser.size } }, softEraser.softness > 0 && softEraser.softness < 100 && /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor-core", style: { width: `${100 - softEraser.softness}%`, height: `${100 - softEraser.softness}%` } }));
@@ -23351,7 +23352,7 @@ ${parts2.join("\n")}</g>`);
       const color = tool === "highlighter" ? highlighterColor : penColor;
       const width = tool === "highlighter" ? highlighterWidth : penWidth;
       const taper = tool === "highlighter" ? highlighterTaper : penTaper;
-      const ink = tool === "highlighter" ? { realistic: Boolean(highlighterInk && highlighterInk.realistic) } : {};
+      const ink = tool === "highlighter" ? { realistic: Boolean(highlighterInk && highlighterInk.realistic), tip: highlighterInk && highlighterInk.tip === "round" ? "round" : "square" } : {};
       drawingRef.current = { tool, color, width, taper, ...ink, points: [[start.x, start.y]] };
       setDrawTick((t) => t + 1);
       const committed = [[start.x, start.y]];
@@ -23376,7 +23377,7 @@ ${parts2.join("\n")}</g>`);
             color: drawingRef.current.color,
             strokeWidth: drawingRef.current.width,
             taper: drawingRef.current.taper,
-            ...drawingRef.current.tool === "highlighter" ? { realistic: drawingRef.current.realistic } : {}
+            ...drawingRef.current.tool === "highlighter" ? { realistic: drawingRef.current.realistic, tip: drawingRef.current.tip } : {}
           });
         }
         drawingRef.current = null;
@@ -25288,7 +25289,7 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/controls/StrokeFormatFields.jsx
-  function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth, taper, onColor, onWidth, onTaper }) {
+  function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth, taper, onColor, onWidth, onTaper, hideTaper, tip, onTip }) {
     return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Thickness (", Math.round(width), "px)"), /* @__PURE__ */ React.createElement(
       "input",
       {
@@ -25300,7 +25301,7 @@ ${parts2.join("\n")}</g>`);
         value: width,
         onChange: (e) => onWidth(Number(e.target.value))
       }
-    )), /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Taper (", Math.round((taper || 0) * 100 / 0.45), "%)"), /* @__PURE__ */ React.createElement(
+    )), onTip && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Tip"), /* @__PURE__ */ React.createElement("select", { className: "ze-format-select", value: tip === "round" ? "round" : "square", onChange: (e) => onTip(e.target.value), "aria-label": "Highlighter tip" }, /* @__PURE__ */ React.createElement("option", { value: "square" }, "Square (flat ends, like a chisel marker)"), /* @__PURE__ */ React.createElement("option", { value: "round" }, "Round"))), !hideTaper && /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Taper (", Math.round((taper || 0) * 100 / 0.45), "%)"), /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "range",
@@ -25342,7 +25343,10 @@ ${parts2.join("\n")}</g>`);
         taper: ann.taper || 0,
         onColor: (c) => patch({ color: c }),
         onWidth: (w) => patch({ strokeWidth: w }),
-        onTaper: (t) => patch({ taper: t })
+        onTaper: (t) => patch({ taper: t }),
+        hideTaper: isHi && !(ann.taper > 0),
+        tip: isHi ? ann.tip : void 0,
+        onTip: isHi ? (tip) => patch({ tip }) : void 0
       }
     )), isHi && /* @__PURE__ */ React.createElement(PanelSection, { id: "stroke.ink", title: "Ink", defaultOpen: true }, /* @__PURE__ */ React.createElement(HighlighterInkFields, { realistic: ann.realistic === true, onRealistic: (realistic) => patch({ realistic }) })));
   }
@@ -26006,7 +26010,10 @@ ${parts2.join("\n")}</g>`);
         taper: isHi ? t.highlighterTaper : t.penTaper,
         onColor: isHi ? t.setHighlighterColor : t.setPenColor,
         onWidth: isHi ? t.setHighlighterWidth : t.setPenWidth,
-        onTaper: isHi ? t.setHighlighterTaper : t.setPenTaper
+        onTaper: isHi ? t.setHighlighterTaper : t.setPenTaper,
+        hideTaper: isHi,
+        tip: isHi ? t.highlighterInk.tip : void 0,
+        onTip: isHi ? (tip) => t.setHighlighterInk((cur) => ({ ...cur, tip })) : void 0
       }
     )), isHi && /* @__PURE__ */ React.createElement(PanelSection, { id: "stroke.ink", title: "Ink", defaultOpen: true }, /* @__PURE__ */ React.createElement(HighlighterInkFields, { realistic: t.highlighterInk.realistic, onRealistic: (realistic) => t.setHighlighterInk((cur) => ({ ...cur, realistic })) })));
   }
@@ -30753,7 +30760,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "0fa7074"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "26387d3"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

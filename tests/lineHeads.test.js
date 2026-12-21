@@ -1,4 +1,4 @@
-import { highlighterPasses, isRealisticInk, taperedPathD } from "../apps/ZEditor/src/model/strokes.js";
+import { highlighterPasses, isRealisticInk, strokeCap, taperedPathD } from "../apps/ZEditor/src/model/strokes.js";
 import { blendOf } from "../apps/ZEditor/src/model/controls.js";
 import { lineHeads, linePieces, lineExtent, lineSettings, lineFields } from "../apps/ZEditor/src/model/lineStyles.js";
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -41,3 +41,7 @@ const tp = linePieces(tiny)[0].points; ok(tp[0][0] <= tp[1][0], "short line neve
   const d = taperedPathD([[0, 0], [100, 0]], 14, 0.38);
   ok(d.includes("L 38,7") && d.includes("L 62,7"), "two-point taper is full width in the middle: " + d);
 }
+ok(strokeCap({ tool: "highlighter", tip: "square" }) === "square", "highlighter square tip");
+ok(strokeCap({ tool: "highlighter", tip: "round" }) === "round", "highlighter round tip");
+ok(strokeCap({ tool: "highlighter" }) === "round", "an older highlighter stroke (no tip) stays round");
+ok(strokeCap({ tool: "pen", tip: "square" }) === "round", "the pen is always round");

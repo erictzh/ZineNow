@@ -21,6 +21,9 @@ export function StrokeFormat({ ann, onUpdate }) {
           onColor={(c) => patch({ color: c })}
           onWidth={(w) => patch({ strokeWidth: w })}
           onTaper={(t) => patch({ taper: t })}
+          hideTaper={isHi && !(ann.taper > 0)}
+          tip={isHi ? ann.tip : undefined}
+          onTip={isHi ? (tip) => patch({ tip }) : undefined}
         />
       </PanelSection>
       {isHi && (

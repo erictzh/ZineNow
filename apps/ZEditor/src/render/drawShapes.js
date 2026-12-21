@@ -1,7 +1,7 @@
 // Draws pen/highlighter strokes and rectangles/ellipses on a canvas.
 
 import { isLine, lineHeads, linePieces } from "../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, strokeCap, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { drawBoxWithEffects } from "./boxEffects.js";
 import { paintRectFill } from "./gradients.js";
 
@@ -55,7 +55,7 @@ export function drawStrokeOnCanvas(ctx, ann, scaleFactor) {
     } else {
       ctx.strokeStyle = color;
       ctx.lineWidth = width * pass.scale;
-      ctx.lineCap = "round";
+      ctx.lineCap = strokeCap(ann);
       ctx.lineJoin = "round";
       ctx.stroke(new Path2D(smoothPathD(pts)));
     }

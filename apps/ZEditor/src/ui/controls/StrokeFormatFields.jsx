@@ -6,7 +6,7 @@ import { CustomColorInput } from "./inputs.jsx";
 // ---- Shared color-swatches + thickness-slider fields, used for both
 // a tool's drawing defaults and an existing selected stroke's own
 // properties — same controls, different get/set targets.
-export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth, taper, onColor, onWidth, onTaper }) {
+export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth, taper, onColor, onWidth, onTaper, hideTaper, tip, onTip }) {
   return (
     <React.Fragment>
       <div className="ze-format-field">
@@ -21,6 +21,16 @@ export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth,
           onChange={(e) => onWidth(Number(e.target.value))}
         />
       </div>
+      {onTip && (
+        <div className="ze-format-field">
+          <span className="ze-format-label">Tip</span>
+          <select className="ze-format-select" value={tip === "round" ? "round" : "square"} onChange={(e) => onTip(e.target.value)} aria-label="Highlighter tip">
+            <option value="square">Square (flat ends, like a chisel marker)</option>
+            <option value="round">Round</option>
+          </select>
+        </div>
+      )}
+      {!hideTaper && (
       <div className="ze-format-field">
         <span className="ze-format-label">Taper ({Math.round((taper || 0) * 100 / 0.45)}%)</span>
         <input
@@ -34,6 +44,7 @@ export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth,
         />
         <span className="ze-format-hint">Thins each end toward a point. 0% keeps a constant, rounded-off width.</span>
       </div>
+      )}
       <div className="ze-format-field">
         <span className="ze-format-label">Color</span>
         <div className="ze-format-row ze-format-swatches">
