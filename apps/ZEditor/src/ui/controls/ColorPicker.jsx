@@ -4,7 +4,7 @@
 // in, swatches (recent colours and a zine palette), and an eyedropper where the browser has one. `ColorPickerButton` is the
 // round colour button that opens it; its children (if any) are drawn inside the button.
 
-import { colorName } from "../../model/colorName.js";
+import { colorName, colorNames } from "../../model/colorName.js";
 import { buildPalette } from "../../model/colorPalette.js";
 import { hexToHsv, hexToRgb, hsvToHex, parseColorText, rgbToHex } from "../../model/colorSpaces.js";
 
@@ -126,7 +126,10 @@ function PickerPanel({ value, onChange, popRef, style }) {
         ))}
       </div>
       {/* The colour's name in words, for anyone who cannot tell it by sight. */}
-      <div className="ze-cp-name ze-cp-live" aria-live="polite">{(named ? named.name : colorName(value)) + " · " + value}</div>
+      <div className="ze-cp-name ze-cp-live" aria-live="polite">
+        <b>{colorNames(value).closest}</b>
+        <span>{"Plain: " + (named ? named.name : colorNames(value).plain) + " · " + value}</span>
+      </div>
       {inDocument.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">In this document</span><div className="ze-cp-swatches">{inDocument.map(swatch)}</div></div>)}
       {recent.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">Recent</span><div className="ze-cp-swatches">{recent.map(swatch)}</div></div>)}
       <div className="ze-cp-group">

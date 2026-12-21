@@ -1,5 +1,6 @@
 // Colour swatches plus width/taper sliders for pen and highlighter.
 
+import { ColorNameLine } from "./ColorNameLine.jsx";
 import { CustomColorInput } from "./inputs.jsx";
 
 // ---- Shared color-swatches + thickness-slider fields, used for both
@@ -48,6 +49,7 @@ export function StrokeFormatFields({ swatches, color, width, minWidth, maxWidth,
           ))}
           <CustomColorInput value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#000000"} onChange={onColor} />
         </div>
+        <ColorNameLine color={color} />
       </div>
     </React.Fragment>
   );

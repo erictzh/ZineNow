@@ -1,6 +1,7 @@
 // A plain-language name for any colour ("Dark blue", "Light orange", "Muted green"), so a colour can be read, not only seen. Pure.
 // Worked out from the hue, how light and how strong the colour is, so it names any hex, not only the ones in a list.
 
+import ntc from "ntcjs";
 import { hexToRgb } from "./colorSpaces.js";
 
 function toHsl({ r, g, b }) {
@@ -33,4 +34,16 @@ export function colorName(hex) {
   const strength = s < 0.35 ? "muted" : "";
   const name = [light, strength, base].filter(Boolean).join(" ");
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+// The closest name from the Name That Color list (about 1,500 names, e.g. "Dodger Blue"). The list is by Chirag Mehta,
+// Creative Commons Attribution 2.5; credited in the wiki and the licence notes.
+export function closestColorName(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return "";
+  return ntc.name(hex)[1];
+}
+
+// Both together, as the picker and the Format panels show it: { closest: "Dodger Blue", plain: "Blue" }.
+export function colorNames(hex) {
+  return { closest: closestColorName(hex), plain: colorName(hex) };
 }
