@@ -1008,3 +1008,4 @@ Page Guide padding (2026-12-09): the Page Guide margin now has separate horizont
 - Colour picker name panel: 'Plain:' prefix removed. Gear pop-up (shared/js/displaySettings.js option `version`, ZEditor only): Version row with the build number and a Check for updates button (also checks quietly on first open); tools/build.mjs now writes apps/<App>/version.json for each app (checked by npm run check); sw-core.js lets version.json bypass the cache. Tested over http in headless Chromium (latest / newer / quiet); installed Windows app and tablet untested.
 - Colour picker name panel made slim: one line 'Closest · plain' (user found the roomy panel off).
 - Colour picker: the Zine colours swatch group removed (user request); In this document and Recent stay.
+- Colour picker: eyedropper icon added before 'Pick a colour from the screen'.

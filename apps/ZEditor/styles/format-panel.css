@@ -430,7 +430,8 @@ button.ze-format-color-input { display: inline-block; }
 .ze-cp-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .ze-cp-swatch { width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid var(--ui-border); cursor: pointer; }
 .ze-cp-swatch.active { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-.ze-cp-eye { padding: 7px 10px; font-size: 12px; }
+.ze-cp-eye { padding: 7px 10px; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ze-cp-eye svg { flex: none; }
 [data-ze-input="touch"] .ze-cp { width: 280px; }
 [data-ze-input="touch"] .ze-cp-sv, [data-ze-input="touch"] .ze-cp-hue { height: 170px; }
 [data-ze-input="touch"] .ze-cp-swatch { width: 30px; height: 30px; }
