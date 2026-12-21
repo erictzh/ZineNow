@@ -482,3 +482,4 @@ button.ze-format-color-input { display: inline-block; }
 .ze-end-color { align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .ze-end-grid + .ze-end-more, .ze-end-more + .ze-format-field { margin-top: 8px; }
 .ze-end-grid ~ .ze-format-field { margin-top: 10px; }
+.ze-cp-live { font-size: 13px; font-weight: 600; color: var(--ui-fg); }

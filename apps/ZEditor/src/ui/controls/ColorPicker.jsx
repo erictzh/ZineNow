@@ -4,6 +4,7 @@
 // in, swatches (recent colours and a zine palette), and an eyedropper where the browser has one. `ColorPickerButton` is the
 // round colour button that opens it; its children (if any) are drawn inside the button.
 
+import { colorName } from "../../model/colorName.js";
 import { buildPalette } from "../../model/colorPalette.js";
 import { hexToHsv, hexToRgb, hsvToHex, parseColorText, rgbToHex } from "../../model/colorSpaces.js";
 
@@ -79,7 +80,7 @@ function PickerPanel({ value, onChange, popRef, style }) {
     applyHex(rgbToHex(next.r, next.g, next.b));
   };
   const swatch = (hex) => (
-    <button key={hex} type="button" className={"ze-cp-swatch" + (hex === value ? " active" : "")} style={{ background: hex }} title={hex} aria-label={hex} onClick={() => applyHex(hex)} />
+    <button key={hex} type="button" className={"ze-cp-swatch" + (hex === value ? " active" : "")} style={{ background: hex }} title={colorName(hex) + " · " + hex} aria-label={colorName(hex) + " " + hex} onClick={() => applyHex(hex)} />
   );
 
   return (
@@ -124,6 +125,8 @@ function PickerPanel({ value, onChange, popRef, style }) {
           </label>
         ))}
       </div>
+      {/* The colour's name in words, for anyone who cannot tell it by sight. */}
+      <div className="ze-cp-name ze-cp-live" aria-live="polite">{(named ? named.name : colorName(value)) + " · " + value}</div>
       {inDocument.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">In this document</span><div className="ze-cp-swatches">{inDocument.map(swatch)}</div></div>)}
       {recent.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">Recent</span><div className="ze-cp-swatches">{recent.map(swatch)}</div></div>)}
       <div className="ze-cp-group">
