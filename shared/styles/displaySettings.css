@@ -238,3 +238,9 @@
 .zn-display-about { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ui-border, rgba(255,255,255,.12)); font-size: 11px; line-height: 1.5; color: var(--ui-fg-muted, #9a9ca6); }
 .zn-display-about a { color: inherit; text-decoration: underline; }
 .zn-display-about a:hover { color: var(--ui-fg, #fff); }
+
+.zn-display-version { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.zn-display-version-msg { margin-top: 6px; font-size: 12px; line-height: 1.4; }
+.zn-display-version-msg.is-ok { color: var(--ui-fg-muted, #9a9ca6); }
+.zn-display-version-msg.is-old { color: var(--ui-fg, #fff); font-weight: 600; }
+.zn-display-version-tip { margin-top: 4px; font-weight: 400; font-size: 11px; color: var(--ui-fg-muted, #9a9ca6); }

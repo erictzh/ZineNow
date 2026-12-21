@@ -111,7 +111,7 @@ function PickerPanel({ value, onChange, popRef, style }) {
       {/* The colour's name in words, for anyone who cannot tell it by sight. */}
       <div className="ze-cp-name ze-cp-live" aria-live="polite">
         <b>{colorNames(value).closest}</b>
-        <span>{"Plain: " + (named ? named.name : colorNames(value).plain)}</span>
+        <span>{named ? named.name : colorNames(value).plain}</span>
       </div>
       <div className="ze-cp-fields">
         <span className="ze-cp-preview" style={{ background: value }} aria-hidden="true" />

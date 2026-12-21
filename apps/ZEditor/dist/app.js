@@ -16693,6 +16693,54 @@ ${parts2.join("\n")}</g>`);
       panel.append(sub, list);
       airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
     }
+    let versionCheck = null;
+    if (options.version) {
+      const { current: current3, file } = options.version;
+      const sub = el("div", "zn-display-subtitle");
+      sub.textContent = "Version";
+      const row = el("div", "zn-display-version");
+      const line = el("span", "zn-display-version-text");
+      line.textContent = "Build " + current3;
+      const btn = el("button", "zn-display-reset", { type: "button" });
+      btn.textContent = "Check for updates";
+      const msg = el("div", "zn-display-version-msg", { "aria-live": "polite" });
+      row.append(line, btn);
+      panel.append(sub, row, msg);
+      versionCheck = async (quiet) => {
+        if (!quiet) {
+          msg.textContent = "Checking…";
+          msg.className = "zn-display-version-msg";
+        }
+        try {
+          const res = await fetch(file + "?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("status " + res.status);
+          const latest = String((await res.json()).build || "");
+          if (!latest) throw new Error("no build");
+          if (latest === current3) {
+            if (!quiet) {
+              msg.textContent = "You have the latest version.";
+              msg.className = "zn-display-version-msg is-ok";
+            }
+            return;
+          }
+          msg.className = "zn-display-version-msg is-old";
+          msg.textContent = "A newer version is available (build " + latest + "). ";
+          const go = el("button", "zn-display-reset", { type: "button" });
+          go.textContent = "Reload to update";
+          go.addEventListener("click", () => location.reload());
+          msg.appendChild(go);
+          const tip = el("div", "zn-display-version-tip");
+          tip.textContent = "Unsaved changes are kept only if you saved the project first. If it still shows the old build after reloading, close the whole app window and open it again.";
+          msg.appendChild(tip);
+        } catch (_) {
+          if (!quiet) {
+            msg.textContent = "Could not check (offline, or running from a file).";
+            msg.className = "zn-display-version-msg";
+          }
+        }
+      };
+      btn.addEventListener("click", () => versionCheck(false));
+    }
     const foot = el("div", "zn-display-foot");
     const note = el("span", "zn-display-note");
     note.textContent = "Saved in this browser";
@@ -16720,6 +16768,15 @@ ${parts2.join("\n")}</g>`);
       panel.appendChild(about);
     }
     wrap.append(panel, gear);
+    if (versionCheck) {
+      let checked = false;
+      gear.addEventListener("click", () => {
+        if (!checked) {
+          checked = true;
+          versionCheck(true);
+        }
+      });
+    }
     if (airplaneBox) {
       const showAirplane = () => {
         const on = airplaneOn();
@@ -16829,6 +16886,8 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
+      version: { current: "fe804c5", file: "version.json" },
+      // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
       sliders: [
@@ -20822,7 +20881,7 @@ ${parts2.join("\n")}</g>`);
         onFocus: () => setHovered(c),
         onClick: () => applyHex(c.hex)
       }
-    ))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-name" }, hovered ? hovered.name + " · " + hovered.hex : named ? named.name + " · " + named.hex : value)), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-main", hidden: tab !== "picker" }, /* @__PURE__ */ React.createElement("div", { className: "ze-cp-sv", ref: svRef, ...svDrag, style: { background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hueColor})` } }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-handle", style: { left: hsv.s * 100 + "%", top: (1 - hsv.v) * 100 + "%" } })), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-hue", ref: hueRef, ...hueDrag }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-hue-handle", style: { top: (1 - hsv.h / 360) * 100 + "%" } }))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-name ze-cp-live", "aria-live": "polite" }, /* @__PURE__ */ React.createElement("b", null, colorNames(value).closest), /* @__PURE__ */ React.createElement("span", null, "Plain: " + (named ? named.name : colorNames(value).plain))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-fields" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-preview", style: { background: value }, "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("label", { className: "ze-cp-field ze-cp-hex" }, /* @__PURE__ */ React.createElement("span", null, "Hex"), /* @__PURE__ */ React.createElement(
+    ))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-name" }, hovered ? hovered.name + " · " + hovered.hex : named ? named.name + " · " + named.hex : value)), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-main", hidden: tab !== "picker" }, /* @__PURE__ */ React.createElement("div", { className: "ze-cp-sv", ref: svRef, ...svDrag, style: { background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hueColor})` } }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-handle", style: { left: hsv.s * 100 + "%", top: (1 - hsv.v) * 100 + "%" } })), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-hue", ref: hueRef, ...hueDrag }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-hue-handle", style: { top: (1 - hsv.h / 360) * 100 + "%" } }))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-name ze-cp-live", "aria-live": "polite" }, /* @__PURE__ */ React.createElement("b", null, colorNames(value).closest), /* @__PURE__ */ React.createElement("span", null, named ? named.name : colorNames(value).plain)), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-fields" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-preview", style: { background: value }, "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("label", { className: "ze-cp-field ze-cp-hex" }, /* @__PURE__ */ React.createElement("span", null, "Hex"), /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "text",
@@ -30687,7 +30746,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "d43f108"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "fe804c5"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

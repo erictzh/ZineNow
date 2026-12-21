@@ -163,6 +163,7 @@ function startZineNowServiceWorker({ app, version, files, cdn = [] }) {
       return;
     }
     if (request.method !== "GET" || request.headers.has("range")) return;
+    if (isSameOrigin(url) && url.pathname.endsWith("/version.json")) return; // the "Check for updates" file: always asked of the server, never cached
     if (isSameOrigin(url)) event.respondWith(networkFirst(event));
     else if (isCdn(url)) event.respondWith(fromCdn(event, url));
     // anything else: not intercepted

@@ -13,7 +13,7 @@
 
 import * as esbuild from "esbuild";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -106,7 +106,10 @@ if (mode === "watch") {
     const write = mode === "build";
     const result = await esbuild.build({ ...optionsFor(app), write });
     const out = relative(root, app.outfile);
+    const versionFile = join(app.outfile, "..", "..", "version.json"); // {"build": "..."}: what the app's "Check for updates" reads
+    const versionText = JSON.stringify({ build: buildNumberFor(app) }) + "\n";
     if (write) {
+      writeFileSync(versionFile, versionText);
       console.log(`✓ ${app.name} → ${out}`);
     } else {
       // Line endings are ignored: esbuild writes \n, but Git on Windows
@@ -114,7 +117,8 @@ if (mode === "watch") {
       const lf = (s) => s.replace(/\r\n/g, "\n");
       const built = lf(result.outputFiles[0].text);
       const committed = existsSync(app.outfile) ? lf(readFileSync(app.outfile, "utf8")) : null;
-      if (built !== committed) {
+      const versionStale = !existsSync(versionFile) || readFileSync(versionFile, "utf8") !== versionText;
+      if (built !== committed || versionStale) {
         stale++;
         console.error(`✗ ${out} is out of date — run \`npm run build\`.`);
       } else {

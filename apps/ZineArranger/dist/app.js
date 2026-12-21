@@ -5298,6 +5298,54 @@
       panel.append(sub, list);
       airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
     }
+    let versionCheck = null;
+    if (options.version) {
+      const { current, file } = options.version;
+      const sub = el("div", "zn-display-subtitle");
+      sub.textContent = "Version";
+      const row = el("div", "zn-display-version");
+      const line = el("span", "zn-display-version-text");
+      line.textContent = "Build " + current;
+      const btn = el("button", "zn-display-reset", { type: "button" });
+      btn.textContent = "Check for updates";
+      const msg = el("div", "zn-display-version-msg", { "aria-live": "polite" });
+      row.append(line, btn);
+      panel.append(sub, row, msg);
+      versionCheck = async (quiet) => {
+        if (!quiet) {
+          msg.textContent = "Checking…";
+          msg.className = "zn-display-version-msg";
+        }
+        try {
+          const res = await fetch(file + "?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("status " + res.status);
+          const latest = String((await res.json()).build || "");
+          if (!latest) throw new Error("no build");
+          if (latest === current) {
+            if (!quiet) {
+              msg.textContent = "You have the latest version.";
+              msg.className = "zn-display-version-msg is-ok";
+            }
+            return;
+          }
+          msg.className = "zn-display-version-msg is-old";
+          msg.textContent = "A newer version is available (build " + latest + "). ";
+          const go = el("button", "zn-display-reset", { type: "button" });
+          go.textContent = "Reload to update";
+          go.addEventListener("click", () => location.reload());
+          msg.appendChild(go);
+          const tip = el("div", "zn-display-version-tip");
+          tip.textContent = "Unsaved changes are kept only if you saved the project first. If it still shows the old build after reloading, close the whole app window and open it again.";
+          msg.appendChild(tip);
+        } catch (_) {
+          if (!quiet) {
+            msg.textContent = "Could not check (offline, or running from a file).";
+            msg.className = "zn-display-version-msg";
+          }
+        }
+      };
+      btn.addEventListener("click", () => versionCheck(false));
+    }
     const foot = el("div", "zn-display-foot");
     const note = el("span", "zn-display-note");
     note.textContent = "Saved in this browser";
@@ -5325,6 +5373,15 @@
       panel.appendChild(about);
     }
     wrap.append(panel, gear);
+    if (versionCheck) {
+      let checked = false;
+      gear.addEventListener("click", () => {
+        if (!checked) {
+          checked = true;
+          versionCheck(true);
+        }
+      });
+    }
     if (airplaneBox) {
       const showAirplane = () => {
         const on = airplaneOn();
@@ -5578,7 +5635,7 @@
   (function showBuildNumber() {
     var subtitle = document.querySelector(".topbar-subtitle");
     if (!subtitle) return;
-    subtitle.textContent += " · build 76868e5";
+    subtitle.textContent += " · build fa8a56f";
     subtitle.title = "Build number: changes whenever the app is updated";
   })();
   setUpCredit();
