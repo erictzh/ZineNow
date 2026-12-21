@@ -278,10 +278,6 @@ export function useProject({ doc, history, status, view, toolDefaults }) {
         const file = { name: (snapshot.title || "Untitled") + ".znow", text: async () => snapshot.json };
         await handleLoadProjectFile(file, snapshot.fileHandle || null, snapshot.selectedIdx);
       }
-      else {
-        const found = await listBackups();
-        if (!cancelled && found.length) status.setNotice("A backup of \"" + found[0].title + "\" from " + agoText(found[0].savedAt, Date.now()) + " is available: Project > Restore backup…");
-      }
       setStartupChecked(true);
     });
     return () => { cancelled = true; };
