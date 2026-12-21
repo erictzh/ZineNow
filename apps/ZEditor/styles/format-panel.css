@@ -484,7 +484,7 @@ button.ze-format-color-input { display: inline-block; }
 .ze-end-grid ~ .ze-format-field { margin-top: 10px; }
 .ze-cp-live { font-size: 13px; font-weight: 600; color: var(--ui-fg); }
 /* Colour picker: the name block sits on its own darker panel (closest name bold, plain name below). */
-.ze-cp-live { background: rgba(0,0,0,.35); border: 1px solid var(--ui-border, rgba(255,255,255,.1)); border-radius: 8px; padding: 8px 10px; text-align: center; line-height: 1.25; }
+.ze-cp-live { background: rgba(0,0,0,.35); border: 1px solid var(--ui-border, rgba(255,255,255,.1)); border-radius: 10px; padding: 16px 10px; text-align: center; line-height: 1.5; }
 .ze-cp-live b { display: block; font-size: 14px; font-weight: 700; }
 .ze-cp-live span { font-size: 12px; font-weight: 400; opacity: .75; }
 .ze-cp-nameline { grid-column: 1 / -1; margin-top: 6px; font-size: 12.5px; line-height: 1.35; opacity: .85; }
