@@ -9,6 +9,7 @@ You can zoom the page from **10% to 600%**. The page sits on a larger **outer ca
 - **Ctrl + mouse wheel** zooms at the pointer. On a laptop, a two-finger pinch on the touchpad arrives as the same thing.
 - **On a touch screen:** pinch with two fingers. Moving both fingers also scrolls.
 - A document you create or open always starts at **100%** with the page centred.
+- Resizing the window (or showing or hiding a side panel) keeps the page where it was in the view. Before, the empty canvas round the page changed size with the window and slid the page far out of sight.
 - Zooming only takes over the browser's zoom while the pointer is over the page area. Over the panels, the browser zooms as usual.
 
 ## How it works
@@ -38,6 +39,8 @@ Two fingers panning a page never keep a perfectly constant gap, and treating tha
 ### The outer canvas
 
 The page is not the whole scrollable area: the **pasteboard** around it is half a view wide on every side (styles in `layout.css`), so you can draw or park items outside the paper. When a page opens, `centerArtboard` scrolls the pane so the page is in the middle, or, for a page taller than the view, puts its top 40 px below the top edge. Without it the view would start in a corner of the pasteboard.
+
+**Why resizing needed care:** that outer canvas is about ten times the view's width on every side, so a small change of the view's size moves the page by several times as much. ZEditor remembers where the page sits in the view (`boardOffsetRef` in `state/useZoom.js`) and, when the view's size changes (a `ResizeObserver`), scrolls by how far the page moved. A scroll that only comes from the size change is not remembered, so the earlier place is still known. Dragging a side panel's edge already did this itself (`keepCanvasStill`); the two do not add up, because after that fix the page has not moved.
 
 ## Code
 
