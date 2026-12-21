@@ -11,7 +11,7 @@ Wherever ZEditor asks for a colour (text, shapes, strokes, page numbers, image t
 - **The colour's name:** a slim darker panel above the Hex and RGB boxes says the colour in words on one line, live as you change it, for anyone who cannot tell colours by sight. The bold part is the **closest name** from a list of about 1,500 colour names (for example *Dodger Blue*); after the dot, a simple **plain name** (for example *Blue*); the hex code stays in the Hex box below. The same line (*Dodger Blue · Blue*) also shows under the colour rows of the text, pen and highlighter Format panels, so you can check a colour without opening the picker. Hovering a swatch shows its name too. The plain name is worked out from the hue, lightness and strength, so any colour gets one; the closest name is the nearest entry in the list, so it can sound odd (a *My Sin* is an orange).
 - **In this document:** the colours already used on your pages (most used first), so you can match one exactly. It also lists colours stored by effects that are switched off.
 - **Recent:** the last colours you picked, kept in this browser.
-- **Pick a colour from the screen:** an eyedropper, shown only in browsers that support it (Chrome and Edge).
+- **Pick a colour from the screen:** a button with an eyedropper icon, shown only in browsers that support it (Chrome and Edge).
 - Click anywhere outside, or press **Esc**, to close. Changes apply as you drag.
 
 ## How it works
