@@ -1,5 +1,6 @@
 // Font, size, style and alignment section of the text panel.
 
+import { ColorNameLine } from "../controls/ColorNameLine.jsx";
 import { TEXT_COLOR_SWATCHES, TEXT_FILL_ALPHA_CONTROL } from "../../model/text/textControls.js";
 import { ptToPx, pxToPt } from "../../model/text/textLook.js";
 import { ControlList } from "../controls/ControlList.jsx";
@@ -83,6 +84,7 @@ export function TextBasicSection({ fontOptions, setFontOptions, fontFamily, font
           ))}
           <CustomColorInput value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#1a1a1a"} onChange={(c) => onChange({ color: c })} />
         </div>
+        <ColorNameLine color={color} />
       </div>
       {fillAlphaSource && <ControlList controls={[TEXT_FILL_ALPHA_CONTROL]} source={fillAlphaSource} onPatch={onFillAlpha} />}
     </PanelSection>

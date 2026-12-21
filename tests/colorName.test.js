@@ -11,4 +11,13 @@ for (const [hex, want] of Object.entries(cases)) {
   if (got !== want) process.exitCode = 1;
 }
 if (colorName("nope") !== "") { console.log("FAIL: bad input"); process.exitCode = 1; } else console.log("ok  : bad input gives an empty name");
+
+import { closestColorName, colorNames } from "../apps/ZEditor/src/model/colorName.js";
+{
+  const t = [["#2a6df4", "Dodger Blue"], ["#000000", "Black"], ["#ffffff", "White"]];
+  for (const [hex, want] of t) { const g = closestColorName(hex); console.log((g === want ? "ok  : " : "FAIL: ") + "closest " + hex + " -> " + g); if (g !== want) process.exitCode = 1; }
+  const n = colorNames("#2a6df4");
+  if (n.closest !== "Dodger Blue" || n.plain !== "Blue") { console.log("FAIL: colorNames", JSON.stringify(n)); process.exitCode = 1; } else console.log("ok  : colorNames pair");
+  if (closestColorName("nope") !== "") { console.log("FAIL: closest bad input"); process.exitCode = 1; } else console.log("ok  : closest bad input is empty");
+}
 if (!process.exitCode) console.log("all passed");
