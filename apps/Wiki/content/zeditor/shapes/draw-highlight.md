@@ -50,11 +50,12 @@ Below is the real code, copied from the repository when the wiki is built. The g
 
 **The Logic:**
 - `dists` holds the **running distance** along the stroke at every point (each step adds `Math.hypot(dx, dy)`). `total` is the length, `tf` the taper fraction clamped to 0–0.45.
+- **Corner points:** the width changes in straight lines between the ends of each taper and the middle, so a point is inserted exactly where each taper ends (at `tf` and `1 − tf` of the length). Without them, a stroke with only two points (a Shift straight line) had nothing in the middle and came out as a needle.
 - `widthAt(t)` gives the width at fraction `t` of the length: `t / tf` rising in the first `tf`, `(1 − t) / tf` falling in the last `tf`, 1 in between; times the base width, never below `baseWidth × 0.12`.
 - For each point, `w` is half the local width. The stroke's **direction** at the point is taken from its neighbours (`next − prev`, normalised by dividing by its length `len`); the **normal** is that vector turned a quarter turn: `(nx, ny) = (−dy, dx)`. `left` and `right` get the point shifted by `± w` along the normal.
 - The path goes along the left points forwards (`L` lines) and along the right points **backwards**, then closes (`Z`): a thin closed silhouette to be **filled**.
 
-**Worked example (real output).** A straight stroke `(0,0) (10,0) (20,0)`, width 4, taper 0.45. The direction is horizontal, so the normal is vertical. Widths: at `t = 0`: `factor = 0 / 0.45 = 0`, so the width is `max(4 × 0.12, 0) =` 0.48, half **0.24**; at `t = 0.5`: in the full-width middle (0.5 is not below 0.45 and not above 0.55), width 4, half **2**; at `t = 1`: 0.48 again. The outline is **`M 0,0.24 L 10,2 L 20,0.24 L 20,-0.24 L 10,-2 L 0,-0.24 Z`**: a pointed lens shape, fat in the middle.
+**Worked example (real output).** A straight stroke `(0,0) (10,0) (20,0)`, width 4, taper 0.45. The direction is horizontal, so the normal is vertical. Widths: at `t = 0`: `factor = 0 / 0.45 = 0`, so the width is `max(4 × 0.12, 0) =` 0.48, half **0.24**; at `t = 0.5`: in the full-width middle (0.5 is not below 0.45 and not above 0.55), width 4, half **2**; at `t = 1`: 0.48 again. The two corner points at `t = 0.45` and `0.55` (distances 9 and 11) are added, so the outline is **`M 0,0.24 L 9,2 L 10,2 L 11,2 L 20,0.24 L 20,-0.24 L 11,-2 L 10,-2 L 9,-2 L 0,-0.24 Z`**: a pointed lens shape, fat in the middle.
 
 ### `strokeHitTest` and `distToSegment`
 
