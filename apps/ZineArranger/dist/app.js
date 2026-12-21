@@ -5331,11 +5331,22 @@
           msg.className = "zn-display-version-msg is-old";
           msg.textContent = "A newer version is available (build " + latest + "). ";
           const go = el("button", "zn-display-reset", { type: "button" });
-          go.textContent = "Reload to update";
-          go.addEventListener("click", () => location.reload());
+          go.textContent = "Update now";
+          go.addEventListener("click", async () => {
+            go.disabled = true;
+            go.textContent = "Updating…";
+            try {
+              if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+              if (window.caches) {
+                for (const k of await caches.keys()) if (k.startsWith("zinenow-")) await caches.delete(k);
+              }
+            } catch (_) {
+            }
+            location.reload();
+          });
           msg.appendChild(go);
           const tip = el("div", "zn-display-version-tip");
-          tip.textContent = "Unsaved changes are kept only if you saved the project first. If it still shows the old build after reloading, close the whole app window and open it again.";
+          tip.textContent = "Update now reloads the app from scratch (cached copies are cleared; your documents and settings are kept). Save your project first if it has unsaved changes.";
           msg.appendChild(tip);
         } catch (_) {
           if (!quiet) {
@@ -5635,7 +5646,7 @@
   (function showBuildNumber() {
     var subtitle = document.querySelector(".topbar-subtitle");
     if (!subtitle) return;
-    subtitle.textContent += " · build fa8a56f";
+    subtitle.textContent += " · build 150eb24";
     subtitle.title = "Build number: changes whenever the app is updated";
   })();
   setUpCredit();

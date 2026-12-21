@@ -226,11 +226,18 @@ export function installDisplaySettings(options) {
         msg.className = "zn-display-version-msg is-old";
         msg.textContent = "A newer version is available (build " + latest + "). ";
         const go = el("button", "zn-display-reset", { type: "button" });
-        go.textContent = "Reload to update";
-        go.addEventListener("click", () => location.reload());
+        go.textContent = "Update now";
+        go.addEventListener("click", async () => { // a deep reload: drop this site's service workers and cached copies first, so nothing old can answer
+          go.disabled = true; go.textContent = "Updating…";
+          try {
+            if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+            if (window.caches) for (const k of await caches.keys()) if (k.startsWith("zinenow-")) await caches.delete(k);
+          } catch (_) { /* reload anyway */ }
+          location.reload();
+        });
         msg.appendChild(go);
         const tip = el("div", "zn-display-version-tip");
-        tip.textContent = "Unsaved changes are kept only if you saved the project first. If it still shows the old build after reloading, close the whole app window and open it again.";
+        tip.textContent = "Update now reloads the app from scratch (cached copies are cleared; your documents and settings are kept). Save your project first if it has unsaved changes.";
         msg.appendChild(tip);
       } catch (_) {
         if (!quiet) { msg.textContent = "Could not check (offline, or running from a file)."; msg.className = "zn-display-version-msg"; }

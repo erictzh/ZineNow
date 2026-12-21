@@ -1009,3 +1009,4 @@ Page Guide padding (2026-12-09): the Page Guide margin now has separate horizont
 - Colour picker name panel made slim: one line 'Closest · plain' (user found the roomy panel off).
 - Colour picker: the Zine colours swatch group removed (user request); In this document and Recent stay.
 - Colour picker: eyedropper icon added before 'Pick a colour from the screen'.
+- Update now (gear Version row) does a deep reload: unregisters service workers and clears zinenow-* caches, then reloads. Tested over http in headless Chromium (reloaded); installed Windows app untested.

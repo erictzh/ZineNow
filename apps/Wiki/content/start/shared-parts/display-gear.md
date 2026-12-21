@@ -10,7 +10,7 @@ The **gear** at the bottom left of each app opens a small **Display** pop-up wit
 - Press **Esc** or click elsewhere to close it.
 - Some ticks ask first (a pop-up with Cancel and OK), such as ZEditor's *Experimental Features (AI & other development)*.
 
-- **Version (ZEditor):** shows the build number you are running and a **Check for updates** button. It also checks once, quietly, the first time you open the pop-up. If a newer build is on the site it says so, with a **Reload to update** button; if it still shows the old build after reloading, close the whole app window and open it again. It cannot check when you open the app from a file or are offline.
+- **Version (ZEditor):** shows the build number you are running and a **Check for updates** button. It also checks once, quietly, the first time you open the pop-up. If a newer build is on the site it says so, with an **Update now** button: it clears the app's cached copies and reloads from scratch (a deep reload; your documents and settings are kept, but save the project first if it has unsaved changes). It cannot check when you open the app from a file or are offline.
 
 ## How it works
 
