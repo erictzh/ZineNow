@@ -18987,6 +18987,39 @@ ${parts2.join("\n")}</g>`);
     return null;
   }
 
+  // apps/ZEditor/src/model/colorName.js
+  function toHsl({ r, g, b }) {
+    const R = r / 255, G = g / 255, B = b / 255, max = Math.max(R, G, B), min = Math.min(R, G, B), d = max - min;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d !== 0) {
+      if (max === R) h = (G - B) / d % 6;
+      else if (max === G) h = (B - R) / d + 2;
+      else h = (R - G) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return { h, s, l };
+  }
+  var HUES = [[12, "red"], [40, "orange"], [65, "yellow"], [85, "lime"], [150, "green"], [172, "teal"], [192, "cyan"], [215, "sky blue"], [255, "blue"], [272, "violet"], [295, "purple"], [330, "magenta"], [346, "pink"], [360, "red"]];
+  function colorName(hex3) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex3 || "")) return "";
+    const { h, s, l } = toHsl(hexToRgb2(hex3));
+    if (l < 0.06) return "Black";
+    if (l > 0.96) return "White";
+    if (s < 0.1) return l < 0.25 ? "Very dark grey" : l < 0.42 ? "Dark grey" : l < 0.6 ? "Grey" : l < 0.78 ? "Light grey" : "Very light grey";
+    let base = HUES.find(([upTo]) => h < upTo)[1];
+    if (base === "orange" && l < 0.4) base = "brown";
+    else if (base === "yellow" && l < 0.32) base = "olive";
+    else if (base === "red" && l > 0.72) base = "pink";
+    else if (base === "sky blue" && l < 0.4) base = "blue";
+    const light = l < 0.2 ? "very dark" : l < 0.35 ? "dark" : l > 0.85 ? "very light" : l > 0.68 ? "light" : "";
+    const strength = s < 0.35 ? "muted" : "";
+    const name = [light, strength, base].filter(Boolean).join(" ");
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
   // apps/ZEditor/src/model/colorPalette.js
   var GREY_NAMES = ["Black", "Dark grey 4", "Dark grey 3", "Dark grey 2", "Dark grey 1", "Grey", "Light grey 1", "Light grey 2", "Light grey 3", "White"];
   var BASES = [
@@ -19090,7 +19123,7 @@ ${parts2.join("\n")}</g>`);
       const next = { ...rgb, [key]: Math.min(255, Math.max(0, Math.round(n))) };
       applyHex(rgbToHex(next.r, next.g, next.b));
     };
-    const swatch = (hex3) => /* @__PURE__ */ React.createElement("button", { key: hex3, type: "button", className: "ze-cp-swatch" + (hex3 === value ? " active" : ""), style: { background: hex3 }, title: hex3, "aria-label": hex3, onClick: () => applyHex(hex3) });
+    const swatch = (hex3) => /* @__PURE__ */ React.createElement("button", { key: hex3, type: "button", className: "ze-cp-swatch" + (hex3 === value ? " active" : ""), style: { background: hex3 }, title: colorName(hex3) + " · " + hex3, "aria-label": colorName(hex3) + " " + hex3, onClick: () => applyHex(hex3) });
     return /* @__PURE__ */ React.createElement("div", { className: "ze-cp", ref: popRef, style, role: "dialog", "aria-label": "Colour picker" }, /* @__PURE__ */ React.createElement("div", { className: "ze-cp-tabs", role: "tablist" }, /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "picker", className: tab === "picker" ? "active" : "", onClick: () => setTab("picker") }, "Picker"), /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "palette", className: tab === "palette" ? "active" : "", onClick: () => setTab("palette") }, "Palette")), tab === "palette" && /* @__PURE__ */ React.createElement("div", { className: "ze-cp-palette-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "ze-cp-palette", onMouseLeave: () => setHovered(null) }, palette.flat().map((c) => /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -19121,7 +19154,7 @@ ${parts2.join("\n")}</g>`);
           if (e.key === "Enter") e.currentTarget.blur();
         }
       }
-    )), ["r", "g", "b"].map((k) => /* @__PURE__ */ React.createElement("label", { key: k, className: "ze-cp-field ze-cp-chan" }, /* @__PURE__ */ React.createElement("span", null, k.toUpperCase()), /* @__PURE__ */ React.createElement("input", { type: "number", min: "0", max: "255", inputMode: "numeric", value: rgb[k], onChange: (e) => setChannel(k, e.target.value) })))), inDocument.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "In this document"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, inDocument.map(swatch))), recent.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "Recent"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, recent.map(swatch))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "Zine colours"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, ZINE_PALETTE.map(swatch))), typeof window !== "undefined" && window.EyeDropper && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-cp-eye", onClick: () => {
+    )), ["r", "g", "b"].map((k) => /* @__PURE__ */ React.createElement("label", { key: k, className: "ze-cp-field ze-cp-chan" }, /* @__PURE__ */ React.createElement("span", null, k.toUpperCase()), /* @__PURE__ */ React.createElement("input", { type: "number", min: "0", max: "255", inputMode: "numeric", value: rgb[k], onChange: (e) => setChannel(k, e.target.value) })))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-name ze-cp-live", "aria-live": "polite" }, (named ? named.name : colorName(value)) + " · " + value), inDocument.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "In this document"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, inDocument.map(swatch))), recent.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "Recent"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, recent.map(swatch))), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-group" }, /* @__PURE__ */ React.createElement("span", { className: "ze-cp-label" }, "Zine colours"), /* @__PURE__ */ React.createElement("div", { className: "ze-cp-swatches" }, ZINE_PALETTE.map(swatch))), typeof window !== "undefined" && window.EyeDropper && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-cp-eye", onClick: () => {
       new window.EyeDropper().open().then((r) => applyHex(r.sRGBHex.toLowerCase())).catch(() => {
       });
     } }, "Pick a colour from the screen"));
@@ -28962,7 +28995,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "b2dbe85"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "fb4887d"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
