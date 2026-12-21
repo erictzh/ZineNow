@@ -14402,6 +14402,50 @@ ${parts2.join("\n")}</g>`);
       zoomAnchorRef.current = null;
       scrollPointTo(anchor, anchor.fx, anchor.fy, zoomPercent);
     }, [zoomPercent]);
+    const boardOffsetRef = useRef2(null);
+    const boardInView = () => {
+      const pane = previewPaneRef.current, board = artboardElement();
+      if (!pane || !board) return null;
+      const p = pane.getBoundingClientRect(), r = board.getBoundingClientRect();
+      return [r.left - p.left, r.top - p.top, pane.clientWidth, pane.clientHeight];
+    };
+    useLayoutEffect(() => {
+      boardOffsetRef.current = boardInView();
+    }, [zoomPercent]);
+    useEffect2(() => {
+      const pane = previewPaneRef.current;
+      if (!pane) return void 0;
+      const remember = () => {
+        boardOffsetRef.current = boardInView();
+      };
+      const onScroll = () => {
+        const was = boardOffsetRef.current;
+        if (!was || was[2] === pane.clientWidth && was[3] === pane.clientHeight) remember();
+      };
+      const onResize = () => {
+        const now = boardInView(), was = boardOffsetRef.current;
+        if (now && was) {
+          pane.scrollLeft += now[0] - was[0];
+          pane.scrollTop += now[1] - was[1];
+        }
+        remember();
+      };
+      pane.addEventListener("scroll", onScroll, { passive: true });
+      let first = true;
+      const observer = new ResizeObserver(() => {
+        if (first) {
+          first = false;
+          remember();
+          return;
+        }
+        onResize();
+      });
+      observer.observe(pane);
+      return () => {
+        pane.removeEventListener("scroll", onScroll);
+        observer.disconnect();
+      };
+    }, []);
     useEffect2(() => {
       let pinch = null;
       function onPinch(e) {
@@ -16898,7 +16942,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "26387d3", file: "version.json" },
+      version: { current: "49e5cd8", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -30760,7 +30804,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "26387d3"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "49e5cd8"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

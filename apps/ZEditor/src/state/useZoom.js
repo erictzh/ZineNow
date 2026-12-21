@@ -112,6 +112,41 @@ export function useZoom() {
     scrollPointTo(anchor, anchor.fx, anchor.fy, zoomPercent);
   }, [zoomPercent]);
 
+  // The page sits in padding worked out from the pane's size (styles/layout.css), about ten times the pane's width on each
+  // side, so when the pane changes size (the window resized or maximised, a side panel shown or hidden) the page would slide
+  // along by several times that change and end up far outside the view. This remembers where the page sits in the
+  // view, and when the pane's size changes scrolls by how far it moved, so the page stays where it was.
+  // (A panel dragged wider already does this itself, PanelResizer.jsx; its scroll event updates the memory first, so it is not done twice.)
+  const boardOffsetRef = useRef(null); // where the page's top-left sits inside the pane's view: [x, y]
+  const boardInView = () => {
+    const pane = previewPaneRef.current, board = artboardElement();
+    if (!pane || !board) return null;
+    const p = pane.getBoundingClientRect(), r = board.getBoundingClientRect();
+    return [r.left - p.left, r.top - p.top, pane.clientWidth, pane.clientHeight];
+  };
+  useLayoutEffect(() => { boardOffsetRef.current = boardInView(); }, [zoomPercent]);
+  useEffect(() => {
+    const pane = previewPaneRef.current;
+    if (!pane) return undefined;
+    const remember = () => { boardOffsetRef.current = boardInView(); };
+    // A scroll that comes with a change of the pane's size is the browser keeping the scroll inside the new, smaller area, not the
+    // person scrolling: it is not remembered, so the page's earlier place in the view is still known when the size change is handled.
+    const onScroll = () => { const was = boardOffsetRef.current; if (!was || (was[2] === pane.clientWidth && was[3] === pane.clientHeight)) remember(); };
+    const onResize = () => {
+      const now = boardInView(), was = boardOffsetRef.current;
+      if (now && was) {
+        pane.scrollLeft += now[0] - was[0];
+        pane.scrollTop += now[1] - was[1];
+      }
+      remember();
+    };
+    pane.addEventListener("scroll", onScroll, { passive: true });
+    let first = true;
+    const observer = new ResizeObserver(() => { if (first) { first = false; remember(); return; } onResize(); });
+    observer.observe(pane);
+    return () => { pane.removeEventListener("scroll", onScroll); observer.disconnect(); };
+  }, []);
+
   // Pinch to zoom (and scroll), from two fingers on the canvas.
   useEffect(() => {
     let pinch = null; // { point, startPercent, gate } for the pinch under way
