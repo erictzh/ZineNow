@@ -1,10 +1,10 @@
 // Pen and highlighter: defaults, swatches, smoothed and tapered outlines, hit-testing.
 
 export const PEN_COLOR_SWATCHES = ["#1a1a1a", "#dd531a", "#dc2626", "#2563eb"];
-export const HIGHLIGHTER_COLOR_SWATCHES = ["#ffe066", "#ffb84d", "#7ec8ff", "#ff9ecf", "#7dffb3"];
+export const HIGHLIGHTER_COLOR_SWATCHES = ["#ffff00", "#ff66cc", "#66ff33", "#ffaa1d", "#33ffff", "#dd77ff"]; // neon yellow, pink, lime, orange, cyan, violet
 
 export const PEN_DEFAULTS = { color: "#1a1a1a", width: 2.5 };
-export const HIGHLIGHTER_DEFAULTS = { color: "#ffe066", width: 14 };
+export const HIGHLIGHTER_DEFAULTS = { color: "#ffff00", width: 14 };
 
 // Turns raw recorded points into a smoothed SVG path — quadratic curves
 // through the midpoint of each consecutive pair, using the shared point

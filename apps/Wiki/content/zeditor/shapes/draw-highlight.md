@@ -8,7 +8,7 @@
 - Before drawing, or afterwards in the Format panel: **Color** (swatches, or any colour), **Width** (pen 1–20, default 2.5; highlighter 6–40, default 14) and, for the pen, **Taper** (0–100%; 0 keeps a constant, round-ended width).
 - **Highlighter, straight lines:** hold **Shift** while dragging to draw a straight line from where you started (or from where you last let go of Shift) to the pointer. It snaps to flat, upright or 45° when you are within about 4° of those, and is free-angle otherwise. Let go of Shift to carry on freehand. On a tablet, turn on the touch bar's Shift.
 - **Ink (highlighter):** **Realistic ink** (on by default for new strokes) makes the marker work like a real one: it multiplies with what is under it, so dark words stay dark, the paper takes the ink colour and coloured words are tinted. Switch Realistic ink off for the old plain see-through layer. A realistic stroke shows as *Multiply* in the Layers panel's Blend; picking another blend there overrides it. It only affects what is *under* it, so the highlighter must be above the text in the layer order. Strokes made before this keep the plain look.
-- A plain highlighter stroke is 45% opaque and yellow by default (swatches: yellow, orange, blue, pink, green), so text stays readable under it.
+- A plain highlighter stroke is 45% opaque (a realistic one is stronger, see Ink above). The highlighter is neon yellow by default; the swatches are neon yellow, pink, lime green, orange, cyan and violet.
 - Select a stroke and drag its round knob to rotate it. The **Eraser** can remove whole strokes (see [Eraser](zeditor/eraser-marquee/eraser)).
 - Drawing works on the outer canvas too, outside the page.
 
