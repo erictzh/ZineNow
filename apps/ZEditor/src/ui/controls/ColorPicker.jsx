@@ -108,6 +108,11 @@ function PickerPanel({ value, onChange, popRef, style }) {
           <span className="ze-cp-hue-handle" style={{ top: (1 - hsv.h / 360) * 100 + "%" }} />
         </div>
       </div>
+      {/* The colour's name in words, for anyone who cannot tell it by sight. */}
+      <div className="ze-cp-name ze-cp-live" aria-live="polite">
+        <b>{colorNames(value).closest}</b>
+        <span>{"Plain: " + (named ? named.name : colorNames(value).plain) + " · " + value}</span>
+      </div>
       <div className="ze-cp-fields">
         <span className="ze-cp-preview" style={{ background: value }} aria-hidden="true" />
         <label className="ze-cp-field ze-cp-hex">
@@ -124,11 +129,6 @@ function PickerPanel({ value, onChange, popRef, style }) {
             <input type="number" min="0" max="255" inputMode="numeric" value={rgb[k]} onChange={(e) => setChannel(k, e.target.value)} />
           </label>
         ))}
-      </div>
-      {/* The colour's name in words, for anyone who cannot tell it by sight. */}
-      <div className="ze-cp-name ze-cp-live" aria-live="polite">
-        <b>{colorNames(value).closest}</b>
-        <span>{"Plain: " + (named ? named.name : colorNames(value).plain) + " · " + value}</span>
       </div>
       {inDocument.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">In this document</span><div className="ze-cp-swatches">{inDocument.map(swatch)}</div></div>)}
       {recent.length > 0 && (<div className="ze-cp-group"><span className="ze-cp-label">Recent</span><div className="ze-cp-swatches">{recent.map(swatch)}</div></div>)}
