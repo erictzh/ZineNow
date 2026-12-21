@@ -10,6 +10,8 @@ The **gear** at the bottom left of each app opens a small **Display** pop-up wit
 - Press **Esc** or click elsewhere to close it.
 - Some ticks ask first (a pop-up with Cancel and OK), such as ZEditor's *Experimental Features (AI & other development)*.
 
+- **Version (ZEditor):** shows the build number you are running and a **Check for updates** button. It also checks once, quietly, the first time you open the pop-up. If a newer build is on the site it says so, with a **Reload to update** button; if it still shows the old build after reloading, close the whole app window and open it again. It cannot check when you open the app from a file or are offline.
+
 ## How it works
 
 ### Describing settings as data
@@ -68,3 +70,8 @@ const tidy = (v) => Math.round(v * 1000) / 1000;
 **The Logic:** one switch, saved under `zinenow.airplane` in `localStorage`, shared by every ZineNow app on the site. While it is on, two layers refuse any request to **another website** (`http`/`https` whose origin differs from the page's): the **service worker** (`sw-core.js`) answers such requests from a cache or with a 503, and **page guards** make `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` and `EventSource` throw "Airplane Mode is on". Files from the app's own site and anything already cached keep working, and no reload is needed. Downloads (AI models, Chinese fonts) show a friendly "turn it off in the gear menu" message.
 
 **Honest limit:** this is a promise made by the app, not by the device. Only the device's own airplane mode cuts the network for certain.
+
+### Version check
+
+**The Logic:** every build writes a tiny `version.json` next to the app (`{"build": "fe804c5"}`, the same number as in the top bar). The pop-up's **Check for updates** fetches it with a unique address and `no-store`, so neither the browser nor the service worker (`sw-core.js` lets `version.json` go straight to the network) can answer from an old copy, then compares it with the build that is running. Same number: up to date. Different: a newer version is on the site.
+

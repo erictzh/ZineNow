@@ -1657,7 +1657,7 @@
   // apps/Markdown-to-PDF/src/ui/Header.jsx
   var OPEN_FILE_TYPES = `Opens Markdown (.md, .markdown), plain text (.txt), Word (.docx), EPUB (.epub) and Muse (.muse) files. Replaces the editor's text (${MOD}Z brings it back).`;
   function Header({ onOpenFile, onSaveMarkdown, onQuickSave, savedFileName, onLoadSample, onExport, isExporting, onSendToZineArranger, isSendingToArranger }) {
-    return /* @__PURE__ */ React.createElement("header", { className: "md2ebook-header md2ebook-no-print topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "Md"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "Md to PDF Converter"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Markdown → Publication-ready PDF · build ", "d422d98"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement(DropMenu, { trigger: "File", align: "right", triggerClassName: "md2ebook-topbar-btn md2ebook-file-menu" }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(MenuItem, { label: "Open file…", detail: "md · txt · docx · epub · muse", shortcut: MOD + "O", hint: OPEN_FILE_TYPES, onClick: onOpenFile, close }), savedFileName ? /* @__PURE__ */ React.createElement(MenuItem, { label: "Save", detail: savedFileName, shortcut: MOD + "S", hint: `Save back to "${savedFileName}", no dialog`, onClick: onQuickSave, close }) : null, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "md2ebook-header md2ebook-no-print topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "Md"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "Md to PDF Converter"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Markdown → Publication-ready PDF · build ", "9c2e4e4"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement(DropMenu, { trigger: "File", align: "right", triggerClassName: "md2ebook-topbar-btn md2ebook-file-menu" }, ({ close }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(MenuItem, { label: "Open file…", detail: "md · txt · docx · epub · muse", shortcut: MOD + "O", hint: OPEN_FILE_TYPES, onClick: onOpenFile, close }), savedFileName ? /* @__PURE__ */ React.createElement(MenuItem, { label: "Save", detail: savedFileName, shortcut: MOD + "S", hint: `Save back to "${savedFileName}", no dialog`, onClick: onQuickSave, close }) : null, /* @__PURE__ */ React.createElement(
       MenuItem,
       {
         label: "Save as Markdown…",
@@ -3827,6 +3827,54 @@
       panel.append(sub, list);
       airplaneBox.addEventListener("change", () => setAirplane(airplaneBox.checked));
     }
+    let versionCheck = null;
+    if (options.version) {
+      const { current, file } = options.version;
+      const sub = el("div", "zn-display-subtitle");
+      sub.textContent = "Version";
+      const row = el("div", "zn-display-version");
+      const line = el("span", "zn-display-version-text");
+      line.textContent = "Build " + current;
+      const btn = el("button", "zn-display-reset", { type: "button" });
+      btn.textContent = "Check for updates";
+      const msg = el("div", "zn-display-version-msg", { "aria-live": "polite" });
+      row.append(line, btn);
+      panel.append(sub, row, msg);
+      versionCheck = async (quiet) => {
+        if (!quiet) {
+          msg.textContent = "Checking…";
+          msg.className = "zn-display-version-msg";
+        }
+        try {
+          const res = await fetch(file + "?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("status " + res.status);
+          const latest = String((await res.json()).build || "");
+          if (!latest) throw new Error("no build");
+          if (latest === current) {
+            if (!quiet) {
+              msg.textContent = "You have the latest version.";
+              msg.className = "zn-display-version-msg is-ok";
+            }
+            return;
+          }
+          msg.className = "zn-display-version-msg is-old";
+          msg.textContent = "A newer version is available (build " + latest + "). ";
+          const go = el("button", "zn-display-reset", { type: "button" });
+          go.textContent = "Reload to update";
+          go.addEventListener("click", () => location.reload());
+          msg.appendChild(go);
+          const tip = el("div", "zn-display-version-tip");
+          tip.textContent = "Unsaved changes are kept only if you saved the project first. If it still shows the old build after reloading, close the whole app window and open it again.";
+          msg.appendChild(tip);
+        } catch (_) {
+          if (!quiet) {
+            msg.textContent = "Could not check (offline, or running from a file).";
+            msg.className = "zn-display-version-msg";
+          }
+        }
+      };
+      btn.addEventListener("click", () => versionCheck(false));
+    }
     const foot = el("div", "zn-display-foot");
     const note = el("span", "zn-display-note");
     note.textContent = "Saved in this browser";
@@ -3854,6 +3902,15 @@
       panel.appendChild(about);
     }
     wrap.append(panel, gear);
+    if (versionCheck) {
+      let checked = false;
+      gear.addEventListener("click", () => {
+        if (!checked) {
+          checked = true;
+          versionCheck(true);
+        }
+      });
+    }
     if (airplaneBox) {
       const showAirplane = () => {
         const on = airplaneOn();
