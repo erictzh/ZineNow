@@ -2,7 +2,7 @@
 
 import { bboxOf } from "../../model/annotations.js";
 import { isLine, lineHeads, linePieces, pieceD } from "../../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, strokeCap, smoothPathD, taperedPathD } from "../../model/strokes.js";
 
 // ---- One freehand stroke (pen or highlighter) -----------------------
 // Rendered as a smoothed SVG path; a dashed bounding box appears around
@@ -40,7 +40,7 @@ export function StrokeShape({ ann, tool, isSelected, onPress }) {
         return taper > 0 ? (
           <path key={i} d={taperedPathD(ann.points, width * pass.scale, taper)} fill={color} fillOpacity={isHi ? pass.opacity : 1} stroke="none" {...hit} />
         ) : (
-          <path key={i} d={smoothPathD(ann.points)} fill="none" stroke={color} strokeWidth={width * pass.scale} strokeOpacity={isHi ? pass.opacity : 1} strokeLinecap="round" strokeLinejoin="round" {...hit} />
+          <path key={i} d={smoothPathD(ann.points)} fill="none" stroke={color} strokeWidth={width * pass.scale} strokeOpacity={isHi ? pass.opacity : 1} strokeLinecap={strokeCap(ann)} strokeLinejoin="round" {...hit} />
         );
       })}
       {isSelected && (

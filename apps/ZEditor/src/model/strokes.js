@@ -120,7 +120,9 @@ export function taperedPathD(rawPoints, baseWidth, taper) {
 // A highlighter stroke is either "plain" (a 45% see-through layer, the old look) or "realistic": it multiplies with what is under it (dark words stay
 // dark, paper turns the ink colour, coloured words are tinted). Drawn as a list of passes, [{ scale (of the thickness), opacity }], by one function,
 // so the page, the live preview, the picture and the SVG export all agree.
-export const HIGHLIGHTER_INK_DEFAULTS = { realistic: true };
+export const HIGHLIGHTER_INK_DEFAULTS = { realistic: true, tip: "square" };
+// The highlighter's tip: a real chisel marker ends flat ("square"); "round" is the older look. Strokes without a tip (older ones) stay round.
+export const strokeCap = (ann) => (ann && ann.tool === "highlighter" && ann.tip === "square" ? "square" : "round");
 export const isRealisticInk = (ann) => Boolean(ann) && ann.tool === "highlighter" && ann.realistic === true;
 export function highlighterPasses(ann) {
   if (ann.tool !== "highlighter") return [{ scale: 1, opacity: 1 }];

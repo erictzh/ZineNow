@@ -1011,3 +1011,4 @@ Page Guide padding (2026-12-09): the Page Guide margin now has separate horizont
 - Colour picker: eyedropper icon added before 'Pick a colour from the screen'.
 - Update now (gear Version row) does a deep reload: unregisters service workers and clears zinenow-* caches, then reloads. Tested over http in headless Chromium (reloaded); installed Windows app untested.
 - Removed the start-up notice 'A backup of ... is available' (auto backup itself and Project > Restore backup... unchanged).
+- Highlighter: Taper replaced by Tip (Square default / Round) for new strokes (stroke field tip; strokeCap in model/strokes.js; page, preview, canvas and SVG export). Older strokes without a tip stay round; older tapered highlighter strokes keep their taper and still show the Taper slider. Pen unchanged. Tested in headless Chromium; tablet untested.

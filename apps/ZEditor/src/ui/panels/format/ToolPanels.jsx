@@ -266,6 +266,9 @@ export function StrokeToolPanel({ tool, toolDefaults: t }) {
           onColor={isHi ? t.setHighlighterColor : t.setPenColor}
           onWidth={isHi ? t.setHighlighterWidth : t.setPenWidth}
           onTaper={isHi ? t.setHighlighterTaper : t.setPenTaper}
+          hideTaper={isHi}
+          tip={isHi ? t.highlighterInk.tip : undefined}
+          onTip={isHi ? (tip) => t.setHighlighterInk((cur) => ({ ...cur, tip })) : undefined}
         />
       </PanelSection>
       {isHi && (

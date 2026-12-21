@@ -2,7 +2,7 @@
 
 import { MAIN_SCALE } from "../../constants.js";
 import { lineHeads, linePieces, pieceD } from "../../model/lineStyles.js";
-import { highlighterPasses, isRealisticInk, smoothPathD, taperedPathD } from "../../model/strokes.js";
+import { highlighterPasses, isRealisticInk, strokeCap, smoothPathD, taperedPathD } from "../../model/strokes.js";
 import { GuidesOverlay } from "./GuidesOverlay.jsx";
 
 // The pen/highlighter stroke while the mouse is still down.
@@ -19,7 +19,7 @@ export function LiveStroke({ drawing, pageSize }) {
       {drawing && drawing.tool !== "line" && highlighterPasses(drawing).map((pass, i) => (drawing.taper > 0 ? (
         <path key={i} d={taperedPathD(drawing.points, drawing.width * pass.scale, drawing.taper)} fill={drawing.color} fillOpacity={drawing.tool === "highlighter" ? pass.opacity : 1} stroke="none" />
       ) : (
-        <path key={i} d={smoothPathD(drawing.points)} fill="none" stroke={drawing.color} strokeWidth={drawing.width * pass.scale} strokeOpacity={drawing.tool === "highlighter" ? pass.opacity : 1} strokeLinecap="round" strokeLinejoin="round" />
+        <path key={i} d={smoothPathD(drawing.points)} fill="none" stroke={drawing.color} strokeWidth={drawing.width * pass.scale} strokeOpacity={drawing.tool === "highlighter" ? pass.opacity : 1} strokeLinecap={strokeCap(drawing)} strokeLinejoin="round" />
       )))}
     </svg>
   );

@@ -10,7 +10,7 @@ import { imageEdgeOutline, imageShadowOffset } from "../model/imageEffects.js";
 import { rectOutline } from "../model/outlines.js";
 import { RECT_CONTROLS } from "../model/rect.js";
 import { isLine, lineHeads, linePieces, pieceD } from "../model/lineStyles.js";
-import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, smoothPathD, taperedPathD } from "../model/strokes.js";
+import { HIGHLIGHTER_DEFAULTS, PEN_DEFAULTS, highlighterPasses, strokeCap, smoothPathD, taperedPathD } from "../model/strokes.js";
 import { textLook } from "../model/text/textLook.js";
 import { traceContentBounds, traceDrawList } from "../model/trace/traceLayer.js";
 import { flattenedImagePatch, rasterizedRectPatch, rasterizedTextPatch } from "../render/bake.js";
@@ -117,7 +117,7 @@ function strokeSvg(ann) {
   return highlighterPasses(ann).map((pass) => {
     const alpha = isHi ? ` opacity="${num(pass.opacity)}"` : "";
     if (ann.taper > 0) return `<path d="${taperedPathD(ann.points, width * pass.scale, ann.taper)}" fill="${color}"${alpha}/>`;
-    return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num(width * pass.scale)}" stroke-linecap="round" stroke-linejoin="round"${alpha}/>`;
+    return `<path d="${smoothPathD(ann.points)}" fill="none" stroke="${color}" stroke-width="${num(width * pass.scale)}" stroke-linecap="${strokeCap(ann)}" stroke-linejoin="round"${alpha}/>`;
   }).join("");
 }
 
