@@ -4,6 +4,8 @@ The **Eraser** has three modes: **Stroke** removes whole pen or highlighter stro
 
 ## How to use
 
+- **Which layers it works on:** with a layer (or several) selected, the Eraser works on those only, and the panel says so; the selection is kept while you erase. With nothing selected it works on every layer. To change the target, pick the Move tool and click another layer (or empty canvas for none), then the Eraser again.
+
 Choose **Eraser** in the toolbar, then a **Mode** in the Format panel:
 - **Stroke:** drag across a pen or highlighter stroke; every stroke the pointer touches is deleted (locked or hidden ones are skipped).
 - **Soft:** set **Size** (default 40), **Softness** (60) and **Strength** (100) and rub over an image. It works on the topmost image under the pointer; **Shift+click** picks one image so it can be erased even underneath another. Each swipe is one undo step. The brush also works from just outside an image's edge, so the very edge can be erased (the brush's middle counts as on the image while it is within one brush radius of it), and the circle follows the pointer over the grey canvas round the page too. The stroke eraser works on the grey canvas as well.
@@ -151,3 +153,5 @@ The alpha result is `[0, 0, 0, 113, 255, 255]`: `255 × (1 − 0.557) = 113`. Wi
 **Edge reach:** `imagePixelAt` takes an optional `margin` (page px). The soft eraser passes half its size, so a swipe that starts or runs just outside an image still counts as on it.
 
 **Saving a swipe:** when you let go, the erased picture is saved (encoded as a PNG) in the background (`canvas.toBlob`), so a big photo does not freeze the page for a moment. If you start another swipe on the same image before that finishes, it carries on from the first swipe's canvas, so no erasing is lost.
+
+**Stroke eraser, no gaps:** a quick swipe reports the pointer only every so often, so the stroke eraser tests a point every 4 px along the line between two reports; a thin stroke between them is no longer skipped.

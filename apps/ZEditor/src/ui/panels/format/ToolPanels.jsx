@@ -280,7 +280,7 @@ export function StrokeToolPanel({ tool, toolDefaults: t }) {
   );
 }
 
-export function EraserToolPanel({ toolDefaults, magicErase }) {
+export function EraserToolPanel({ toolDefaults, magicErase, targetLayer }) {
   const { eraserMode, setEraserMode, softEraser, setSoftEraser, magicEraser, setMagicEraser } = toolDefaults;
   const refine = magicEraser.clickMode === "refine";
   const onChangeMagic = (patch) => setMagicEraser((cur) => ({ ...cur, ...patch }));
@@ -301,6 +301,7 @@ export function EraserToolPanel({ toolDefaults, magicErase }) {
   );
   return (
     <FormatPanelShell title="Eraser">
+      <span className="ze-sec-intro">{targetLayer ? "Erasing on the selected layer only. Deselect it (click the empty canvas with the Move tool) to erase on every layer." : "Erasing on every layer. Select a layer first to erase on that layer only."}</span>
       {eraserMode === "magic" && magicErase && magicErase.active && (
         <div className="ze-magic-bar">
           <span className="ze-format-label">Preview: change any setting until it looks right</span>

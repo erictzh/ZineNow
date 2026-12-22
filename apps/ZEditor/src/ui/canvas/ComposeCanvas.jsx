@@ -97,6 +97,9 @@ export function ComposeCanvas({
   const [brushHover, setBrushHover] = useState(null); // where the pointer is (page px), for the brush-size ring
   const brushing = tool === "marquee" && marqueeShape === "brush";
   const drawingPolygon = tool === "marquee" && Boolean(marquee) && marquee.kind === "polygon" && !marquee.closed;
+  // With layers selected, the eraser only works on them; with none selected it works on every layer.
+  const eraserTargets = tool === "eraser" && [selectedAnnId, ...selectedAnnIds].some((id) => id !== null) ? new Set([selectedAnnId, ...selectedAnnIds]) : null;
+  const eraserAnnotations = eraserTargets ? annotations.filter((a) => eraserTargets.has(a.id)) : annotations;
   const softErasing = tool === "eraser" && eraserMode === "soft";
   const magicErasing = tool === "eraser" && eraserMode === "magic";
   const [, setDrawTick] = useState(0); // bumped on every drawing mousemove to force a repaint
@@ -222,16 +225,16 @@ export function ComposeCanvas({
     }
     if (softErasing && e.shiftKey) { // choose (or let go of) the image the brush is aimed at; no erasing
       e.preventDefault();
-      const hit = topImageAt(annotations, overlayPoint(e));
+      const hit = topImageAt(eraserAnnotations, overlayPoint(e));
       setEraseTargetId(hit && hit.id !== eraseTarget ? hit.id : null);
       return;
     }
     if (softErasing) {
-      startSoftEraseGesture(e, { annotations, softEraser, layerEl: layerRef.current, toPagePoint: overlayPoint, onEraseImagePixels, onlyId: eraseTarget });
+      startSoftEraseGesture(e, { annotations: eraserAnnotations, softEraser, layerEl: layerRef.current, toPagePoint: overlayPoint, onEraseImagePixels, onlyId: eraseTarget });
       return;
     }
     if (magicErasing) {
-      magicEraseAt(e, { annotations, toPagePoint: overlayPoint, onMagicClick });
+      magicEraseAt(e, { annotations: eraserAnnotations, toPagePoint: overlayPoint, onMagicClick });
       return;
     }
     if (tool === "eraser") {
@@ -390,17 +393,22 @@ export function ComposeCanvas({
   function startStrokeErase(e) {
     const erasedIds = new Set();
     const tryErase = (pt) => {
-      annotations.forEach((a) => {
+      eraserAnnotations.forEach((a) => {
         if (a.type === "stroke" && !a.hidden && !a.locked && !erasedIds.has(a.id) && strokeHitTest(pt, a)) {
           erasedIds.add(a.id);
           onEraseStroke(a.id);
         }
       });
     };
-    tryErase([overlayPoint(e).x, overlayPoint(e).y]);
+    let last = [overlayPoint(e).x, overlayPoint(e).y];
+    tryErase(last);
     trackPointerDrag((ev) => {
       const p = overlayPoint(ev);
-      tryErase([p.x, p.y]);
+      // Every few pixels along the way from the last position, not only where the pointer was reported: a quick swipe reports points far apart,
+      // and a thin stroke between two of them would be skipped.
+      const dist = Math.hypot(p.x - last[0], p.y - last[1]), steps = Math.max(1, Math.ceil(dist / 4));
+      for (let i = 1; i <= steps; i++) tryErase([last[0] + (p.x - last[0]) * i / steps, last[1] + (p.y - last[1]) * i / steps]);
+      last = [p.x, p.y];
     });
   }
 
