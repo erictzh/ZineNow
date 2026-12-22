@@ -15,6 +15,11 @@ export function topImageAt(annotations, p, margin = 0) {
   return null;
 }
 
+// A swipe's erased picture is saved (encoded as a PNG) in the background, so lifting the pointer does not freeze the page for half a second on a
+// big photo. Until the save is done, the next swipe on the same image starts from this swipe's canvas, not from the old picture still in the
+// document: id -> canvas.
+const saving = new Map();
+
 // A soft-eraser swipe works on one image: the topmost one under the
 // pointer when the swipe first reaches an image, or, when `onlyId` is given
 // (Shift+click picked a target), only that image, even beneath another. The image is copied
@@ -59,7 +64,7 @@ export function startSoftEraseGesture(e, { annotations, softEraser, layerEl, toP
   }
 
   async function begin(ann) {
-    const source = await loadImageElement(ann.src);
+    const source = saving.get(ann.id) || await loadImageElement(ann.src);
     const canvas = document.createElement("canvas");
     canvas.width = ann.naturalWidth;
     canvas.height = ann.naturalHeight;
@@ -98,8 +103,6 @@ export function startSoftEraseGesture(e, { annotations, softEraser, layerEl, toP
   function finish() {
     const { canvas, img, ann } = session;
     if (!canvas) return;
-    if (session.touched) onEraseImagePixels(ann.id, canvas.toDataURL("image/png"));
-    if (!img) return;
     // Keep the live canvas up until the <img> shows the erased
     // picture, so the old one doesn't flash in between.
     let cleaned = false;
@@ -107,11 +110,27 @@ export function startSoftEraseGesture(e, { annotations, softEraser, layerEl, toP
       if (cleaned) return;
       cleaned = true;
       canvas.remove();
-      img.style.visibility = "";
+      if (img) img.style.visibility = "";
     };
     if (!session.touched) { cleanup(); return; }
-    img.addEventListener("load", cleanup, { once: true });
-    setTimeout(cleanup, 1500);
+    saving.set(ann.id, canvas);
+    const saved = (url) => {
+      if (saving.get(ann.id) === canvas) saving.delete(ann.id);
+      if (url) onEraseImagePixels(ann.id, url);
+      if (!img || !url) { cleanup(); return; }
+      img.addEventListener("load", cleanup, { once: true });
+      setTimeout(cleanup, 1500);
+    };
+    // toBlob copies the pixels at once and encodes off the main thread; toDataURL would encode them all right here.
+    if (canvas.toBlob) {
+      canvas.toBlob((blob) => {
+        if (!blob) { saved(canvas.toDataURL("image/png")); return; }
+        const reader = new FileReader();
+        reader.onload = () => saved(String(reader.result));
+        reader.onerror = () => saved(canvas.toDataURL("image/png"));
+        reader.readAsDataURL(blob);
+      }, "image/png");
+    } else saved(canvas.toDataURL("image/png"));
   }
 
   handlePoint(toPagePoint(e));

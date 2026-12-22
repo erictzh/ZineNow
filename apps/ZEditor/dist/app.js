@@ -16949,7 +16949,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "87bff2b", file: "version.json" },
+      version: { current: "10ef723", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -22957,6 +22957,7 @@ ${parts2.join("\n")}</g>`);
     }
     return null;
   }
+  var saving = /* @__PURE__ */ new Map();
   function startSoftEraseGesture(e, { annotations, softEraser, layerEl, toPagePoint, onEraseImagePixels, onlyId = null }) {
     e.preventDefault();
     const { size, softness, strength } = softEraser;
@@ -22991,7 +22992,7 @@ ${parts2.join("\n")}</g>`);
       session2.last = { x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t };
     }
     async function begin(ann) {
-      const source = await loadImageElement(ann.src);
+      const source = saving.get(ann.id) || await loadImageElement(ann.src);
       const canvas = document.createElement("canvas");
       canvas.width = ann.naturalWidth;
       canvas.height = ann.naturalHeight;
@@ -23031,21 +23032,40 @@ ${parts2.join("\n")}</g>`);
     function finish() {
       const { canvas, img, ann } = session2;
       if (!canvas) return;
-      if (session2.touched) onEraseImagePixels(ann.id, canvas.toDataURL("image/png"));
-      if (!img) return;
       let cleaned = false;
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
         canvas.remove();
-        img.style.visibility = "";
+        if (img) img.style.visibility = "";
       };
       if (!session2.touched) {
         cleanup();
         return;
       }
-      img.addEventListener("load", cleanup, { once: true });
-      setTimeout(cleanup, 1500);
+      saving.set(ann.id, canvas);
+      const saved = (url) => {
+        if (saving.get(ann.id) === canvas) saving.delete(ann.id);
+        if (url) onEraseImagePixels(ann.id, url);
+        if (!img || !url) {
+          cleanup();
+          return;
+        }
+        img.addEventListener("load", cleanup, { once: true });
+        setTimeout(cleanup, 1500);
+      };
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            saved(canvas.toDataURL("image/png"));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => saved(String(reader.result));
+          reader.onerror = () => saved(canvas.toDataURL("image/png"));
+          reader.readAsDataURL(blob);
+        }, "image/png");
+      } else saved(canvas.toDataURL("image/png"));
     }
     handlePoint(toPagePoint(e));
     trackPointerDrag((ev) => handlePoint(toPagePoint(ev)), () => {
@@ -27867,7 +27887,7 @@ ${parts2.join("\n")}</g>`);
       fn();
     };
     const empty = pageCount === 0;
-    const saving = project.savingProject;
+    const saving2 = project.savingProject;
     const canReadFonts = canReadSystemFonts();
     const file = project.projectFile ? project.projectFile.name : null;
     const content = {
@@ -27875,9 +27895,9 @@ ${parts2.join("\n")}</g>`);
         onClose();
         project.restoreBackup(id);
       }, onSeeAll: () => setSection("backups") })) : /* @__PURE__ */ React.createElement(DrivePane, { key: "open", mode: "open", project, title: title2, onDone: onClose }), !empty && /* @__PURE__ */ React.createElement(PanelNote, null, "Opening a project or a copy replaces what is open now. Save it first if you want to keep it.")),
-      save: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Save", lead: file ? "This project saves to " + file + "." : "This project is not saved to a file yet." }), /* @__PURE__ */ React.createElement(PanelTabs, { tabs: WHERE_TABS, active: where.save, onSelect: setTab("save") }), where.save === "device" ? /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "save", title: "Save", shortcut: "Ctrl+S", note: file ? "Saves over " + file : "Saves an editable project file: pages, text, images and settings", disabled: empty || saving, onClick: go(() => project.handleSaveProject()) }), /* @__PURE__ */ React.createElement(ActionCard, { icon: "saveAs", title: "Save As…", shortcut: "Ctrl+Shift+S", note: "A new file, and keeps saving there", disabled: empty || saving, onClick: go(() => project.handleSaveProject({ saveAs: true })) })) : empty ? /* @__PURE__ */ React.createElement(PanelNote, null, "There is nothing to save yet.") : /* @__PURE__ */ React.createElement(DrivePane, { key: "save", mode: "save", project, title: title2, onDone: onClose })),
+      save: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Save", lead: file ? "This project saves to " + file + "." : "This project is not saved to a file yet." }), /* @__PURE__ */ React.createElement(PanelTabs, { tabs: WHERE_TABS, active: where.save, onSelect: setTab("save") }), where.save === "device" ? /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "save", title: "Save", shortcut: "Ctrl+S", note: file ? "Saves over " + file : "Saves an editable project file: pages, text, images and settings", disabled: empty || saving2, onClick: go(() => project.handleSaveProject()) }), /* @__PURE__ */ React.createElement(ActionCard, { icon: "saveAs", title: "Save As…", shortcut: "Ctrl+Shift+S", note: "A new file, and keeps saving there", disabled: empty || saving2, onClick: go(() => project.handleSaveProject({ saveAs: true })) })) : empty ? /* @__PURE__ */ React.createElement(PanelNote, null, "There is nothing to save yet.") : /* @__PURE__ */ React.createElement(DrivePane, { key: "save", mode: "save", project, title: title2, onDone: onClose })),
       new: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "New project", lead: "Start again with an empty document, or load a different PDF." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "fileNew", title: "New project…", note: "Erases the current unsaved project, after two confirmations", disabled: empty, onClick: go(dialogs.handleNewProjectClick) }))),
-      template: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Data template", lead: "Share your design so someone can fill it with their own data." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "template", title: "Save as data template…", note: "A shareable file with your designs and merge settings, without the spreadsheet or photos", disabled: empty || saving, onClick: go(project.handleSaveDataTemplate) }))),
+      template: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Data template", lead: "Share your design so someone can fill it with their own data." }), /* @__PURE__ */ React.createElement("div", { className: "zn-spd-cards is-one" }, /* @__PURE__ */ React.createElement(ActionCard, { icon: "template", title: "Save as data template…", note: "A shareable file with your designs and merge settings, without the spreadsheet or photos", disabled: empty || saving2, onClick: go(project.handleSaveDataTemplate) }))),
       fonts: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelHead, { title: "Fonts", lead: "Make the saved project look the same on a computer that does not have your fonts." }), /* @__PURE__ */ React.createElement("label", { className: "ze-panel-switch" + (empty || !canReadFonts ? " is-off" : ""), title: canReadFonts ? void 0 : "Needs a browser that can read this computer's fonts (Chrome or Edge)" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("strong", null, "Embed system fonts"), /* @__PURE__ */ React.createElement("small", null, "in the saved project", canReadFonts ? "" : " (needs Chrome or Edge)")), /* @__PURE__ */ React.createElement("span", { className: "toggle-switch" }, /* @__PURE__ */ React.createElement(
         "input",
         {
@@ -30832,7 +30852,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "87bff2b"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "10ef723"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
