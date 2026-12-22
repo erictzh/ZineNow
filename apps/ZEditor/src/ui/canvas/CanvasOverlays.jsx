@@ -26,9 +26,10 @@ export function LiveStroke({ drawing, pageSize }) {
 }
 
 // The soft eraser's brush circle, with its hard core when partly soft.
-export function BrushCursor({ pos, softEraser }) {
+// `elRef`: when given, the caller moves the circle itself (style.left / top, display) on every pointer move, so the whole page is not redrawn each time.
+export function BrushCursor({ pos, softEraser, elRef }) {
   return (
-    <div className="ze-brush-cursor" style={{ left: pos.x, top: pos.y, width: softEraser.size, height: softEraser.size }}>
+    <div ref={elRef} className="ze-brush-cursor" style={{ left: pos ? pos.x : 0, top: pos ? pos.y : 0, width: softEraser.size, height: softEraser.size, display: pos ? undefined : "none" }}>
       {softEraser.softness > 0 && softEraser.softness < 100 && (
         <div className="ze-brush-cursor-core" style={{ width: `${100 - softEraser.softness}%`, height: `${100 - softEraser.softness}%` }} />
       )}

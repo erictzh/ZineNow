@@ -134,6 +134,14 @@ export function useKeyboardShortcuts(app) {
         }
       }
       const tag = (e.target && e.target.tagName) || "";
+      // A slider, tick box or radio button that still has focus (after dragging the eraser's size, say) has no text to undo, so Ctrl+Z / Ctrl+Y
+      // must reach the document's own undo, not be swallowed by the field.
+      const nonText = tag === "INPUT" && /^(range|checkbox|radio|button|color)$/i.test(e.target.type || "");
+      if (nonText && !modalOpen && (e.ctrlKey || e.metaKey) && !e.altKey && ["z", "y"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        if (e.key.toLowerCase() === "z" && !e.shiftKey) history.handleUndo(); else history.handleRedo();
+        return;
+      }
       if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return; // let native undo/typing run inside text fields
       if (modalOpen) return; // a modal is up — its own buttons handle input
       const key = e.key.toLowerCase();

@@ -6,10 +6,11 @@ import { imagePixelAt, stampSoftErase } from "../../render/softErase.js";
 import { trackPointerDrag } from "../pointer.js";
 
 // The topmost image (not hidden or locked) under a page point, or null.
-export function topImageAt(annotations, p) {
+// `margin` (page px) counts a point that close to the image's edge as on it, so a brush whose middle is just outside the edge still erases the edge.
+export function topImageAt(annotations, p, margin = 0) {
   for (let i = annotations.length - 1; i >= 0; i--) {
     const a = annotations[i];
-    if (a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y).inside) return a;
+    if (a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y, margin).inside) return a;
   }
   return null;
 }
@@ -29,9 +30,9 @@ export function startSoftEraseGesture(e, { annotations, softEraser, layerEl, toP
   const session = { ann: null, canvas: null, ctx: null, img: null, last: null, pending: [], touched: false, done: false };
 
   function pickImage(p) {
-    if (onlyId === null) return topImageAt(annotations, p);
+    if (onlyId === null) return topImageAt(annotations, p, size / 2);
     const a = annotations.find((x) => x.id === onlyId);
-    return a && a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y).inside ? a : null;
+    return a && a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y, size / 2).inside ? a : null;
   }
 
   function dab(p) {

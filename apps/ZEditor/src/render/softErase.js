@@ -6,14 +6,14 @@ import { rotatePoint } from "../model/geometry.js";
 // Where page point (px, py) lands on an image, in the image's own natural
 // pixels, allowing for its rotation (about its centre) and crop.
 // `inside` is false when the point is off the image.
-export function imagePixelAt(ann, px, py) {
+export function imagePixelAt(ann, px, py, margin = 0) {
   const cx = ann.x + ann.width / 2, cy = ann.y + ann.height / 2;
   const [lx, ly] = rotatePoint(px - cx, py - cy, -angleOf(ann));
   const u = lx + ann.width / 2, v = ly + ann.height / 2;
   const cropX = ann.cropX || 0, cropY = ann.cropY || 0;
   const cropW = ann.cropW || ann.naturalWidth, cropH = ann.cropH || ann.naturalHeight;
   return {
-    inside: u >= 0 && v >= 0 && u <= ann.width && v <= ann.height,
+    inside: u >= -margin && v >= -margin && u <= ann.width + margin && v <= ann.height + margin,
     x: cropX + u * cropW / ann.width,
     y: cropY + v * cropH / ann.height,
     // Natural px per page px, so the brush keeps its on-page size.
