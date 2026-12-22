@@ -15516,6 +15516,13 @@ ${parts2.join("\n")}</g>`);
           }
         }
         const tag = e.target && e.target.tagName || "";
+        const nonText = tag === "INPUT" && /^(range|checkbox|radio|button|color)$/i.test(e.target.type || "");
+        if (nonText && !modalOpen && (e.ctrlKey || e.metaKey) && !e.altKey && ["z", "y"].includes(e.key.toLowerCase())) {
+          e.preventDefault();
+          if (e.key.toLowerCase() === "z" && !e.shiftKey) history.handleUndo();
+          else history.handleRedo();
+          return;
+        }
         if (tag === "INPUT" || tag === "TEXTAREA" || e.target && e.target.isContentEditable) return;
         if (modalOpen) return;
         const key = e.key.toLowerCase();
@@ -16942,7 +16949,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "49e5cd8", file: "version.json" },
+      version: { current: "87bff2b", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -17144,14 +17151,14 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/render/softErase.js
-  function imagePixelAt(ann, px, py) {
+  function imagePixelAt(ann, px, py, margin = 0) {
     const cx = ann.x + ann.width / 2, cy = ann.y + ann.height / 2;
     const [lx, ly] = rotatePoint(px - cx, py - cy, -angleOf(ann));
     const u = lx + ann.width / 2, v = ly + ann.height / 2;
     const cropX = ann.cropX || 0, cropY = ann.cropY || 0;
     const cropW = ann.cropW || ann.naturalWidth, cropH = ann.cropH || ann.naturalHeight;
     return {
-      inside: u >= 0 && v >= 0 && u <= ann.width && v <= ann.height,
+      inside: u >= -margin && v >= -margin && u <= ann.width + margin && v <= ann.height + margin,
       x: cropX + u * cropW / ann.width,
       y: cropY + v * cropH / ann.height,
       // Natural px per page px, so the brush keeps its on-page size.
@@ -22670,8 +22677,8 @@ ${parts2.join("\n")}</g>`);
       }
     )), drawing && drawing.tool === "line" && lineHeads({ ...drawing.line, points: drawing.points }).map((h, i) => /* @__PURE__ */ React.createElement("path", { key: "h" + i, d: h.d, fill: h.filled ? h.color || drawing.color : "none", stroke: h.filled ? "none" : h.color || drawing.color, strokeWidth: drawing.width, strokeLinecap: "round", strokeLinejoin: "round" })), drawing && drawing.tool !== "line" && highlighterPasses(drawing).map((pass, i) => drawing.taper > 0 ? /* @__PURE__ */ React.createElement("path", { key: i, d: taperedPathD(drawing.points, drawing.width * pass.scale, drawing.taper), fill: drawing.color, fillOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, stroke: "none" }) : /* @__PURE__ */ React.createElement("path", { key: i, d: smoothPathD(drawing.points), fill: "none", stroke: drawing.color, strokeWidth: drawing.width * pass.scale, strokeOpacity: drawing.tool === "highlighter" ? pass.opacity : 1, strokeLinecap: strokeCap(drawing), strokeLinejoin: "round" })));
   }
-  function BrushCursor({ pos, softEraser }) {
-    return /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor", style: { left: pos.x, top: pos.y, width: softEraser.size, height: softEraser.size } }, softEraser.softness > 0 && softEraser.softness < 100 && /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor-core", style: { width: `${100 - softEraser.softness}%`, height: `${100 - softEraser.softness}%` } }));
+  function BrushCursor({ pos, softEraser, elRef }) {
+    return /* @__PURE__ */ React.createElement("div", { ref: elRef, className: "ze-brush-cursor", style: { left: pos ? pos.x : 0, top: pos ? pos.y : 0, width: softEraser.size, height: softEraser.size, display: pos ? void 0 : "none" } }, softEraser.softness > 0 && softEraser.softness < 100 && /* @__PURE__ */ React.createElement("div", { className: "ze-brush-cursor-core", style: { width: `${100 - softEraser.softness}%`, height: `${100 - softEraser.softness}%` } }));
   }
   function PageOverlays({ pageSize, bleedPx, numberSpec, guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn }) {
     if (pageSize.width <= 0) return null;
@@ -22943,10 +22950,10 @@ ${parts2.join("\n")}</g>`);
   }
 
   // apps/ZEditor/src/ui/canvas/softEraseGesture.js
-  function topImageAt(annotations, p) {
+  function topImageAt(annotations, p, margin = 0) {
     for (let i = annotations.length - 1; i >= 0; i--) {
       const a = annotations[i];
-      if (a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y).inside) return a;
+      if (a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y, margin).inside) return a;
     }
     return null;
   }
@@ -22956,9 +22963,9 @@ ${parts2.join("\n")}</g>`);
     const dabAlpha = 1 - Math.pow(1 - strength / 100, 1 / SOFT_ERASER_DABS_PER_RADIUS);
     const session2 = { ann: null, canvas: null, ctx: null, img: null, last: null, pending: [], touched: false, done: false };
     function pickImage(p) {
-      if (onlyId === null) return topImageAt(annotations, p);
+      if (onlyId === null) return topImageAt(annotations, p, size / 2);
       const a = annotations.find((x) => x.id === onlyId);
-      return a && a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y).inside ? a : null;
+      return a && a.type === "image" && !a.hidden && !a.locked && imagePixelAt(a, p.x, p.y, size / 2).inside ? a : null;
     }
     function dab(p) {
       const hit = imagePixelAt(session2.ann, p.x, p.y);
@@ -23190,7 +23197,7 @@ ${parts2.join("\n")}</g>`);
     const [snapHits, setSnapHits] = useState22(null);
     const [dragRect, setDragRect] = useState22(null);
     const drawingRef = useRef21(null);
-    const [brushPos, setBrushPos] = useState22(null);
+    const brushElRef = useRef21(null);
     const [polygonHover, setPolygonHover] = useState22(null);
     const [brushLive, setBrushLive] = useState22(null);
     const [brushHover, setBrushHover] = useState22(null);
@@ -23382,6 +23389,27 @@ ${parts2.join("\n")}</g>`);
       pane.addEventListener("mousedown", onDown);
       return () => pane.removeEventListener("mousedown", onDown);
     }, [Boolean(page)]);
+    useEffect18(() => {
+      const pane = artboardRef.current && artboardRef.current.closest(".preview-pane");
+      if (!pane || !softErasing) return void 0;
+      const move = (e) => {
+        const el = brushElRef.current;
+        if (!el || !canvasRef.current) return;
+        const p = overlayPoint(e);
+        el.style.left = p.x + "px";
+        el.style.top = p.y + "px";
+        el.style.display = "";
+      };
+      const hide = () => {
+        if (brushElRef.current) brushElRef.current.style.display = "none";
+      };
+      pane.addEventListener("mousemove", move);
+      pane.addEventListener("mouseleave", hide);
+      return () => {
+        pane.removeEventListener("mousemove", move);
+        pane.removeEventListener("mouseleave", hide);
+      };
+    }, [softErasing, Boolean(page), zoom]);
     const paneCursor = tool === "text" ? "text" : tool === "pen" || tool === "highlighter" || tool === "rect" || tool === "ellipse" || tool === "marquee" || measuring ? "crosshair" : "";
     useEffect18(() => {
       const pane = artboardRef.current && artboardRef.current.closest(".preview-pane");
@@ -23559,8 +23587,8 @@ ${parts2.join("\n")}</g>`);
         className: "ze-annotation-layer " + cursorClass,
         style: { width: canvasSize.width, height: canvasSize.height },
         onMouseDown: handleOverlayMouseDown,
-        onMouseMove: softErasing ? (e) => setBrushPos(overlayPoint(e)) : brushing ? (e) => setBrushHover(overlayPoint(e)) : drawingPolygon ? (e) => setPolygonHover({ ...overlayPoint(e), shift: e.shiftKey }) : void 0,
-        onMouseLeave: softErasing ? () => setBrushPos(null) : brushing ? () => setBrushHover(null) : drawingPolygon ? () => setPolygonHover(null) : void 0
+        onMouseMove: brushing ? (e) => setBrushHover(overlayPoint(e)) : drawingPolygon ? (e) => setPolygonHover({ ...overlayPoint(e), shift: e.shiftKey }) : void 0,
+        onMouseLeave: brushing ? () => setBrushHover(null) : drawingPolygon ? () => setPolygonHover(null) : void 0
       },
       snapHits && /* @__PURE__ */ React.createElement(React.Fragment, null, snapHits.x !== null && /* @__PURE__ */ React.createElement("div", { className: "ze-snap-line ze-snap-line-x", style: { left: snapHits.x, width: 1 / zoom } }), snapHits.y !== null && /* @__PURE__ */ React.createElement("div", { className: "ze-snap-line ze-snap-line-y", style: { top: snapHits.y, height: 1 / zoom } })),
       pageViews.map((a, index) => {
@@ -23596,7 +23624,7 @@ ${parts2.join("\n")}</g>`);
         return line ? /* @__PURE__ */ React.createElement(LineEndHandles, { ann: line, zoom, onUpdate: onUpdateAnnotation }) : null;
       })(),
       measuring && measure && /* @__PURE__ */ React.createElement(MeasureOverlay, { measure, pageSize: canvasSize, zoom, unit: rulerUnit, onHandleDown: dragMeasureEnd }),
-      softErasing && brushPos && /* @__PURE__ */ React.createElement(BrushCursor, { pos: brushPos, softEraser }),
+      softErasing && /* @__PURE__ */ React.createElement(BrushCursor, { elRef: brushElRef, softEraser }),
       tool === "marquee" && !marqueeHidden && (marquee || brushLive) && /* @__PURE__ */ React.createElement(MarqueeOverlay, { region: marquee, zoom, pageSize: canvasSize, hover: polygonHover, toPagePoint: overlayPoint, onChange: onMarqueeChange, brushLive }),
       brushing && !marqueeHidden && brushHover && !brushLive && /* @__PURE__ */ React.createElement(BrushCursor, { pos: brushHover, softEraser: { size: marqueeBrush && marqueeBrush.size || 24, softness: 0 } }),
       dragRect && /* @__PURE__ */ React.createElement("div", { className: "ze-drag-rect", style: { left: dragRect.x, top: dragRect.y, width: dragRect.width, height: dragRect.height, borderRadius: tool === "ellipse" ? "50%" : void 0 } })
@@ -30804,7 +30832,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "49e5cd8"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "87bff2b"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

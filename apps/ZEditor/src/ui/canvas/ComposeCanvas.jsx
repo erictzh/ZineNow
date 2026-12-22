@@ -91,7 +91,7 @@ export function ComposeCanvas({
   const [snapHits, setSnapHits] = useState(null); // { x, y } lines (page px) an item being moved or resized has snapped onto
   const [dragRect, setDragRect] = useState(null); // the box being dragged out on empty page
   const drawingRef = useRef(null); // in-progress stroke points while the mouse is down
-  const [brushPos, setBrushPos] = useState(null); // soft eraser's on-page cursor circle
+  const brushElRef = useRef(null); // soft eraser's on-page cursor circle, moved directly (see the effect below), not through state
   const [polygonHover, setPolygonHover] = useState(null); // Marquee polygon being drawn: { x, y, shift } of the pointer, for the line that follows it
   const [brushLive, setBrushLive] = useState(null); // Marquee brush stroke being painted: { erase, size, points }
   const [brushHover, setBrushHover] = useState(null); // where the pointer is (page px), for the brush-size ring
@@ -302,6 +302,21 @@ export function ComposeCanvas({
     pane.addEventListener("mousedown", onDown);
     return () => pane.removeEventListener("mousedown", onDown);
   }, [Boolean(page)]);
+  // The soft eraser's circle follows the pointer over the page and the grey canvas round it (the page is not redrawn for it).
+  useEffect(() => {
+    const pane = artboardRef.current && artboardRef.current.closest(".preview-pane");
+    if (!pane || !softErasing) return undefined;
+    const move = (e) => {
+      const el = brushElRef.current;
+      if (!el || !canvasRef.current) return;
+      const p = overlayPoint(e);
+      el.style.left = p.x + "px"; el.style.top = p.y + "px"; el.style.display = "";
+    };
+    const hide = () => { if (brushElRef.current) brushElRef.current.style.display = "none"; };
+    pane.addEventListener("mousemove", move);
+    pane.addEventListener("mouseleave", hide);
+    return () => { pane.removeEventListener("mousemove", move); pane.removeEventListener("mouseleave", hide); };
+  }, [softErasing, Boolean(page), zoom]);
   // the same cursor out there as on the page
   const paneCursor = tool === "text" ? "text" : (tool === "pen" || tool === "highlighter" || tool === "rect" || tool === "ellipse" || tool === "marquee" || measuring) ? "crosshair" : "";
   useEffect(() => {
@@ -513,8 +528,8 @@ export function ComposeCanvas({
         className={"ze-annotation-layer " + cursorClass}
         style={{ width: canvasSize.width, height: canvasSize.height }}
         onMouseDown={handleOverlayMouseDown}
-        onMouseMove={softErasing ? (e) => setBrushPos(overlayPoint(e)) : brushing ? (e) => setBrushHover(overlayPoint(e)) : drawingPolygon ? (e) => setPolygonHover({ ...overlayPoint(e), shift: e.shiftKey }) : undefined}
-        onMouseLeave={softErasing ? () => setBrushPos(null) : brushing ? () => setBrushHover(null) : drawingPolygon ? () => setPolygonHover(null) : undefined}
+        onMouseMove={brushing ? (e) => setBrushHover(overlayPoint(e)) : drawingPolygon ? (e) => setPolygonHover({ ...overlayPoint(e), shift: e.shiftKey }) : undefined}
+        onMouseLeave={brushing ? () => setBrushHover(null) : drawingPolygon ? () => setPolygonHover(null) : undefined}
       >
         {/* While the magic eraser has a preview open, that image is drawn from it
             instead of from the document, which stays untouched until Apply. */}
@@ -565,7 +580,7 @@ export function ComposeCanvas({
         )}
         {(() => { const line = lineForHandles({ tool, annotations: pageViews, selectedAnnId, selectedAnnIds, editingAnnId }); return line ? <LineEndHandles ann={line} zoom={zoom} onUpdate={onUpdateAnnotation} /> : null; })()}
         {measuring && measure && <MeasureOverlay measure={measure} pageSize={canvasSize} zoom={zoom} unit={rulerUnit} onHandleDown={dragMeasureEnd} />}
-        {softErasing && brushPos && <BrushCursor pos={brushPos} softEraser={softEraser} />}
+        {softErasing && <BrushCursor elRef={brushElRef} softEraser={softEraser} />}
         {tool === "marquee" && !marqueeHidden && (marquee || brushLive) && <MarqueeOverlay region={marquee} zoom={zoom} pageSize={canvasSize} hover={polygonHover} toPagePoint={overlayPoint} onChange={onMarqueeChange} brushLive={brushLive} />}
         {brushing && !marqueeHidden && brushHover && !brushLive && <BrushCursor pos={brushHover} softEraser={{ size: (marqueeBrush && marqueeBrush.size) || 24, softness: 0 }} />}
         {dragRect && (

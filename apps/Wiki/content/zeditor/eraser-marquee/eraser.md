@@ -6,7 +6,7 @@ The **Eraser** has three modes: **Stroke** removes whole pen or highlighter stro
 
 Choose **Eraser** in the toolbar, then a **Mode** in the Format panel:
 - **Stroke:** drag across a pen or highlighter stroke; every stroke the pointer touches is deleted (locked or hidden ones are skipped).
-- **Soft:** set **Size** (default 40), **Softness** (60) and **Strength** (100) and rub over an image. It works on the topmost image under the pointer; **Shift+click** picks one image so it can be erased even underneath another. Each swipe is one undo step.
+- **Soft:** set **Size** (default 40), **Softness** (60) and **Strength** (100) and rub over an image. It works on the topmost image under the pointer; **Shift+click** picks one image so it can be erased even underneath another. Each swipe is one undo step. The brush also works from just outside an image's edge, so the very edge can be erased (the brush's middle counts as on the image while it is within one brush radius of it), and the circle follows the pointer over the grey canvas round the page too. The stroke eraser works on the grey canvas as well.
 - **Magic:** click a colour on an image. A **live preview** opens: change the settings until you like it, then press **Enter** to apply it, or **Esc** (or Ctrl+Z) to cancel. Settings:
   - **Tolerance** (brightness, 0–255, default 32) and **Colour tolerance** (hue and saturation, default 13), **Smoothing** (0–6 px), **Contiguous** (only connected pixels; default on) and **Diagonal**, **Softness** (default 20%), **Opacity** (default 100%).
   - **Click mode:** *Erase a colour*, or *Refine edge*, which only tidies an existing see-through boundary using **Feather**, **Edge shift**, **Specks** and **Defringe**.
@@ -147,3 +147,5 @@ The alpha result is `[0, 0, 0, 113, 255, 255]`: `255 × (1 − 0.557) = 113`. Wi
 ```
 
 **The Logic:** a **halo** (fringe) is the leftover colour of the old background on half-erased edge pixels. For each pixel that is partly erased (coverage between 0.02 and 0.98) and visible, it averages the colour of the **fully kept** pixels within 3 px, and pulls the pixel's colour towards that average by `k = strength × sqrt(c)`: the more erased the pixel, the stronger the pull (the square root makes the effect rise quickly for the first bit of coverage). **Worked example.** Defringe 50% (`strength = 0.5`), a pixel `(200, 100, 50)` with coverage 0.5 whose kept neighbours average `(180, 90, 40)`: `k = 0.5 × √0.5 = 0.354`; red becomes `200 + (180 − 200) × 0.354 =` **192.9**, green `100 − 3.5 = 96.5`, blue `50 − 3.5 = 46.5`: it moves towards the colours that stay, so the old background's tint disappears from the edge.
+
+**Edge reach:** `imagePixelAt` takes an optional `margin` (page px). The soft eraser passes half its size, so a swipe that starts or runs just outside an image still counts as on it.

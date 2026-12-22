@@ -72,6 +72,14 @@ Below is the real code, copied from the repository when the wiki is built. The g
       }
 …
       const tag = (e.target && e.target.tagName) || "";
+      // A slider, tick box or radio button that still has focus (after dragging the eraser's size, say) has no text to undo, so Ctrl+Z / Ctrl+Y
+      // must reach the document's own undo, not be swallowed by the field.
+      const nonText = tag === "INPUT" && /^(range|checkbox|radio|button|color)$/i.test(e.target.type || "");
+      if (nonText && !modalOpen && (e.ctrlKey || e.metaKey) && !e.altKey && ["z", "y"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        if (e.key.toLowerCase() === "z" && !e.shiftKey) history.handleUndo(); else history.handleRedo();
+        return;
+      }
       if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return; // let native undo/typing run inside text fields
       if (modalOpen) return; // a modal is up — its own buttons handle input
       const key = e.key.toLowerCase();
@@ -79,6 +87,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 ```
 
 **The Logic:**
+- **Undo from a slider:** a slider, tick box or radio button that still has focus (for example after dragging the eraser's size) has no text of its own to undo, so `Ctrl+Z` / `Ctrl+Y` there go to the document's undo instead of being ignored. Real text boxes keep their own undo.
 - `e` is the **event**: an object describing the key press. `e.preventDefault()` stops the browser doing its own thing (here, the "Save page" dialog). `e.key.toLowerCase()` makes "S" and "s" the same; `e.metaKey` is the Cmd key on a Mac.
 - The `…` row in the block marks where lines in between are left out. These are the next checks, further down the same function.
 - `e.target` is the element that had the focus. If it is a text field (`INPUT`, `TEXTAREA`, or any `isContentEditable` element), the function **returns**, ending the handler so typing, and the browser's own undo, work normally. This is called an **early return** or **guard clause**.
