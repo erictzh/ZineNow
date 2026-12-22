@@ -22,6 +22,8 @@ export function FormatPanel({
   if (guide && !ann && tool !== "marquee") return <GuideFormat key={guide.id + guide.scope} guide={guide} unit={rulerUnit} guides={guides} />;
   // The Marquee tool keeps its own panel even with a layer selected (that layer is what it works on).
   if (tool === "marquee") return <MarqueeToolPanel toolDefaults={toolDefaults} marquee={marquee} targetLayer={targetLayer} />;
+  // So does the Eraser: with a layer selected it erases on that layer only, and says so.
+  if (tool === "eraser") return <EraserToolPanel toolDefaults={toolDefaults} magicErase={magicErase} targetLayer={targetLayer} />;
   if (ann && ann.type === "text") return <TextFormat key={ann.id} ann={ann} onUpdate={onUpdate} onRasterizeText={onRasterizeText} onOutlineText={onOutlineText} toolDefaults={toolDefaults} styleActions={styleActions} />;
   if (ann && ann.type === "stroke") return ann.tool === "line" ? <LineFormat key={ann.id} ann={ann} onUpdate={onUpdate} /> : <StrokeFormat key={ann.id} ann={ann} onUpdate={onUpdate} />;
   if (ann && ann.type === "image") return <ImageFormat key={ann.id} ann={ann} onUpdate={onUpdate} croppingAnnId={croppingAnnId} onToggleCrop={onToggleCrop} onFlattenImage={onFlattenImage} onRemoveBackground={onRemoveBackground} onOpenInAiTools={onOpenInAiTools} imageTrace={imageTrace} />;
@@ -32,7 +34,6 @@ export function FormatPanel({
   if (tool === "text") return <TextToolPanel toolDefaults={toolDefaults} />;
   if (tool === "line") return <LineToolPanel toolDefaults={toolDefaults} />;
   if (tool === "pen" || tool === "highlighter") return <StrokeToolPanel tool={tool} toolDefaults={toolDefaults} />;
-  if (tool === "eraser") return <EraserToolPanel toolDefaults={toolDefaults} magicErase={magicErase} />;
 
   if (tool === "measure") {
     return (

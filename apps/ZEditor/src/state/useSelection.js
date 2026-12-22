@@ -28,8 +28,9 @@ export function useSelection({ pages, selectedIdx, setSelectedIdx, selectedPageI
   function selectTool(t) {
     setTool(t);
     setEditingAnnId(null);
-    // The Marquee tool keeps the selected layer: it is the layer "Selected layer" works on.
-    if (t === "select" || t === "marquee") return;
+    // The Marquee tool keeps the selected layer: it is the layer "Selected layer" works on. The Eraser keeps it too: with a layer selected,
+    // the eraser works on that layer only.
+    if (t === "select" || t === "marquee" || t === "eraser") return;
     setSelectedAnnId(null);
     setSelectedAnnIds([]);
   }

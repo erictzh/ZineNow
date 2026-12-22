@@ -16949,7 +16949,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "10ef723", file: "version.json" },
+      version: { current: "193efdd", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -19564,7 +19564,7 @@ ${parts2.join("\n")}</g>`);
     function selectTool(t) {
       setTool(t);
       setEditingAnnId(null);
-      if (t === "select" || t === "marquee") return;
+      if (t === "select" || t === "marquee" || t === "eraser") return;
       setSelectedAnnId(null);
       setSelectedAnnIds([]);
     }
@@ -23223,6 +23223,8 @@ ${parts2.join("\n")}</g>`);
     const [brushHover, setBrushHover] = useState22(null);
     const brushing = tool === "marquee" && marqueeShape === "brush";
     const drawingPolygon = tool === "marquee" && Boolean(marquee) && marquee.kind === "polygon" && !marquee.closed;
+    const eraserTargets = tool === "eraser" && [selectedAnnId, ...selectedAnnIds].some((id) => id !== null) ? /* @__PURE__ */ new Set([selectedAnnId, ...selectedAnnIds]) : null;
+    const eraserAnnotations = eraserTargets ? annotations.filter((a) => eraserTargets.has(a.id)) : annotations;
     const softErasing = tool === "eraser" && eraserMode === "soft";
     const magicErasing = tool === "eraser" && eraserMode === "magic";
     const [, setDrawTick] = useState22(0);
@@ -23333,16 +23335,16 @@ ${parts2.join("\n")}</g>`);
       }
       if (softErasing && e.shiftKey) {
         e.preventDefault();
-        const hit = topImageAt(annotations, overlayPoint(e));
+        const hit = topImageAt(eraserAnnotations, overlayPoint(e));
         setEraseTargetId(hit && hit.id !== eraseTarget ? hit.id : null);
         return;
       }
       if (softErasing) {
-        startSoftEraseGesture(e, { annotations, softEraser, layerEl: layerRef.current, toPagePoint: overlayPoint, onEraseImagePixels, onlyId: eraseTarget });
+        startSoftEraseGesture(e, { annotations: eraserAnnotations, softEraser, layerEl: layerRef.current, toPagePoint: overlayPoint, onEraseImagePixels, onlyId: eraseTarget });
         return;
       }
       if (magicErasing) {
-        magicEraseAt(e, { annotations, toPagePoint: overlayPoint, onMagicClick });
+        magicEraseAt(e, { annotations: eraserAnnotations, toPagePoint: overlayPoint, onMagicClick });
         return;
       }
       if (tool === "eraser") {
@@ -23500,17 +23502,20 @@ ${parts2.join("\n")}</g>`);
     function startStrokeErase(e) {
       const erasedIds = /* @__PURE__ */ new Set();
       const tryErase = (pt) => {
-        annotations.forEach((a) => {
+        eraserAnnotations.forEach((a) => {
           if (a.type === "stroke" && !a.hidden && !a.locked && !erasedIds.has(a.id) && strokeHitTest(pt, a)) {
             erasedIds.add(a.id);
             onEraseStroke(a.id);
           }
         });
       };
-      tryErase([overlayPoint(e).x, overlayPoint(e).y]);
+      let last = [overlayPoint(e).x, overlayPoint(e).y];
+      tryErase(last);
       trackPointerDrag((ev) => {
         const p = overlayPoint(ev);
-        tryErase([p.x, p.y]);
+        const dist = Math.hypot(p.x - last[0], p.y - last[1]), steps = Math.max(1, Math.ceil(dist / 4));
+        for (let i = 1; i <= steps; i++) tryErase([last[0] + (p.x - last[0]) * i / steps, last[1] + (p.y - last[1]) * i / steps]);
+        last = [p.x, p.y];
       });
     }
     function annotationIdsTouching(rect) {
@@ -26109,7 +26114,7 @@ ${parts2.join("\n")}</g>`);
       }
     )), isHi && /* @__PURE__ */ React.createElement(PanelSection, { id: "stroke.ink", title: "Ink", defaultOpen: true }, /* @__PURE__ */ React.createElement(HighlighterInkFields, { realistic: t.highlighterInk.realistic, onRealistic: (realistic) => t.setHighlighterInk((cur) => ({ ...cur, realistic })) })));
   }
-  function EraserToolPanel({ toolDefaults, magicErase }) {
+  function EraserToolPanel({ toolDefaults, magicErase, targetLayer }) {
     const { eraserMode, setEraserMode, softEraser, setSoftEraser, magicEraser, setMagicEraser } = toolDefaults;
     const refine = magicEraser.clickMode === "refine";
     const onChangeMagic = (patch) => setMagicEraser((cur) => ({ ...cur, ...patch }));
@@ -26127,7 +26132,7 @@ ${parts2.join("\n")}</g>`);
         onChange: (e) => onChangeSoftEraser({ [prop]: Number(e.target.value) })
       }
     ));
-    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Eraser" }, eraserMode === "magic" && magicErase && magicErase.active && /* @__PURE__ */ React.createElement("div", { className: "ze-magic-bar" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Preview: change any setting until it looks right"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", title: "Apply (Enter)", onClick: magicErase.commit }, "Apply"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Cancel (Esc)", onClick: magicErase.cancel }, "Cancel")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Enter applies, Esc cancels. Clicking another spot on the image applies this one and starts the next.")), /* @__PURE__ */ React.createElement(PanelSection, { id: "eraser.mode", title: "Mode", defaultOpen: true }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "stroke" ? " active" : ""), onClick: () => setEraserMode("stroke") }, "Strokes"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "soft" ? " active" : ""), onClick: () => setEraserMode("soft") }, "Soft (images)"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "magic" ? " active" : ""), onClick: () => setEraserMode("magic") }, "Magic")), eraserMode === "stroke" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Removes any pen or highlighter stroke you drag across.")), eraserMode === "magic" && /* @__PURE__ */ React.createElement(PanelSection, { id: "eraser.magic", title: "Magic eraser", defaultOpen: true, hint: "Click an image to open a preview, then change any setting until it looks right. Nothing is changed until you Apply (the button, or Enter), and Apply is one Ctrl+Z step. It reads the image's original pixels (before filters). To use it on text or a shape, Rasterize to Image first." }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Click does"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "tablist" }, /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": !refine, className: "ze-seg-tab" + (!refine ? " active" : ""), onClick: () => onChangeMagic({ clickMode: "match" }) }, "Erase a colour"), /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": refine, className: "ze-seg-tab" + (refine ? " active" : ""), onClick: () => onChangeMagic({ clickMode: "refine" }) }, "Refine edge")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, refine ? "Finds every edge between transparent and coloured pixels by itself and refines them all at once. It needs an image that already has transparent areas (for example after erasing a background, or an imported cut-out). Press Refine edges, or click anywhere on an image (not on its edge) to pick that one." : "Erases the colour you click, and every colour close enough to it."), refine && magicErase && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", style: { marginTop: 8 }, onClick: magicErase.startRefine }, "Refine edges"), refine && magicErase && magicErase.notice && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, magicErase.notice)), !refine && magicSlider(
+    return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Eraser" }, /* @__PURE__ */ React.createElement("span", { className: "ze-sec-intro" }, targetLayer ? "Erasing on the selected layer only. Deselect it (click the empty canvas with the Move tool) to erase on every layer." : "Erasing on every layer. Select a layer first to erase on that layer only."), eraserMode === "magic" && magicErase && magicErase.active && /* @__PURE__ */ React.createElement("div", { className: "ze-magic-bar" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Preview: change any setting until it looks right"), /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", title: "Apply (Enter)", onClick: magicErase.commit }, "Apply"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide", title: "Cancel (Esc)", onClick: magicErase.cancel }, "Cancel")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Enter applies, Esc cancels. Clicking another spot on the image applies this one and starts the next.")), /* @__PURE__ */ React.createElement(PanelSection, { id: "eraser.mode", title: "Mode", defaultOpen: true }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-row" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "stroke" ? " active" : ""), onClick: () => setEraserMode("stroke") }, "Strokes"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "soft" ? " active" : ""), onClick: () => setEraserMode("soft") }, "Soft (images)"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide is-choice" + (eraserMode === "magic" ? " active" : ""), onClick: () => setEraserMode("magic") }, "Magic")), eraserMode === "stroke" && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, "Removes any pen or highlighter stroke you drag across.")), eraserMode === "magic" && /* @__PURE__ */ React.createElement(PanelSection, { id: "eraser.magic", title: "Magic eraser", defaultOpen: true, hint: "Click an image to open a preview, then change any setting until it looks right. Nothing is changed until you Apply (the button, or Enter), and Apply is one Ctrl+Z step. It reads the image's original pixels (before filters). To use it on text or a shape, Rasterize to Image first." }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-field" }, /* @__PURE__ */ React.createElement("span", { className: "ze-format-label" }, "Click does"), /* @__PURE__ */ React.createElement("div", { className: "ze-seg-tabs", role: "tablist" }, /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": !refine, className: "ze-seg-tab" + (!refine ? " active" : ""), onClick: () => onChangeMagic({ clickMode: "match" }) }, "Erase a colour"), /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": refine, className: "ze-seg-tab" + (refine ? " active" : ""), onClick: () => onChangeMagic({ clickMode: "refine" }) }, "Refine edge")), /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint" }, refine ? "Finds every edge between transparent and coloured pixels by itself and refines them all at once. It needs an image that already has transparent areas (for example after erasing a background, or an imported cut-out). Press Refine edges, or click anywhere on an image (not on its edge) to pick that one." : "Erases the colour you click, and every colour close enough to it."), refine && magicErase && /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-format-toggle ze-format-toggle-wide active", style: { marginTop: 8 }, onClick: magicErase.startRefine }, "Refine edges"), refine && magicErase && magicErase.notice && /* @__PURE__ */ React.createElement("span", { className: "ze-format-hint is-error" }, magicErase.notice)), !refine && magicSlider(
       "tolerance",
       `Brightness tolerance (0 = same brightness, ${MAGIC_TOLERANCE_MAX} = any)`,
       0,
@@ -26211,6 +26216,7 @@ ${parts2.join("\n")}</g>`);
     const ann = selectedAnn;
     if (guide && !ann && tool !== "marquee") return /* @__PURE__ */ React.createElement(GuideFormat, { key: guide.id + guide.scope, guide, unit: rulerUnit, guides });
     if (tool === "marquee") return /* @__PURE__ */ React.createElement(MarqueeToolPanel, { toolDefaults, marquee, targetLayer });
+    if (tool === "eraser") return /* @__PURE__ */ React.createElement(EraserToolPanel, { toolDefaults, magicErase, targetLayer });
     if (ann && ann.type === "text") return /* @__PURE__ */ React.createElement(TextFormat, { key: ann.id, ann, onUpdate, onRasterizeText, onOutlineText, toolDefaults, styleActions });
     if (ann && ann.type === "stroke") return ann.tool === "line" ? /* @__PURE__ */ React.createElement(LineFormat, { key: ann.id, ann, onUpdate }) : /* @__PURE__ */ React.createElement(StrokeFormat, { key: ann.id, ann, onUpdate });
     if (ann && ann.type === "image") return /* @__PURE__ */ React.createElement(ImageFormat, { key: ann.id, ann, onUpdate, croppingAnnId, onToggleCrop, onFlattenImage, onRemoveBackground, onOpenInAiTools, imageTrace });
@@ -26220,7 +26226,6 @@ ${parts2.join("\n")}</g>`);
     if (tool === "text") return /* @__PURE__ */ React.createElement(TextToolPanel, { toolDefaults });
     if (tool === "line") return /* @__PURE__ */ React.createElement(LineToolPanel, { toolDefaults });
     if (tool === "pen" || tool === "highlighter") return /* @__PURE__ */ React.createElement(StrokeToolPanel, { tool, toolDefaults });
-    if (tool === "eraser") return /* @__PURE__ */ React.createElement(EraserToolPanel, { toolDefaults, magicErase });
     if (tool === "measure") {
       return /* @__PURE__ */ React.createElement(FormatPanelShell, { title: "Measure", sections: false }, /* @__PURE__ */ React.createElement("div", { className: "ze-format-empty" }, "Click one point, then another, to see the distance between them in the ruler's unit. A third click clears it. Dragging from one point to the other works too. Once the line is shown, drag either end to adjust. Hold Shift for 45° steps; ends land on ruler guides unless you hold Alt."));
     }
@@ -30852,7 +30857,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "10ef723"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "193efdd"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
