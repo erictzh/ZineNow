@@ -10537,6 +10537,47 @@
     const minY = Math.min(...ys), maxY = Math.max(...ys);
     return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
   }
+  function copyPageItems(annotations, newId2, newGroupId) {
+    const ids = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Map();
+    for (const a of annotations) ids.set(a.id, newId2());
+    return annotations.map((a) => {
+      const copy = { ...a, id: ids.get(a.id) };
+      if (copy.groupId) {
+        if (!groups.has(copy.groupId)) groups.set(copy.groupId, newGroupId());
+        copy.groupId = groups.get(copy.groupId);
+      }
+      if (copy.threadFrom != null) copy.threadFrom = ids.has(copy.threadFrom) ? ids.get(copy.threadFrom) : void 0;
+      return copy;
+    });
+  }
+  function repairDuplicateIds(pages, startId) {
+    let nextId = startId, fixed = 0;
+    const seenIds = /* @__PURE__ */ new Set(), seenGroups = /* @__PURE__ */ new Set();
+    const out = pages.map((page) => {
+      const anns = page.annotations || [];
+      const clash = anns.some((a) => seenIds.has(a.id) || a.groupId && seenGroups.has(a.groupId));
+      let result2 = page;
+      if (clash) {
+        const ids = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Map();
+        for (const a of anns) if (seenIds.has(a.id)) ids.set(a.id, nextId++);
+        for (const a of anns) if (a.groupId && seenGroups.has(a.groupId) && !groups.has(a.groupId)) groups.set(a.groupId, "g" + nextId++);
+        fixed += ids.size;
+        result2 = { ...page, annotations: anns.map((a) => {
+          const copy = { ...a };
+          if (ids.has(a.id)) copy.id = ids.get(a.id);
+          if (groups.has(a.groupId)) copy.groupId = groups.get(a.groupId);
+          if (a.threadFrom != null && ids.has(a.threadFrom)) copy.threadFrom = ids.get(a.threadFrom);
+          return copy;
+        }) };
+      }
+      for (const a of result2.annotations || []) {
+        seenIds.add(a.id);
+        if (a.groupId) seenGroups.add(a.groupId);
+      }
+      return result2;
+    });
+    return { pages: out, nextId, fixed };
+  }
 
   // apps/ZEditor/src/model/clipping.js
   var isClipped = (a) => Boolean(a) && Boolean(a.clipToBelow);
@@ -16961,7 +17002,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "4c2a06a", file: "version.json" },
+      version: { current: "b839dd6", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -18384,7 +18425,7 @@ ${parts2.join("\n")}</g>`);
 
   // apps/ZEditor/src/state/usePageOps.js
   function usePageOps({ doc, history, selection }) {
-    const { pages, setPages, selectedIdx, setSelectedIdx, selectedPageIndices, setSelectedPageIndices, pdfDocsRef, nextKeyRef, pageSizeRef } = doc;
+    const { pages, setPages, selectedIdx, setSelectedIdx, selectedPageIndices, setSelectedPageIndices, pdfDocsRef, nextKeyRef, nextAnnIdRef, pageSizeRef } = doc;
     const { recordUndoCheckpoint } = history;
     const { pagesActedOn } = selection;
     async function handleRotate(idx) {
@@ -18428,7 +18469,8 @@ ${parts2.join("\n")}</g>`);
     function handleDuplicate(idx) {
       const source = pages[idx];
       if (!source) return;
-      const copy = { ...source, key: nextKeyRef.current++, mergedFrom: void 0, mergeRow: void 0, mergeRecord: void 0 };
+      const annotations = copyPageItems(source.annotations || [], () => nextAnnIdRef.current++, () => "g" + nextAnnIdRef.current++);
+      const copy = { ...source, annotations, key: nextKeyRef.current++, mergedFrom: void 0, mergeRow: void 0, mergeRecord: void 0 };
       recordUndoCheckpoint();
       setPages((prev) => {
         const next = prev.slice();
@@ -18930,11 +18972,16 @@ ${parts2.join("\n")}</g>`);
     } catch (err) {
     }
     const textStyles = Array.isArray(project.textStyles) ? project.textStyles.filter((s) => s && s.name && s.props) : [];
-    const pages = await Promise.all(project.pages.map(async (p) => {
+    const loadedPages = await Promise.all(project.pages.map(async (p) => {
       const dataUrl = p.isBlank ? makeBlankThumb(p.width, p.height, p.rotation, void 0, p.isCanvas) : await renderPdfThumb(docs[p.docId].doc, p.pageNumber, p.rotation);
       const annotations = project.version >= 2 ? p.annotations : legacyLayerOrder(p.annotations || []);
       return { ...p, annotations, key: nextPageKey(), dataUrl };
     }));
+    let maxIdBeforeRepair = 0;
+    loadedPages.forEach((p) => (p.annotations || []).forEach((a) => {
+      maxIdBeforeRepair = Math.max(maxIdBeforeRepair, a.id || 0, /^g(\d+)$/.test(a.groupId || "") ? Number(/^g(\d+)$/.exec(a.groupId)[1]) : 0);
+    }));
+    const pages = repairDuplicateIds(loadedPages, maxIdBeforeRepair + 1).pages;
     let maxDocNum = 0;
     Object.keys(docs).forEach((id) => {
       const m = /^doc(\d+)$/.exec(id);
@@ -30877,7 +30924,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "4c2a06a"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "b839dd6"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",

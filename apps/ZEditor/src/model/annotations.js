@@ -53,3 +53,49 @@ export function bboxOf(ann) {
   const minY = Math.min(...ys), maxY = Math.max(...ys);
   return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
 }
+
+// A copy of a page's items for a duplicated page: every item gets a new id (and every group a new group id), a thread link to a frame on this same
+// page follows to the copy, and one to a frame on another page is dropped (the copy is a story of its own, not a second frame of the original's).
+// `newId()` / `newGroupId()` give fresh ids. Without new ids the copy and the original would be the same items to everything that works by id (deleting,
+// selecting, stories), and deleting the copy would delete the original's items.
+export function copyPageItems(annotations, newId, newGroupId) {
+  const ids = new Map(), groups = new Map();
+  for (const a of annotations) ids.set(a.id, newId());
+  return annotations.map((a) => {
+    const copy = { ...a, id: ids.get(a.id) };
+    if (copy.groupId) {
+      if (!groups.has(copy.groupId)) groups.set(copy.groupId, newGroupId());
+      copy.groupId = groups.get(copy.groupId);
+    }
+    if (copy.threadFrom != null) copy.threadFrom = ids.has(copy.threadFrom) ? ids.get(copy.threadFrom) : undefined;
+    return copy;
+  });
+}
+
+// Repair for projects saved while duplicating a page shared ids: an item id (or group id) that an earlier page already uses gets a new one on the
+// later page. Returns { pages, nextId, fixed } where `fixed` counts the items renumbered; pages without a clash are returned as they were.
+export function repairDuplicateIds(pages, startId) {
+  let nextId = startId, fixed = 0;
+  const seenIds = new Set(), seenGroups = new Set();
+  const out = pages.map((page) => {
+    const anns = page.annotations || [];
+    const clash = anns.some((a) => seenIds.has(a.id) || (a.groupId && seenGroups.has(a.groupId)));
+    let result = page;
+    if (clash) {
+      const ids = new Map(), groups = new Map();
+      for (const a of anns) if (seenIds.has(a.id)) ids.set(a.id, nextId++);
+      for (const a of anns) if (a.groupId && seenGroups.has(a.groupId) && !groups.has(a.groupId)) groups.set(a.groupId, "g" + nextId++);
+      fixed += ids.size;
+      result = { ...page, annotations: anns.map((a) => {
+        const copy = { ...a };
+        if (ids.has(a.id)) copy.id = ids.get(a.id);
+        if (groups.has(a.groupId)) copy.groupId = groups.get(a.groupId);
+        if (a.threadFrom != null && ids.has(a.threadFrom)) copy.threadFrom = ids.get(a.threadFrom);
+        return copy;
+      }) };
+    }
+    for (const a of result.annotations || []) { seenIds.add(a.id); if (a.groupId) seenGroups.add(a.groupId); }
+    return result;
+  });
+  return { pages: out, nextId, fixed };
+}

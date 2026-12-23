@@ -1,6 +1,6 @@
 // The .znow project file: writing a project out, and reading one back in.
 
-import { legacyLayerOrder } from "../model/annotations.js";
+import { legacyLayerOrder, repairDuplicateIds } from "../model/annotations.js";
 import { makeBlankThumb, renderPdfThumb } from "../render/pageRender.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "./base64.js";
 import { customFontStore, registerCustomFont } from "./customFonts.js";
@@ -75,13 +75,18 @@ export async function readProjectFile(file, nextPageKey) {
   try { await ensureFontsForPages(project.pages); } catch (err) { /* offline: the text shows in a system font until the font can be downloaded */ }
   const textStyles = Array.isArray(project.textStyles) ? project.textStyles.filter((s) => s && s.name && s.props) : [];
 
-  const pages = await Promise.all(project.pages.map(async (p) => {
+  const loadedPages = await Promise.all(project.pages.map(async (p) => {
     const dataUrl = p.isBlank
       ? makeBlankThumb(p.width, p.height, p.rotation, undefined, p.isCanvas)
       : await renderPdfThumb(docs[p.docId].doc, p.pageNumber, p.rotation);
     const annotations = project.version >= 2 ? p.annotations : legacyLayerOrder(p.annotations || []);
     return { ...p, annotations, key: nextPageKey(), dataUrl };
   }));
+
+  // Projects saved after a page was duplicated by an older version can hold the same item ids on two pages: the later one is renumbered.
+  let maxIdBeforeRepair = 0;
+  loadedPages.forEach((p) => (p.annotations || []).forEach((a) => { maxIdBeforeRepair = Math.max(maxIdBeforeRepair, a.id || 0, /^g(\d+)$/.test(a.groupId || "") ? Number(/^g(\d+)$/.exec(a.groupId)[1]) : 0); }));
+  const pages = repairDuplicateIds(loadedPages, maxIdBeforeRepair + 1).pages;
 
   // The highest ids in use, so new pages, annotations, or an Insert PDF
   // afterward never collide with ids that came from this project file.
