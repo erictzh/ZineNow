@@ -115,3 +115,9 @@ Below is the real code, copied from the repository when the wiki is built. The g
 - `startSelectionTurn` records the pointer's angle at the press (`startAngle`). On each move it computes the **change** in angle (`delta`), optionally snapped to 15°, and asks `onRotateAnnotations` to turn all the items about the centre by it. Using the change, not the absolute angle, means grabbing the knob does not make the items jump.
 
 **Worked example.** You grab the selection's knob when the pointer is at an angle of 10° from the centre, then drag until it is at 55°. `delta = 55 − 10 = 45°`, and every item turns 45° about the shared centre. With Shift: `Math.round(45 / 15) × 15 = 45`; at 50° the delta is 40°, which Shift snaps to 45°. Because only the *change* matters, grabbing the knob at any angle does not make the items jump.
+
+### Resizing several items together
+
+A selection of two or more items also has **eight handles on its dashed outer box**. Drag one and every item scales together about the opposite corner (or side). A **corner** keeps the selection's proportions (hold **Shift** to stretch freely); a **side** handle stretches one way only. The maths is `scaledAnnotation` in `render/itemGeometry.js`: every position is moved to `anchor + (position − anchor) × scale`. A picture or shape sitting square on the page (0°, 90°, 180°, 270°) is stretched by `sx` and `sy`; a tilted one is scaled by the geometric mean `√(sx × sy)` in both directions so it is never sheared. Text sizes and a stroke's thickness always use that same mean.
+
+**Worked example.** Three items inside a box 321 wide: dragging the bottom-right corner in until the box is 252 wide gives `sx = 252 / 321 = 0.785`, and `sy` is the same, so a picture 260 wide becomes 204 wide and its distance from the top-left corner shrinks by the same 0.785.

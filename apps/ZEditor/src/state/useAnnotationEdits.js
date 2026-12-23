@@ -11,7 +11,7 @@ import { captureTextStyle, relinkPatch, resolvedStyleProps, styleDiff, textStyle
 import { isThreaded, removeFromPages } from "../model/text/threads.js";
 import { patchedPages } from "../render/storyEdits.js";
 import { flattenedImagePatch, rasterizedRectPatch, rasterizedTextPatch } from "../render/bake.js";
-import { rotatedAnnotation } from "../render/itemGeometry.js";
+import { rotatedAnnotation, scaledAnnotation } from "../render/itemGeometry.js";
 import { qrPatch } from "../io/qrImage.js";
 import { getPageDisplaySize } from "../render/pageRender.js";
 import { isSvgFile, svgFileToPng } from "../io/images.js";
@@ -61,6 +61,13 @@ export function useAnnotationEdits({ doc, history, selection, toolDefaults }) {
     if (selectedIdx === null) return;
     const turned = new Map(originals.map((a) => [a.id, rotatedAnnotation(a, degrees, cx, cy)]));
     updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => turned.get(a.id) || a), "rotate:" + [...turned.keys()].join());
+  }
+
+  // The items of a multi-selection scaled together about a page point (the selection's outer handles). `originals` are the items as the drag began.
+  function handleScaleAnnotations(originals, sx, sy, ax, ay) {
+    if (selectedIdx === null) return;
+    const scaled = new Map(originals.map((a) => [a.id, scaledAnnotation(a, sx, sy, ax, ay)]));
+    updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => scaled.get(a.id) || a), "scale:" + [...scaled.keys()].join());
   }
 
   function handleMoveAnnotations(originals, dx, dy) {
@@ -461,7 +468,7 @@ export function useAnnotationEdits({ doc, history, selection, toolDefaults }) {
   return {
     frameActions,
     updateAnnotationsFor, updatePagesFor, updatePageFilter,
-    handleRotateAnnotations, handleMoveAnnotations, finishTextEdit,
+    handleRotateAnnotations, handleScaleAnnotations, handleMoveAnnotations, finishTextEdit,
     handleGroupSelection, handleUngroupSelection, handleSetClip, handleToggleClip, handleClipSelection,
     handleAddText, handleAddRect, handleAddQr, handleAddStroke,
     handleToggleLayerFlag, handleReorderLayers, handleRenameGroup, handleSetGroupFlag,
