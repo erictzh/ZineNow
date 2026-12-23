@@ -44,3 +44,30 @@ export function rotatedAnnotation(ann, degrees, cx, cy) {
   const [rx, ry] = rotatePoint(ann.x + size.width / 2 - cx, ann.y + size.height / 2 - cy, degrees);
   return { ...ann, x: cx + rx - size.width / 2, y: cy + ry - size.height / 2, angle: (((angleOf(ann) + degrees) % 360) + 360) % 360 };
 }
+
+// An item scaled by (sx, sy) about the page point (ax, ay), as when the handles of a multi-item selection are dragged.
+// Positions scale exactly. A box (picture, shape) is stretched along the page's axes when it sits square on the page (0, 90, 180 or 270 degrees);
+// a tilted one, text sizes, and a stroke's thickness scale by the same amount in both directions (the geometric mean), so nothing is sheared.
+export function scaledAnnotation(ann, sx, sy, ax, ay) {
+  const k = Math.sqrt(Math.abs(sx * sy));
+  if (ann.type === "stroke") {
+    const out = { ...ann, points: ann.points.map(([px, py]) => [ax + (px - ax) * sx, ay + (py - ay) * sy]) };
+    if (ann.strokeWidth) out.strokeWidth = Math.max(0.5, ann.strokeWidth * k);
+    return out;
+  }
+  const size = ann.type === "text" ? measureTextBox(ann) : ann;
+  const cx = ax + (ann.x + size.width / 2 - ax) * sx, cy = ay + (ann.y + size.height / 2 - ay) * sy;
+  const angle = ((angleOf(ann) % 360) + 360) % 360;
+  const square = angle % 90 < 0.01 || angle % 90 > 89.99;
+  const sideways = square && Math.round(angle / 90) % 2 === 1;
+  const fx = square ? (sideways ? sy : sx) : k, fy = square ? (sideways ? sx : sy) : k;
+  if (ann.type === "text") {
+    const w = size.width * k, h = size.height * k;
+    const out = { ...ann, x: cx - w / 2, y: cy - h / 2, fontSize: Math.max(6, Math.round((ann.fontSize || 16) * k * 10) / 10) };
+    if (ann.width) out.width = ann.width * (square && !sideways ? sx : k);
+    if (ann.frameHeight) out.frameHeight = Math.max(1, ann.frameHeight * k);
+    return out;
+  }
+  const w = Math.max(2, ann.width * fx), h = Math.max(2, ann.height * fy);
+  return { ...ann, x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+}

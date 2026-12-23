@@ -581,3 +581,4 @@
 .ze-crop-btns { display: flex; gap: 8px; }
 .ze-crop-btns .ze-format-toggle { flex: 1; width: auto; }
 .ze-crop-note { font-size: 12px; opacity: .75; }
+.ze-group-outline .ze-resize-handle { pointer-events: auto; }

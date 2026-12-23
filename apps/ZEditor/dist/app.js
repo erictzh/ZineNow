@@ -12837,6 +12837,29 @@
     const [rx, ry] = rotatePoint(ann.x + size.width / 2 - cx, ann.y + size.height / 2 - cy, degrees);
     return { ...ann, x: cx + rx - size.width / 2, y: cy + ry - size.height / 2, angle: ((angleOf(ann) + degrees) % 360 + 360) % 360 };
   }
+  function scaledAnnotation(ann, sx, sy, ax, ay) {
+    const k = Math.sqrt(Math.abs(sx * sy));
+    if (ann.type === "stroke") {
+      const out = { ...ann, points: ann.points.map(([px, py]) => [ax + (px - ax) * sx, ay + (py - ay) * sy]) };
+      if (ann.strokeWidth) out.strokeWidth = Math.max(0.5, ann.strokeWidth * k);
+      return out;
+    }
+    const size = ann.type === "text" ? measureTextBox(ann) : ann;
+    const cx = ax + (ann.x + size.width / 2 - ax) * sx, cy = ay + (ann.y + size.height / 2 - ay) * sy;
+    const angle = (angleOf(ann) % 360 + 360) % 360;
+    const square = angle % 90 < 0.01 || angle % 90 > 89.99;
+    const sideways = square && Math.round(angle / 90) % 2 === 1;
+    const fx = square ? sideways ? sy : sx : k, fy = square ? sideways ? sx : sy : k;
+    if (ann.type === "text") {
+      const w2 = size.width * k, h2 = size.height * k;
+      const out = { ...ann, x: cx - w2 / 2, y: cy - h2 / 2, fontSize: Math.max(6, Math.round((ann.fontSize || 16) * k * 10) / 10) };
+      if (ann.width) out.width = ann.width * (square && !sideways ? sx : k);
+      if (ann.frameHeight) out.frameHeight = Math.max(1, ann.frameHeight * k);
+      return out;
+    }
+    const w = Math.max(2, ann.width * fx), h = Math.max(2, ann.height * fy);
+    return { ...ann, x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+  }
 
   // apps/ZEditor/src/io/qrImage.js
   var import_qrcode_generator = __toESM(require_qrcode());
@@ -13886,6 +13909,11 @@ ${parts2.join("\n")}</g>`);
       const turned = new Map(originals.map((a) => [a.id, rotatedAnnotation(a, degrees, cx, cy)]));
       updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => turned.get(a.id) || a), "rotate:" + [...turned.keys()].join());
     }
+    function handleScaleAnnotations(originals, sx, sy, ax, ay) {
+      if (selectedIdx === null) return;
+      const scaled = new Map(originals.map((a) => [a.id, scaledAnnotation(a, sx, sy, ax, ay)]));
+      updateAnnotationsFor(selectedIdx, (anns) => anns.map((a) => scaled.get(a.id) || a), "scale:" + [...scaled.keys()].join());
+    }
     function handleMoveAnnotations(originals, dx, dy) {
       if (selectedIdx === null) return;
       const moved2 = new Map(originals.map((a) => [a.id, translatedAnnotation(a, dx, dy)]));
@@ -14218,6 +14246,7 @@ ${parts2.join("\n")}</g>`);
       updatePagesFor,
       updatePageFilter,
       handleRotateAnnotations,
+      handleScaleAnnotations,
       handleMoveAnnotations,
       finishTextEdit,
       handleGroupSelection,
@@ -17002,7 +17031,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "b839dd6", file: "version.json" },
+      version: { current: "06569d0", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -22816,7 +22845,27 @@ ${parts2.join("\n")}</g>`);
     const x1 = Math.max(...bounds.map((b) => b.x + b.width)), y1 = Math.max(...bounds.map((b) => b.y + b.height));
     return { items: selectedItems, box: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
   }
-  function SelectionTurnKnob({ turn, zoom, toPagePoint, onRotateAnnotations }) {
+  var SIZE_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+  function SelectionTurnKnob({ turn, zoom, toPagePoint, onRotateAnnotations, onScaleAnnotations }) {
+    function startSelectionScale(handle, e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const { items, box } = turn;
+      const west = handle.includes("w"), east = handle.includes("e"), north = handle.includes("n"), south = handle.includes("s");
+      const ax = west ? box.x + box.width : east ? box.x : box.x + box.width / 2;
+      const ay = north ? box.y + box.height : south ? box.y : box.y + box.height / 2;
+      const start = toPagePoint(e);
+      const minScale = 8 / Math.max(1, Math.min(box.width, box.height));
+      trackPointerDrag((ev) => {
+        const p = toPagePoint(ev);
+        let sx = east || west ? (box.width + (east ? 1 : -1) * (p.x - start.x)) / box.width : 1;
+        let sy = north || south ? (box.height + (south ? 1 : -1) * (p.y - start.y)) / box.height : 1;
+        if ((east || west) && (north || south) && !ev.shiftKey) sx = sy = Math.max(sx, sy);
+        sx = Math.max(minScale, sx);
+        sy = Math.max(minScale, sy);
+        onScaleAnnotations(items, sx, sy, ax, ay);
+      });
+    }
     function startSelectionTurn(e) {
       e.preventDefault();
       e.stopPropagation();
@@ -22832,7 +22881,15 @@ ${parts2.join("\n")}</g>`);
         onRotateAnnotations(items, delta, cx, cy);
       });
     }
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, turn.items.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "ze-group-outline", style: { left: turn.box.x, top: turn.box.y, width: turn.box.width, height: turn.box.height } }), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, turn.items.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "ze-group-outline", style: { left: turn.box.x, top: turn.box.y, width: turn.box.width, height: turn.box.height } }, onScaleAnnotations && SIZE_HANDLES.map((h) => /* @__PURE__ */ React.createElement(
+      "div",
+      {
+        key: h,
+        className: "ze-resize-handle ze-resize-handle-" + h,
+        title: "Resize everything selected together (corners keep the proportions; hold Shift to stretch)",
+        onMouseDown: (e) => startSelectionScale(h, e)
+      }
+    ))), /* @__PURE__ */ React.createElement(
       "div",
       {
         className: "ze-rotate-handle",
@@ -23220,6 +23277,7 @@ ${parts2.join("\n")}</g>`);
     onSelectAnnotations,
     onMoveAnnotations,
     onRotateAnnotations,
+    onScaleAnnotations,
     onAddText,
     onAddRect,
     onAddStroke,
@@ -23707,7 +23765,7 @@ ${parts2.join("\n")}</g>`);
       }),
       /* @__PURE__ */ React.createElement(ThreadLinks, { views: pageViews, pageSize: canvasSize, selectedIds: [selectedAnnId, ...selectedAnnIds], zoom, onUnlink: onUnlinkNextFrame }),
       /* @__PURE__ */ React.createElement(LiveStroke, { drawing: drawingRef.current, pageSize: canvasSize }),
-      selectionTurn && /* @__PURE__ */ React.createElement(SelectionTurnKnob, { turn: selectionTurn, zoom, toPagePoint: overlayPoint, onRotateAnnotations }),
+      selectionTurn && /* @__PURE__ */ React.createElement(SelectionTurnKnob, { turn: selectionTurn, zoom, toPagePoint: overlayPoint, onRotateAnnotations, onScaleAnnotations }),
       (() => {
         const line = lineForHandles({ tool, annotations: pageViews, selectedAnnId, selectedAnnIds, editingAnnId });
         return line ? /* @__PURE__ */ React.createElement(LineEndHandles, { ann: line, zoom, onUpdate: onUpdateAnnotation }) : null;
@@ -30924,7 +30982,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "b839dd6"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "06569d0"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -31248,6 +31306,7 @@ ${parts2.join("\n")}</g>`);
         onSelectAnnotations: selection.handleSelectAnnotations,
         onMoveAnnotations: edits.handleMoveAnnotations,
         onRotateAnnotations: edits.handleRotateAnnotations,
+        onScaleAnnotations: edits.handleScaleAnnotations,
         croppingAnnId,
         priorityAnnId: selection.panelPickId !== null && selection.panelPickId === selectedAnnId ? selectedAnnId : null,
         onSelectAnnotation: selection.handleSelectAnnotation,

@@ -43,7 +43,7 @@ export function ComposeCanvas({
   pageFilter, onionGhostSrc, onionSkinOpacity, pageNumberSpec: numberSpec,
   penColor, penWidth, penTaper, highlighterColor, highlighterWidth, highlighterTaper, highlighterInk, lineDefaults,
   annotations, selectedAnnId, selectedAnnIds, editingAnnId, croppingAnnId, priorityAnnId,
-  onSelectAnnotation, onSelectAnnotations, onMoveAnnotations, onRotateAnnotations, onAddText, onAddRect, onAddStroke, onUpdateAnnotation, onEraseStroke, onToggleCrop,
+  onSelectAnnotation, onSelectAnnotations, onMoveAnnotations, onRotateAnnotations, onScaleAnnotations, onAddText, onAddRect, onAddStroke, onUpdateAnnotation, onEraseStroke, onToggleCrop,
   onStartTextEdit, onFinishTextEdit, onLinkNextFrame, onUnlinkNextFrame, snapGuides, snapItems,
   eraserMode, softEraser, onEraseImagePixels, magicPreview, onMagicClick,
   marquee, marqueeShape, marqueeBrush, marqueeHidden, onMarqueeChange,
@@ -584,7 +584,7 @@ export function ComposeCanvas({
         <ThreadLinks views={pageViews} pageSize={canvasSize} selectedIds={[selectedAnnId, ...selectedAnnIds]} zoom={zoom} onUnlink={onUnlinkNextFrame} />
         <LiveStroke drawing={drawingRef.current} pageSize={canvasSize} />
         {selectionTurn && (
-          <SelectionTurnKnob turn={selectionTurn} zoom={zoom} toPagePoint={overlayPoint} onRotateAnnotations={onRotateAnnotations} />
+          <SelectionTurnKnob turn={selectionTurn} zoom={zoom} toPagePoint={overlayPoint} onRotateAnnotations={onRotateAnnotations} onScaleAnnotations={onScaleAnnotations} />
         )}
         {(() => { const line = lineForHandles({ tool, annotations: pageViews, selectedAnnId, selectedAnnIds, editingAnnId }); return line ? <LineEndHandles ann={line} zoom={zoom} onUpdate={onUpdateAnnotation} /> : null; })()}
         {measuring && measure && <MeasureOverlay measure={measure} pageSize={canvasSize} zoom={zoom} unit={rulerUnit} onHandleDown={dragMeasureEnd} />}

@@ -239,6 +239,7 @@ export function App() {
                 onSelectAnnotations={selection.handleSelectAnnotations}
                 onMoveAnnotations={edits.handleMoveAnnotations}
                 onRotateAnnotations={edits.handleRotateAnnotations}
+                onScaleAnnotations={edits.handleScaleAnnotations}
                 croppingAnnId={croppingAnnId}
                 priorityAnnId={selection.panelPickId !== null && selection.panelPickId === selectedAnnId ? selectedAnnId : null}
                 onSelectAnnotation={selection.handleSelectAnnotation}
