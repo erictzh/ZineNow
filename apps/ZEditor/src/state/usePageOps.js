@@ -1,12 +1,12 @@
 // Page operations from the sidebar: rotate, insert a blank page, delete, reorder.
 
 import { DEFAULT_PAGE_SIZE } from "../constants.js";
-import { orderAfterMove } from "../model/annotations.js";
+import { copyPageItems, orderAfterMove } from "../model/annotations.js";
 import { removePagesKeepingStories } from "../model/text/threads.js";
 import { docFor, makeBlankThumb, renderPdfThumb } from "../render/pageRender.js";
 
 export function usePageOps({ doc, history, selection }) {
-  const { pages, setPages, selectedIdx, setSelectedIdx, selectedPageIndices, setSelectedPageIndices, pdfDocsRef, nextKeyRef, pageSizeRef } = doc;
+  const { pages, setPages, selectedIdx, setSelectedIdx, selectedPageIndices, setSelectedPageIndices, pdfDocsRef, nextKeyRef, nextAnnIdRef, pageSizeRef } = doc;
   const { recordUndoCheckpoint } = history;
   const { pagesActedOn } = selection;
 
@@ -61,7 +61,10 @@ export function usePageOps({ doc, history, selection }) {
   function handleDuplicate(idx) {
     const source = pages[idx];
     if (!source) return;
-    const copy = { ...source, key: nextKeyRef.current++, mergedFrom: undefined, mergeRow: undefined, mergeRecord: undefined };
+    // New ids for every item (and group): a copy that shared the original's ids was the same items to everything that works by id, so deleting the
+    // copy deleted the original's items too (removePagesKeepingStories).
+    const annotations = copyPageItems(source.annotations || [], () => nextAnnIdRef.current++, () => "g" + nextAnnIdRef.current++);
+    const copy = { ...source, annotations, key: nextKeyRef.current++, mergedFrom: undefined, mergeRow: undefined, mergeRecord: undefined };
     recordUndoCheckpoint();
     setPages((prev) => { const next = prev.slice(); next.splice(idx + 1, 0, copy); return next; });
     setSelectedIdx(idx + 1);
