@@ -300,7 +300,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
   const [startPart, setStartPart] = useState("");             // resume from this part ("" = the first)
   const cancelRef = useRef(false);
   const cancelExport = () => { cancelRef.current = true; setMessage("Stopping after the current record…"); };
-  const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks };
+  const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks, dpi: view.exportDpi };
   const buildPdf = (pageIdxs) => buildExportPdfBytes(pageIdxs.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {}, pdfOptions);
   const finishText = (r, what) => (r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`);
 
@@ -320,7 +320,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
         groups: exportGroups, names: exportNames, format: exportFormat, target, folder, perZip, startPart, title: titleToFileName(project.docTitle, ""),
         io: {
           pdfFor: (g) => buildPdf(g.pageIndices),
-          imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt),
+          imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt, view.exportDpi),
           saveZip: (bytes, name) => sharing
             ? share.ask(new File([bytes], name, { type: "application/zip" }), "zip").then((r) => (r === "stopped" ? "cancelled" : "shared"))
             : saveFile(new Blob([bytes], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
@@ -342,7 +342,7 @@ export function useDataMerge({ doc, history, view, edits, selection, project, st
     const g = exportGroups[0];
     if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
     let n = 0;
-    for (const idx of g.pageIndices) n += (await renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, format)).size;
+    for (const idx of g.pageIndices) n += (await renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, format, view.exportDpi)).size;
     return n;
   }
   async function guardSpace(format, perPart, toFolder, go) {

@@ -83,6 +83,18 @@ export function MenuCheck({ label, hint, checked, disabled, onChange }) {
   );
 }
 
+// A row with a label and a dropdown (e.g. the export resolution). `options`: [{ value, label }].
+export function MenuSelect({ label, hint, value, options, onChange }) {
+  return (
+    <label className="ze-menu-item ze-menu-select" title={hint}>
+      <span className="ze-menu-item-text"><span>{label}</span></span>
+      <select value={value} onChange={(e) => onChange(Number.isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value))}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
 // A plain action row in a TopMenu. Runs the action, then closes the menu.
 // `detail` is a muted second line (e.g. the file Save writes to);
 // `shortcut` sits on the right.

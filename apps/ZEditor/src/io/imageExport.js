@@ -1,6 +1,6 @@
 // Exports one page as a picture file: a JPG, or a PNG whose paper is transparent.
 
-import { EXPORT_SCALE } from "../constants.js";
+import { outputScale } from "../constants.js";
 import { ensureFontsForPages } from "./onDemandFonts.js";
 import { DEFAULT_PAGE_FILTER } from "../model/pageFilters.js";
 import { pageNumberSpec } from "../model/pageNumbers.js";
@@ -14,13 +14,14 @@ export const IMAGE_FORMATS = {
 };
 
 // The page at export resolution as an image Blob. `format` is "jpg" or "png".
-export async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format) {
+// `dpi` is the resolution (default 200); a page too big to draw at it comes out at the most the browser can draw.
+export async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format, dpi) {
   await ensureFontsForPages([pages[pageIdx]]); // a Chinese font downloads first, so the picture draws with it
   const fmt = IMAGE_FORMATS[format];
   const page = pages[pageIdx];
   await prepareWrapShapes([page]); // images that wrap text by their shape need their outline read first
   const canvas = await renderPageToCanvas(
-    page, pdfDocsRef, EXPORT_SCALE, page.filter || DEFAULT_PAGE_FILTER,
+    page, pdfDocsRef, outputScale(dpi, page.width, page.height), page.filter || DEFAULT_PAGE_FILTER,
     // A hidden page carries no number; the others are numbered among the visible pages.
     (() => { const slot = visibleSlot(pages, pageIdx); return slot ? pageNumberSpec(pageNumbers, slot.index, slot.count) : null; })(), fmt.transparent,
   );

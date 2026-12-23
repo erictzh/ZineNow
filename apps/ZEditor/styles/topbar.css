@@ -177,3 +177,5 @@ button.ze-menu-trigger.btn-solid { min-width: unset; padding: 6px 10px 6px 14px;
 .ze-menu-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .ze-menu-check.disabled { opacity: 0.5; cursor: default; }
 .ze-menu-check input { margin: 0; }
+.ze-menu-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.ze-menu-select select { background: var(--ui-input-bg, #14100e); color: inherit; border: 1px solid var(--ui-border, rgba(255,255,255,.15)); border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 12px; }

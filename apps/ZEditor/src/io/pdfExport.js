@@ -1,7 +1,7 @@
 // Builds the finished PDF: every page rendered at export resolution and placed as an image, with text that can be real text written on top of it.
 
 import { bleedPt, cropMarkLines } from "../model/bleed.js";
-import { EXPORT_SCALE } from "../constants.js";
+import { outputScale } from "../constants.js";
 import { DEFAULT_PAGE_FILTER } from "../model/pageFilters.js";
 import { pageNumberSpec } from "../model/pageNumbers.js";
 import { visibleIndices } from "../model/pageVisibility.js";
@@ -19,13 +19,14 @@ const CROP_PAD = 18; // pt of sheet round a page with crop marks
 // exact same rendered bytes, just handed off differently afterward.
 // `onReport(message)` is told, once the PDF is built, how much text went in as real text.
 // `options`: { bleed: keep the bleed of pages that have one (default on; off trims them to the cut size),
-// cropMarks: draw crop marks round pages that keep their bleed }.
+// cropMarks: draw crop marks round pages that keep their bleed, dpi: pixels per inch of the page pictures (default 200) }.
 export async function buildExportPdfBytes(pages, pdfDocsRef, pageNumbers, onReport, options = {}) {
   const keepBleed = options.bleed !== false;
   const outDoc = await PDFLib.PDFDocument.create();
   const vectorText = createVectorTextExporter(outDoc);
   await ensureFontsForPages(pages); // Chinese fonts download first, so the page pictures draw with them
   await prepareWrapShapes(pages); // images that wrap text by their shape need their outline read first
+  const cappedPages = []; // pages drawn at a lower resolution than asked for, being too big to draw whole at it
   const overflowPages = []; // preflight: pages with a text frame whose text doesn't all fit
   // Hidden pages are skipped, and the page numbers count only the pages that are exported.
   const order = visibleIndices(pages);
@@ -38,11 +39,13 @@ export async function buildExportPdfBytes(pages, pdfDocsRef, pageNumbers, onRepo
     // Text boxes that can be real text are left out of the page picture and written on top of it.
     const vectorIds = await vectorText.plan(annotations);
     const picturePage = vectorIds.size ? { ...page, annotations: annotations.filter((a) => !vectorIds.has(a.id)) } : page;
-    const canvas = await renderPageToCanvas(picturePage, pdfDocsRef, EXPORT_SCALE, page.filter || DEFAULT_PAGE_FILTER, pageNumberSpec(pageNumbers, slot, order.length));
+    const scale = outputScale(options.dpi, page.width, page.height); // the page's size already includes its bleed
+    if (scale < outputScale(options.dpi, 0, 0) - 1e-6) cappedPages.push(slot + 1);
+    const canvas = await renderPageToCanvas(picturePage, pdfDocsRef, scale, page.filter || DEFAULT_PAGE_FILTER, pageNumberSpec(pageNumbers, slot, order.length));
     const pngBytes = await canvasToArrayBuffer(canvas);
     const pngImage = await outDoc.embedPng(pngBytes);
-    const pageWidthPts = canvas.width / EXPORT_SCALE;
-    const pageHeightPts = canvas.height / EXPORT_SCALE;
+    const pageWidthPts = canvas.width / scale;
+    const pageHeightPts = canvas.height / scale;
     const b = bleedPt(pages[pageIdx]);
     const trimW = pageWidthPts - 2 * b, trimH = pageHeightPts - 2 * b;
     const pad = b > 0 && keepBleed && options.cropMarks ? CROP_PAD : 0; // room round the page for the crop marks
@@ -57,12 +60,13 @@ export async function buildExportPdfBytes(pages, pdfDocsRef, pageNumbers, onRepo
       if (pad) for (const [x1, y1, x2, y2] of cropMarkLines(trimW, trimH, b, 0)) outPage.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.35, color: PDFLib.rgb(0, 0, 0) });
     }
     for (const ann of annotations) {
-      if (vectorIds.has(ann.id)) await vectorText.draw(outPage, ann, pageHeightPts);
+      if (vectorIds.has(ann.id)) await vectorText.draw(outPage, ann, pageHeightPts, scale);
     }
   }
   if (onReport) {
     const overflow = overflowPages.length ? `Overset text: a text frame on page ${overflowPages.join(", ")} has more text than fits (the rest is not in the PDF).` : "";
-    onReport([vectorText.describe(), overflow].filter(Boolean).join(" "));
+    const capped = cappedPages.length ? `Page ${cappedPages.join(", ")} was drawn at a lower resolution than ${options.dpi} dpi: it is too big for the browser to draw at that.` : "";
+    onReport([vectorText.describe(), overflow, capped].filter(Boolean).join(" "));
   }
   return outDoc.save();
 }

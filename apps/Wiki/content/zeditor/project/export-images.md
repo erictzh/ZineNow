@@ -17,7 +17,7 @@
 
 ### PNG and JPG
 
-The page is drawn on a canvas at **200 dpi**, exactly like the PDF export ([Export PDF](zeditor/project/export-pdf)): paper, page filter, items, page number. The difference is the paper: **JPG** has white paper; **PNG** leaves the paper **transparent** (the *alpha* channel, the "see-through" amount of each pixel, stays 0 where nothing is drawn). The canvas is then **encoded** (compressed into the file format) by the browser's `toBlob`. A **Blob** is the browser's name for a chunk of file data in memory. JPG is lossy (it throws away detail the eye does not notice, hence the quality number); PNG is lossless.
+The page is drawn on a canvas at the **Export > Resolution** (200 dpi unless changed), exactly like the PDF export ([Export PDF](zeditor/project/export-pdf)): paper, page filter, items, page number. The difference is the paper: **JPG** has white paper; **PNG** leaves the paper **transparent** (the *alpha* channel, the "see-through" amount of each pixel, stays 0 where nothing is drawn). The canvas is then **encoded** (compressed into the file format) by the browser's `toBlob`. A **Blob** is the browser's name for a chunk of file data in memory. JPG is lossy (it throws away detail the eye does not notice, hence the quality number); PNG is lossless.
 
 ### SVG
 

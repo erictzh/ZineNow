@@ -2,7 +2,8 @@
 
 import { shareAvailable } from "../../../../../shared/js/share.js";
 import { PagePanel } from "../page/PagePanel.jsx";
-import { MenuCheck, MenuItem, TopMenu } from "./TopMenu.jsx";
+import { MenuCheck, MenuItem, MenuSelect, TopMenu } from "./TopMenu.jsx";
+import { EXPORT_DPI_CHOICES } from "../../constants.js";
 
 export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize, guideSet, project, dialogs, exporter, status }) {
   const { pages, selectedPage } = doc;
@@ -79,6 +80,9 @@ export function Topbar({ doc, history, view, edits, layouts, pageBleed, pageSize
                 disabled={pages.length === 0 || exporting}
                 onClick={exporter.handleExportPdf}
               />
+              <MenuSelect label="Resolution" value={view.exportDpi} onChange={view.setExportDpi}
+                options={EXPORT_DPI_CHOICES.map((d) => ({ value: d, label: d + " dpi" + (d === 200 ? " (default)" : d === 300 ? " (print)" : "") }))}
+                hint="Pixels per inch of the exported PDF pages and PNG/JPG pictures. Higher is sharper and makes bigger files. Saved with the project" />
               {shareAvailable() && (
                 <MenuItem
                   close={close}

@@ -1,5 +1,6 @@
 // Document-wide view settings: rulers and ruler guides, guides, center guide, page numbers, onion skin, and the Layers panel.
 
+import { DEFAULT_OUTPUT_DPI, EXPORT_DPI_CHOICES } from "../constants.js";
 import { DEFAULT_GUIDE_COLOR, GUIDE_COLORS, normalizeGuides } from "../model/guideSet.js";
 import { DEFAULT_GUIDE_BLEED_IN, DEFAULT_GUIDE_MARGIN_IN } from "../model/guides.js";
 import { DEFAULT_LAYOUT_SETTINGS, normalizeLayoutSettings } from "../model/pageLayouts.js";
@@ -32,6 +33,7 @@ export function useViewSettings() {
   // Export PDF with the bleed (on) or trimmed to the cut size (off), and crop marks (only with bleed). Saved with the project.
   const [exportBleed, setExportBleed] = useState(true);
   const [exportCropMarks, setExportCropMarks] = useState(false);
+  const [exportDpi, setExportDpi] = useState(DEFAULT_OUTPUT_DPI); // pixels per inch of an exported PDF or picture; saved with the project
   const [svgOutlineText, setSvgOutlineText] = useState(true); // SVG export: letters as outlines (no fonts needed to open it in Illustrator)
   const [layersPosition, setLayersPosition] = useState(null);
   const [layersSize, setLayersSize] = useState(null); // { width, height } once its edges are dragged
@@ -71,7 +73,7 @@ export function useViewSettings() {
       guidesOn, guideFormat, guideMarginXIn, guideMarginYIn, guideBleedIn, centerGuideOn,
       onionSkinOn, onionSkinOpacity, pageNumbers,
       rulersOn, rulerUnit, rulerGuides, guideColor, snapToGuidesOn, guidesLocked,
-      embedFonts, embedFontsSkip, layoutSettings, exportBleed, exportCropMarks, svgOutlineText, dataSource, dataOrder, dataPreviewOn, dataGroupBy, dataRepeatOthers, dataPhotos, dataCalc, dataExportPattern, dataListGap, dataListColumns, dataListColumnGap, dataListNewPage, dataSheetOutline, dataSheetGap, dataSheetMarks,
+      embedFonts, embedFontsSkip, layoutSettings, exportBleed, exportCropMarks, exportDpi, svgOutlineText, dataSource, dataOrder, dataPreviewOn, dataGroupBy, dataRepeatOthers, dataPhotos, dataCalc, dataExportPattern, dataListGap, dataListColumns, dataListColumnGap, dataListNewPage, dataSheetOutline, dataSheetGap, dataSheetMarks,
     };
   }
 
@@ -93,6 +95,7 @@ export function useViewSettings() {
     setGuidesLocked(s.guidesLocked === true);
     setExportBleed(s.exportBleed !== false);
     setExportCropMarks(s.exportCropMarks === true);
+    setExportDpi(EXPORT_DPI_CHOICES.includes(s.exportDpi) ? s.exportDpi : DEFAULT_OUTPUT_DPI);
     setSvgOutlineText(s.svgOutlineText !== false);
     setLayoutSettings(normalizeLayoutSettings(s.layoutSettings)); // older files: the app's defaults
     setEmbedFonts(s.embedFonts !== false); // a project that says nothing (older files) gets the default: on
@@ -118,7 +121,7 @@ export function useViewSettings() {
 
   return {
     guidesOn, setGuidesOn, centerGuideOn, setCenterGuideOn, guideFormat, setGuideFormat,
-    guideMarginXIn, setGuideMarginXIn, guideMarginYIn, setGuideMarginYIn, guideBleedIn, setGuideBleedIn, exportBleed, setExportBleed, exportCropMarks, setExportCropMarks, svgOutlineText, setSvgOutlineText,
+    guideMarginXIn, setGuideMarginXIn, guideMarginYIn, setGuideMarginYIn, guideBleedIn, setGuideBleedIn, exportBleed, setExportBleed, exportCropMarks, setExportCropMarks, exportDpi, setExportDpi, svgOutlineText, setSvgOutlineText,
     pageNumbers, setPageNumbers, onionSkinOn, setOnionSkinOn, onionSkinOpacity, setOnionSkinOpacity,
     layersOpen, setLayersOpen, layersPosition, setLayersPosition, layersSize, setLayersSize,
     rulersOn, setRulersOn, rulerUnit, setRulerUnit, rulerGuides, setRulerGuides, guideColor, setGuideColor, snapToGuidesOn, setSnapToGuidesOn, guidesLocked, setGuidesLocked,

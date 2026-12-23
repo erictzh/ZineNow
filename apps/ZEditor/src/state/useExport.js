@@ -29,7 +29,7 @@ export function useExport({ doc, status, view, project, selection, share }) {
   }
 
   // Export tells the user how much of the text went into the PDF as real text.
-  const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
+  const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks, dpi: view.exportDpi });
 
   const noVisiblePages = () => { if (visibleIndices(pages).length === 0) { setErrorMsg("Every page is hidden, so there is nothing to export. Show a page first (the eye on its thumbnail)."); return true; } return false; };
 
@@ -82,7 +82,7 @@ export function useExport({ doc, status, view, project, selection, share }) {
     setNotice(null);
     setExporting(true);
     try {
-      const blob = await renderPageImageBlob(pages, idx, pdfDocsRef, view.pageNumbers, format);
+      const blob = await renderPageImageBlob(pages, idx, pdfDocsRef, view.pageNumbers, format, view.exportDpi);
       await saveFile(blob, pageImageFileName(project.docTitle, idx, pages.length, fmt.ext), fmt.mime, fmt.description, [fmt.ext]);
     } catch (err) {
       setErrorMsg(`Couldn't export ${fmt.ext.slice(1).toUpperCase()} — ` + (err && err.message ? err.message : "unknown error"));
@@ -113,7 +113,7 @@ export function useExport({ doc, status, view, project, selection, share }) {
       }
       for (const i of visibleIndices(pages)) { // hidden pages are skipped
         setNotice(`Exporting ${label}: page ${i + 1} of ${pages.length}…`);
-        const blob = await renderPageImageBlob(pages, i, pdfDocsRef, view.pageNumbers, format);
+        const blob = await renderPageImageBlob(pages, i, pdfDocsRef, view.pageNumbers, format, view.exportDpi);
         const name = pageImageFileName(project.docTitle, i, pages.length, fmt.ext);
         if (folder) await writeFileHandle(await folder.getFileHandle(name, { create: true }), blob);
         else { downloadBlob(blob, name); await new Promise((r) => setTimeout(r, 300)); } // spaced out so the browser takes them all
