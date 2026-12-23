@@ -44,3 +44,14 @@ export const POINTS_PER_INCH = 72;
 // ==========================================================================
 const EXPORT_DPI = 200;
 export const EXPORT_SCALE = EXPORT_DPI / 72; // PDF/pdf.js "scale 1" is 72 DPI
+// EXPORT_SCALE is the editor's working resolution (flattening an effect, a layer made from a selection). The resolution of an exported PDF or picture
+// is the person's choice (Export menu, saved with the project), worked out by outputScale().
+export const EXPORT_DPI_CHOICES = [72, 100, 150, 200, 300, 400, 600];
+export const DEFAULT_OUTPUT_DPI = EXPORT_DPI;
+export const MAX_OUTPUT_SIDE_PX = 16000; // browsers stop drawing canvases much past this on one side
+// Pixels per point for an export at `dpi`, lowered if the page (`widthPt` x `heightPt`) would not fit in one canvas at that resolution.
+export function outputScale(dpi, widthPt, heightPt) {
+  const wanted = (EXPORT_DPI_CHOICES.includes(Number(dpi)) ? Number(dpi) : DEFAULT_OUTPUT_DPI) / 72;
+  const longest = Math.max(widthPt || 0, heightPt || 0);
+  return longest > 0 ? Math.min(wanted, MAX_OUTPUT_SIDE_PX / longest) : wanted;
+}

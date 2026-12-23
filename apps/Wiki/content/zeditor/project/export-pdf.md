@@ -1,6 +1,6 @@
 ## Intro
 
-**Export PDF** makes the finished print-ready PDF. Each page is drawn as a high-quality picture (200 dpi), and the text that can be written as **real text** is put on top, with its font embedded, so it stays sharp at any size, can be selected and searched, and prints as type rather than pixels.
+**Export PDF** makes the finished print-ready PDF. Each page is drawn as a high-quality picture (200 dpi by default; change it in **Export > Resolution**, 72 to 600 dpi, saved with the project), and the text that can be written as **real text** is put on top, with its font embedded, so it stays sharp at any size, can be selected and searched, and prints as type rather than pixels.
 
 ## How to use
 
@@ -17,7 +17,7 @@
 
 ### A picture of each page
 
-For each page the editor builds a **canvas** at **200 dpi** (the page's size in points times `200 / 72`): first the paper (a PDF page drawn by pdf.js, or white for a blank page), then the page filter, then every item in stacking order, then the page number. The canvas is encoded as a PNG and embedded in a new PDF page of the same size (`pdf-lib`). So everything, any effect, any filter, comes out exactly as on screen.
+For each page the editor builds a **canvas** at the chosen resolution, **200 dpi** unless changed (the page's size in points times `dpi / 72`, from `outputScale` in `constants.js`): first the paper (a PDF page drawn by pdf.js, or white for a blank page), then the page filter, then every item in stacking order, then the page number. The canvas is encoded as a PNG and embedded in a new PDF page of the same size (`pdf-lib`). So everything, any effect, any filter, comes out exactly as on screen.
 
 ### Real text on top
 
@@ -52,7 +52,7 @@ Below is the real code, copied from the repository when the wiki is built. The g
 - `PDFLib.PDFDocument.create()` makes the new, empty PDF. `createVectorTextExporter` prepares the text exporter. `prepareWrapShapes` waits until the outlines of images that wrap text by their shape have been read.
 - For each page: the items are **resolved** (threaded stories, text wrap: [Threads](zeditor/text/threads)). A **preflight** check notes pages where a text frame is overset (`measureTextBox(a).overflow`; the last frame of a thread is the one that matters, hence `a.storyNextId == null`).
 - `vectorText.plan(annotations)` returns the ids of the boxes going in as text. `picturePage` is the page **without** them.
-- `renderPageToCanvas` draws the page at `EXPORT_SCALE`; `canvasToArrayBuffer` encodes a PNG; `embedPng` puts it in the PDF; `addPage([w, h])` makes a page of the right size in points (canvas pixels ÷ scale); `drawImage` covers the whole page with the picture.
+- `renderPageToCanvas` draws the page at `outputScale(dpi, …)` (the Export menu's Resolution; `EXPORT_SCALE` stays the editor's own working scale, 200 dpi); `canvasToArrayBuffer` encodes a PNG; `embedPng` puts it in the PDF; `addPage([w, h])` makes a page of the right size in points (canvas pixels ÷ scale); `drawImage` covers the whole page with the picture.
 - The text boxes are then written (`vectorText.draw`) in stacking order, and a report is made. `outDoc.save()` returns the PDF's bytes.
 
 **Worked example.** An A5 page, 419.53 × 595.28 pt: the canvas is `round(419.53 × 200 / 72) =` **1165 × 1654** pixels; the PDF page is `1165 / 2.7778 =` **419.4 pt** wide (the 0.13 pt difference is the rounding to whole pixels). A text box at canvas y = 300 px lies `300 × 0.36 = 108` pt from the top, so its PDF y is `594 − 108 =` **486** (from the bottom).
@@ -101,3 +101,7 @@ On a phone or tablet (and some computers) whose browser has a share sheet, **Exp
 ## Bold and italic on fonts that have only one weight
 
 Fonts such as Anton, Bangers, Lobster or Pacifico come in one weight. When you press **Bold** or **Italic** on them the browser makes up a thicker or slanted version. The PDF now does the same to the regular letters, so that text stays real text instead of turning into a picture: bold is the letter shape with a thin outline of the same colour (about 1/24 of the font size for small text, 1/32 for large), and italic is a slant of one quarter. I checked this by comparing the exported PDF with the picture export of the same text across 14 one-weight fonts at two sizes: the amount of ink matched within about 1–6% on average, the same closeness as fonts that have a real bold. Text that is bold **and** see-through still becomes a picture (the outline would show through).
+
+### Export resolution
+
+**Export > Resolution** offers 72, 100, 150, 200 (default), 300, 400 and 600 dpi. It is saved with the project (`exportDpi`) and used by Export PDF, Share PDF, Send to ZineArranger, the PNG/JPG exports and the data-merge outputs. The text that goes in as real text does not depend on it; only the page pictures do. `outputScale` turns dpi into pixels per point (`dpi / 72`), but never more than `16,000 px` on the page's longest side, because browsers stop drawing canvases much bigger than that (a poster of 4000 × 6000 pt would need 33,000 px at 600 dpi). A page that hits the limit is exported at the most that fits, and the PDF export says so in its report line. Higher dpi means a sharper picture, a bigger file and more memory while it is being made.

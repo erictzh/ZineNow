@@ -8147,6 +8147,14 @@
   var POINTS_PER_INCH = 72;
   var EXPORT_DPI = 200;
   var EXPORT_SCALE = EXPORT_DPI / 72;
+  var EXPORT_DPI_CHOICES = [72, 100, 150, 200, 300, 400, 600];
+  var DEFAULT_OUTPUT_DPI = EXPORT_DPI;
+  var MAX_OUTPUT_SIDE_PX = 16e3;
+  function outputScale(dpi, widthPt, heightPt) {
+    const wanted = (EXPORT_DPI_CHOICES.includes(Number(dpi)) ? Number(dpi) : DEFAULT_OUTPUT_DPI) / 72;
+    const longest = Math.max(widthPt || 0, heightPt || 0);
+    return longest > 0 ? Math.min(wanted, MAX_OUTPUT_SIDE_PX / longest) : wanted;
+  }
 
   // apps/ZEditor/src/model/controls.js
   var OPACITY_CONTROL = { kind: "slider", prop: "opacity", label: "Opacity (%)", min: 0, max: 100, fallback: 100 };
@@ -14769,7 +14777,7 @@ ${parts2.join("\n")}</g>`);
     jpg: { mime: "image/jpeg", ext: ".jpg", description: "JPEG image", transparent: false, quality: 0.95 },
     png: { mime: "image/png", ext: ".png", description: "PNG image (transparent background)", transparent: true }
   };
-  async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format) {
+  async function renderPageImageBlob(pages, pageIdx, pdfDocsRef, pageNumbers, format, dpi) {
     await ensureFontsForPages([pages[pageIdx]]);
     const fmt = IMAGE_FORMATS[format];
     const page = pages[pageIdx];
@@ -14777,7 +14785,7 @@ ${parts2.join("\n")}</g>`);
     const canvas = await renderPageToCanvas(
       page,
       pdfDocsRef,
-      EXPORT_SCALE,
+      outputScale(dpi, page.width, page.height),
       page.filter || DEFAULT_PAGE_FILTER,
       // A hidden page carries no number; the others are numbered among the visible pages.
       (() => {
@@ -14955,15 +14963,15 @@ ${parts2.join("\n")}</g>`);
       counts.picture++;
       counts.reasons[reason] = (counts.reasons[reason] || 0) + 1;
     }
-    async function draw(outPage, ann, pageHeightPts) {
+    async function draw(outPage, ann, pageHeightPts, outputScale2 = EXPORT_SCALE) {
       const PDF = window.PDFLib;
       const { face, fakeBold, fakeItalic } = currentFaces.get(ann.id);
       const ctx = document.createElement("canvas").getContext("2d");
-      const scaleFactor = EXPORT_SCALE / MAIN_SCALE;
+      const scaleFactor = outputScale2 / MAIN_SCALE;
       const layout = layoutText(ctx, ann, scaleFactor);
       const { runs, lineExtents } = layoutPlainRuns(layout, ann);
       const { look, fontSize, measure, x, y, boxWidth, boxHeight } = layout;
-      const toPt = 1 / EXPORT_SCALE;
+      const toPt = 1 / outputScale2;
       const pdfY = (canvasY) => pageHeightPts - canvasY * toPt;
       const sizePt = fontSize * toPt;
       const colorOf = (hex3) => {
@@ -15065,6 +15073,7 @@ ${parts2.join("\n")}</g>`);
     const vectorText = createVectorTextExporter(outDoc);
     await ensureFontsForPages(pages);
     await prepareWrapShapes(pages);
+    const cappedPages = [];
     const overflowPages = [];
     const order = visibleIndices(pages);
     for (let slot = 0; slot < order.length; slot++) {
@@ -15074,11 +15083,13 @@ ${parts2.join("\n")}</g>`);
       if (annotations.some((a) => a.type === "text" && !a.hidden && a.storyNextId == null && measureTextBox(a).overflow)) overflowPages.push(slot + 1);
       const vectorIds = await vectorText.plan(annotations);
       const picturePage = vectorIds.size ? { ...page, annotations: annotations.filter((a) => !vectorIds.has(a.id)) } : page;
-      const canvas = await renderPageToCanvas(picturePage, pdfDocsRef, EXPORT_SCALE, page.filter || DEFAULT_PAGE_FILTER, pageNumberSpec(pageNumbers, slot, order.length));
+      const scale = outputScale(options.dpi, page.width, page.height);
+      if (scale < outputScale(options.dpi, 0, 0) - 1e-6) cappedPages.push(slot + 1);
+      const canvas = await renderPageToCanvas(picturePage, pdfDocsRef, scale, page.filter || DEFAULT_PAGE_FILTER, pageNumberSpec(pageNumbers, slot, order.length));
       const pngBytes = await canvasToArrayBuffer(canvas);
       const pngImage = await outDoc.embedPng(pngBytes);
-      const pageWidthPts = canvas.width / EXPORT_SCALE;
-      const pageHeightPts = canvas.height / EXPORT_SCALE;
+      const pageWidthPts = canvas.width / scale;
+      const pageHeightPts = canvas.height / scale;
       const b = bleedPt(pages[pageIdx]);
       const trimW = pageWidthPts - 2 * b, trimH = pageHeightPts - 2 * b;
       const pad2 = b > 0 && keepBleed && options.cropMarks ? CROP_PAD : 0;
@@ -15092,12 +15103,13 @@ ${parts2.join("\n")}</g>`);
         if (pad2) for (const [x1, y1, x2, y2] of cropMarkLines(trimW, trimH, b, 0)) outPage.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.35, color: PDFLib.rgb(0, 0, 0) });
       }
       for (const ann of annotations) {
-        if (vectorIds.has(ann.id)) await vectorText.draw(outPage, ann, pageHeightPts);
+        if (vectorIds.has(ann.id)) await vectorText.draw(outPage, ann, pageHeightPts, scale);
       }
     }
     if (onReport) {
       const overflow = overflowPages.length ? `Overset text: a text frame on page ${overflowPages.join(", ")} has more text than fits (the rest is not in the PDF).` : "";
-      onReport([vectorText.describe(), overflow].filter(Boolean).join(" "));
+      const capped = cappedPages.length ? `Page ${cappedPages.join(", ")} was drawn at a lower resolution than ${options.dpi} dpi: it is too big for the browser to draw at that.` : "";
+      onReport([vectorText.describe(), overflow, capped].filter(Boolean).join(" "));
     }
     return outDoc.save();
   }
@@ -15157,7 +15169,7 @@ ${parts2.join("\n")}</g>`);
       } });
       else go();
     }
-    const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks });
+    const buildBytes = () => buildExportPdfBytes(pages, pdfDocsRef, view.pageNumbers, setNotice, { bleed: view.exportBleed, cropMarks: view.exportCropMarks, dpi: view.exportDpi });
     const noVisiblePages = () => {
       if (visibleIndices(pages).length === 0) {
         setErrorMsg("Every page is hidden, so there is nothing to export. Show a page first (the eye on its thumbnail).");
@@ -15208,7 +15220,7 @@ ${parts2.join("\n")}</g>`);
       setNotice(null);
       setExporting(true);
       try {
-        const blob = await renderPageImageBlob(pages, idx, pdfDocsRef, view.pageNumbers, format);
+        const blob = await renderPageImageBlob(pages, idx, pdfDocsRef, view.pageNumbers, format, view.exportDpi);
         await saveFile(blob, pageImageFileName(project.docTitle, idx, pages.length, fmt.ext), fmt.mime, fmt.description, [fmt.ext]);
       } catch (err) {
         setErrorMsg(`Couldn't export ${fmt.ext.slice(1).toUpperCase()} — ` + (err && err.message ? err.message : "unknown error"));
@@ -15234,7 +15246,7 @@ ${parts2.join("\n")}</g>`);
         }
         for (const i of visibleIndices(pages)) {
           setNotice(`Exporting ${label}: page ${i + 1} of ${pages.length}…`);
-          const blob = await renderPageImageBlob(pages, i, pdfDocsRef, view.pageNumbers, format);
+          const blob = await renderPageImageBlob(pages, i, pdfDocsRef, view.pageNumbers, format, view.exportDpi);
           const name = pageImageFileName(project.docTitle, i, pages.length, fmt.ext);
           if (folder) await writeFileHandle(await folder.getFileHandle(name, { create: true }), blob);
           else {
@@ -16949,7 +16961,7 @@ ${parts2.join("\n")}</g>`);
       // where the source code is (a small line in the gear pop-up)
       airplane: true,
       // the Airplane Mode box (shared/js/airplane.js)
-      version: { current: "193efdd", file: "version.json" },
+      version: { current: "4c2a06a", file: "version.json" },
       // the Version row: build number and "Check for updates" (tools/build.mjs writes version.json)
       mount: false,
       // App.jsx places it next to the touch bar once that's rendered
@@ -20134,6 +20146,7 @@ ${parts2.join("\n")}</g>`);
     const [layoutSettings, setLayoutSettings] = useState15(DEFAULT_LAYOUT_SETTINGS);
     const [exportBleed, setExportBleed] = useState15(true);
     const [exportCropMarks, setExportCropMarks] = useState15(false);
+    const [exportDpi, setExportDpi] = useState15(DEFAULT_OUTPUT_DPI);
     const [svgOutlineText, setSvgOutlineText] = useState15(true);
     const [layersPosition, setLayersPosition] = useState15(null);
     const [layersSize, setLayersSize] = useState15(null);
@@ -20194,6 +20207,7 @@ ${parts2.join("\n")}</g>`);
         layoutSettings,
         exportBleed,
         exportCropMarks,
+        exportDpi,
         svgOutlineText,
         dataSource,
         dataOrder,
@@ -20230,6 +20244,7 @@ ${parts2.join("\n")}</g>`);
       setGuidesLocked(s.guidesLocked === true);
       setExportBleed(s.exportBleed !== false);
       setExportCropMarks(s.exportCropMarks === true);
+      setExportDpi(EXPORT_DPI_CHOICES.includes(s.exportDpi) ? s.exportDpi : DEFAULT_OUTPUT_DPI);
       setSvgOutlineText(s.svgOutlineText !== false);
       setLayoutSettings(normalizeLayoutSettings(s.layoutSettings));
       setEmbedFonts(s.embedFonts !== false);
@@ -20269,6 +20284,8 @@ ${parts2.join("\n")}</g>`);
       setExportBleed,
       exportCropMarks,
       setExportCropMarks,
+      exportDpi,
+      setExportDpi,
       svgOutlineText,
       setSvgOutlineText,
       pageNumbers,
@@ -26288,6 +26305,9 @@ ${parts2.join("\n")}</g>`);
   function MenuCheck({ label, hint, checked, disabled, onChange }) {
     return /* @__PURE__ */ React.createElement("label", { className: "ze-menu-item ze-menu-check" + (disabled ? " disabled" : ""), title: hint }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked, disabled, onChange: (e) => onChange(e.target.checked) }), /* @__PURE__ */ React.createElement("span", { className: "ze-menu-item-text" }, /* @__PURE__ */ React.createElement("span", null, label)));
   }
+  function MenuSelect({ label, hint, value, options, onChange }) {
+    return /* @__PURE__ */ React.createElement("label", { className: "ze-menu-item ze-menu-select", title: hint }, /* @__PURE__ */ React.createElement("span", { className: "ze-menu-item-text" }, /* @__PURE__ */ React.createElement("span", null, label)), /* @__PURE__ */ React.createElement("select", { value, onChange: (e) => onChange(Number.isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value)) }, options.map((o) => /* @__PURE__ */ React.createElement("option", { key: o.value, value: o.value }, o.label))));
+  }
   function MenuItem({ label, detail, shortcut, hint, disabled, onClick, close }) {
     return /* @__PURE__ */ React.createElement(
       "button",
@@ -29540,7 +29560,7 @@ ${parts2.join("\n")}</g>`);
       cancelRef.current = true;
       setMessage("Stopping after the current record…");
     };
-    const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks };
+    const pdfOptions = { bleed: view.exportBleed, cropMarks: view.exportCropMarks, dpi: view.exportDpi };
     const buildPdf = (pageIdxs) => buildExportPdfBytes(pageIdxs.map((n) => pages[n]), doc.pdfDocsRef, view.pageNumbers, () => {
     }, pdfOptions);
     const finishText = (r, what) => r.stoppedAtPart ? `Stopped after ${r.made} ${what}. To carry on, set "Start at part" to ${r.stoppedAtPart}.` : `${r.made} ${what} saved.`;
@@ -29570,7 +29590,7 @@ ${parts2.join("\n")}</g>`);
           title: titleToFileName(project.docTitle, ""),
           io: {
             pdfFor: (g) => buildPdf(g.pageIndices),
-            imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt),
+            imageFor: (idx, fmt) => renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, fmt, view.exportDpi),
             saveZip: (bytes2, name) => sharing ? share.ask(new File([bytes2], name, { type: "application/zip" }), "zip").then((r) => r === "stopped" ? "cancelled" : "shared") : saveFile(new Blob([bytes2], { type: "application/zip" }), name, "application/zip", "Zip file", [".zip"]),
             writeToFolder: async (dir, name, blob) => writeFileHandle(await dir.getFileHandle(name, { create: true }), blob),
             say: setMessage,
@@ -29589,7 +29609,7 @@ ${parts2.join("\n")}</g>`);
       const g = exportGroups[0];
       if (format === "pdf") return (await buildPdf(g.pageIndices)).byteLength;
       let n = 0;
-      for (const idx of g.pageIndices) n += (await renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, format)).size;
+      for (const idx of g.pageIndices) n += (await renderPageImageBlob(pages, idx, doc.pdfDocsRef, view.pageNumbers, format, view.exportDpi)).size;
       return n;
     }
     async function guardSpace(format, perPart, toFolder, go) {
@@ -30857,7 +30877,7 @@ ${parts2.join("\n")}</g>`);
     const [pageSection, setPageSection] = React.useState(null);
     const { docTitle, setDocTitle, savingProject, justSaved } = project;
     const { exporting, sendingToArranger } = exporter;
-    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "193efdd"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("header", { className: "topbar" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-brand" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-logo" }, "ZE"), /* @__PURE__ */ React.createElement("div", { className: "topbar-brand-text" }, /* @__PURE__ */ React.createElement("div", { className: "topbar-title" }, "ZEditor"), /* @__PURE__ */ React.createElement("div", { className: "topbar-subtitle", title: "Build number: changes whenever the app is updated" }, "Compose zine pages · build ", "4c2a06a"))), /* @__PURE__ */ React.createElement("div", { className: "topbar-actions" }, /* @__PURE__ */ React.createElement("div", { className: "ze-tool-bar-group" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Undo (Ctrl+Z)", disabled: history.undoStack.length === 0, onClick: history.handleUndo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M9 7L4 12l5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 12h11a5 5 0 0 1 0 10h-1" }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ze-tool-icon-btn", title: "Redo (Ctrl+Shift+Z)", disabled: history.redoStack.length === 0, onClick: history.handleRedo }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 7l5 5-5 5" }), /* @__PURE__ */ React.createElement("path", { d: "M20 12H9a5 5 0 0 0 0 10h1" }))), /* @__PURE__ */ React.createElement(
       "button",
       {
         type: "button",
@@ -30890,6 +30910,15 @@ ${parts2.join("\n")}</g>`);
         label: "Export PDF",
         disabled: pages.length === 0 || exporting,
         onClick: exporter.handleExportPdf
+      }
+    ), /* @__PURE__ */ React.createElement(
+      MenuSelect,
+      {
+        label: "Resolution",
+        value: view.exportDpi,
+        onChange: view.setExportDpi,
+        options: EXPORT_DPI_CHOICES.map((d) => ({ value: d, label: d + " dpi" + (d === 200 ? " (default)" : d === 300 ? " (print)" : "") })),
+        hint: "Pixels per inch of the exported PDF pages and PNG/JPG pictures. Higher is sharper and makes bigger files. Saved with the project"
       }
     ), shareAvailable() && /* @__PURE__ */ React.createElement(
       MenuItem,

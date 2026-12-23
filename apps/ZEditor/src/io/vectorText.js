@@ -153,15 +153,16 @@ export function createVectorTextExporter(outDoc) {
   }
 
   // Writes one text box onto `outPage` (pdf-lib page, y up) as text.
-  async function draw(outPage, ann, pageHeightPts) {
+  // `outputScale`: pixels per point the page picture was drawn at (set by the export resolution; lower for a page too big to draw at it).
+  async function draw(outPage, ann, pageHeightPts, outputScale = EXPORT_SCALE) {
     const PDF = window.PDFLib;
     const { face, fakeBold, fakeItalic } = currentFaces.get(ann.id);
     const ctx = document.createElement("canvas").getContext("2d");
-    const scaleFactor = EXPORT_SCALE / MAIN_SCALE; // same as the picture renderer: editor px -> export px
+    const scaleFactor = outputScale / MAIN_SCALE; // same as the picture renderer: editor px -> export px
     const layout = layoutText(ctx, ann, scaleFactor);
     const { runs, lineExtents } = layoutPlainRuns(layout, ann);
     const { look, fontSize, measure, x, y, boxWidth, boxHeight } = layout;
-    const toPt = 1 / EXPORT_SCALE;                       // canvas px -> PDF points
+    const toPt = 1 / outputScale;                       // canvas px -> PDF points
     const pdfY = (canvasY) => pageHeightPts - canvasY * toPt;
     const sizePt = fontSize * toPt;
     const colorOf = (hex) => { const c = hexToRgb(hex || look.color); return PDF.rgb(c.r / 255, c.g / 255, c.b / 255); };
