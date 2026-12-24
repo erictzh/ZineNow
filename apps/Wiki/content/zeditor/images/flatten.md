@@ -6,6 +6,10 @@
 
 Select an image, Format panel → **Flatten**. It is one undo step; **Undo** brings the effects back. The same baking is used by **Rasterize to Image** (for text, shapes and vector layers), by AI Background Removal, and by sending a picture to Ai Tools.
 
+### Screen and Multiply layers
+
+A layer whose blend mode is **Screen** or **Multiply** has that blend baked in as see-through pixels, and goes back to **Normal**. Screen drops black out (a glow on black becomes a glow on nothing), Multiply drops white out (black ink on white paper becomes ink on nothing). Grey and half-transparent pixels become semi-transparent in proportion. `blendToAlpha` in `render/blendBake.js` does it from how the layer looks over black (Screen) or white (Multiply): the new opacity is the strongest channel, and the colour is scaled to match. Grey pixels match the real blend over any background, and colour pixels match over black (Screen) or white (Multiply); a coloured pixel over a different colour can differ a little. **Other blend modes (Overlay, Soft Light, Darken, Difference…) are not baked** and stay as they are, because they depend on what lies underneath. The layer's Opacity slider stays a slider.
+
 ## How it works
 
 ### Drawing it once, with the export renderer

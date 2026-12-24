@@ -1,7 +1,8 @@
 // Turns items into images: flatten, rasterize text/shape, reset crop.
 
 import { EXPORT_SCALE, MAIN_SCALE } from "../constants.js";
-import { angleOf, effectSettings } from "../model/controls.js";
+import { angleOf, blendOf, effectSettings } from "../model/controls.js";
+import { BAKED_BLENDS, blendToAlpha } from "./blendBake.js";
 import { strokeLayers, strokeReach } from "../model/effectStacks.js";
 import { IMAGE_EFFECTS, effectPropNames, imageShadowOffsets } from "../model/imageEffects.js";
 import { effectiveImageFilter } from "../model/pageFilters.js";
@@ -139,6 +140,14 @@ async function bakeBoxToImage(ann, scale, draw) {
   canvas.height = turnedHeight + marginPx * 2;
   const ctx = canvas.getContext("2d");
   await draw(ctx, { ...ann, x: boxLeft / scale, y: boxTop / scale, width: widthPx / scale, height: heightPx / scale });
+  // Screen and Multiply become see-through pixels (black or white drops out), and the layer goes back to Normal.
+  const blend = blendOf(ann);
+  const bakedBlend = BAKED_BLENDS.includes(blend);
+  if (bakedBlend) {
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    blendToAlpha(pixels.data, blend);
+    ctx.putImageData(pixels, 0, 0);
+  }
 
   const trimmed = trimmedImageFromCanvas(canvas);
   if (!trimmed) return null;
@@ -148,6 +157,7 @@ async function bakeBoxToImage(ann, scale, draw) {
     src,
     x: ann.x + (left - boxLeft) / scale,
     y: ann.y + (top - boxTop) / scale,
+    ...(bakedBlend ? { blend: undefined } : {}),
     angle: undefined, // the rotation is part of the pixels now
     width: trimmedW / scale,
     height: trimmedH / scale,
