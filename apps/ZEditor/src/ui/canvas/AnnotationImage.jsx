@@ -3,7 +3,7 @@
 import { hexToRgb } from "../../model/color.js";
 import { angleOf, controlValues, effectSettings } from "../../model/controls.js";
 import { resizedCrop } from "../../model/crop.js";
-import { MIN_RESIZE_SIZE, resizedBox } from "../../model/geometry.js";
+import { MIN_PICTURE_SIZE, resizedBox } from "../../model/geometry.js";
 import { FEATHER_EFFECT, LOMO_CONTROLS, imageEdgeOutline } from "../../model/imageEffects.js";
 import { DEFAULT_DUOTONE_DARK, DEFAULT_DUOTONE_LIGHT, FILTER_CONTROLS, effectiveImageFilter } from "../../model/pageFilters.js";
 import { PHOTO_ADJUST_CONTROLS, hasPhotoAdjust } from "../../model/photoAdjust.js";
@@ -47,7 +47,7 @@ export function AnnotationImage({ ann, tool, isSelected, showHandles, isCropping
     trackPointerDrag((ev) => {
       const raw = dragDelta(ev);
       const { dx, dy } = snap(handle, raw.dx, raw.dy, ev);
-      onUpdate(ann.id, resizedBox(orig, handle, dx, dy, !ev.shiftKey, MIN_RESIZE_SIZE, angleOf(ann)));
+      onUpdate(ann.id, resizedBox(orig, handle, dx, dy, !ev.shiftKey, MIN_PICTURE_SIZE, angleOf(ann)));
     }, endResizeSnap);
   }
 
