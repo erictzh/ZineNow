@@ -1,7 +1,7 @@
 // One vectorized layer on the page: its traced shapes in a box that moves, resizes and turns like an image.
 
 import { angleOf } from "../../model/controls.js";
-import { MIN_RESIZE_SIZE, resizedBox } from "../../model/geometry.js";
+import { MIN_PICTURE_SIZE, resizedBox } from "../../model/geometry.js";
 import { boxGroupStyle, boxOuterStyle } from "./boxStyles.js";
 import { ALL_RESIZE_HANDLES, ResizeHandles } from "./ResizeHandles.jsx";
 import { TraceSvg } from "./TraceSvg.jsx";
@@ -17,7 +17,7 @@ export function AnnotationTrace({ ann, tool, isSelected, showHandles, onPress, o
     trackPointerDrag((ev) => {
       const raw = dragDelta(ev);
       const { dx, dy } = snap(handle, raw.dx, raw.dy, ev);
-      onUpdate(ann.id, resizedBox(orig, handle, dx, dy, !ev.shiftKey, MIN_RESIZE_SIZE, angleOf(ann)));
+      onUpdate(ann.id, resizedBox(orig, handle, dx, dy, !ev.shiftKey, MIN_PICTURE_SIZE, angleOf(ann)));
     }, endResizeSnap);
   }
   return (

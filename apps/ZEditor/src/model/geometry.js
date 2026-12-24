@@ -25,6 +25,8 @@ export function dragBox(start, point, square, fromCenter) {
 }
 
 export const MIN_RESIZE_SIZE = 20;
+// Pictures and traces can be made much smaller (small logos, icons): the shorter side stops at 4 px.
+export const MIN_PICTURE_SIZE = 4;
 
 // A box after dragging one of its handles. `handle` is a compass name
 // ("e", "nw"...); the opposite side or corner stays where it is.
